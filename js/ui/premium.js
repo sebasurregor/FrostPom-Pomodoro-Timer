@@ -33,8 +33,10 @@ const BENEFITS = [
   ['⏰', 'Recordatorios de tu horario de enfoque', ''],
   ['⏱️', 'Duración del temporizador totalmente libre', ''],
   ['🎨', 'Todos los temas, sonidos y tonos', ''],
-  ['🐧', 'Más animaciones adorables en el temporizador', ''],
-  ['🚫', 'Sin anuncios', ''],
+  // (v5.0.0) Quitado "Más animaciones adorables en el temporizador": todavía no existen (no se puede
+  // prometer algo que no trae). Y "Sin anuncios" decía de más: los anuncios para ganar gemas siguen
+  // disponibles con Premium, aunque solo si tú los pides. Lo que Premium quita es el de pantalla completa.
+  ['🚫', 'Sin anuncios de pantalla completa', ''],
 ];
 
 const benefits = () => h('ul', { class: 'premium__list' }, BENEFITS.map(([icon, title, sub]) => h('li', {},

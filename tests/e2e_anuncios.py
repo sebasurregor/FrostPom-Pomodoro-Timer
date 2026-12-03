@@ -109,6 +109,8 @@ def device(browser, fake, native=True, ads=True, admob=True, locale='es-CO', clo
         resp = route.fetch()
         want, other = ('true', 'false') if ads else ('false', 'true')
         body = re.sub(r'(ads: Object\.freeze\(\{[\s\S]*?enabled: )' + other, r'\g<1>' + want, resp.text(), count=1)
+        # (v5.0.0) Producción sale con anuncios reales (testing: false); las pruebas SIEMPRE usan los de prueba
+        body = re.sub(r'(ads: Object\.freeze\(\{[\s\S]*?testing: )false', r'\g<1>true', body, count=1)
         route.fulfill(response=resp, body=body)
     ctx.route('**/js/config.js', cfg)
     if native:

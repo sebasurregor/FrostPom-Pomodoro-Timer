@@ -25,6 +25,7 @@ import { markUnlocked, rememberDevice, forgetDevice, keepSignedInField, newPassw
 import { oauthButtons, startOAuth, failText as oauthFailText, providerLabel, setOAuthNotice, takeOAuthNotice } from './oauth-ui.js';
 import { state, store, mutate, replaceState } from './context.js';
 import { t, tr, locale } from '../i18n.js';
+import { guardianField, GUARDIAN_MISSING } from './guardian.js';
 import * as U from '../util.js';
 
 /** ¿Esta cuenta guarda su progreso en línea? */
@@ -320,6 +321,9 @@ async function newOAuthAccount(session, pending) {
   const suggest = makeNickname().nick;
   const name = h('input', { type: 'text', class: 'acc-input', id: 'oaName', maxlength: '20', autocomplete: 'username', autocapitalize: 'off', spellcheck: 'false', value: checkUsername(suggest).ok ? suggest : '' });
   const birth = pending.birth ? null : birthField('oaBirth', '', { hint: false });
+  // (v5.0.0) 13 a 17 años: el permiso del adulto (si la fecha vino de la bienvenida, ya se pidió allí)
+  const guardian = birth ? guardianField('oaGuardian') : null;
+  if (guardian) birth.onChange(() => guardian.update(birth.value()));
   const err = h('p', { class: 'form-error', role: 'alert' });
   let chosen = null;
   const res = await openDialog({
@@ -332,6 +336,7 @@ async function newOAuthAccount(session, pending) {
       h('label', { class: 'pin-label', for: 'oaName', text: 'Nombre de usuario' }), name,
       h('p', { class: 'acc-hint', text: '3 a 20 caracteres: letras, números, punto o guion bajo.' }),
       birth ? birth.nodes : null,
+      guardian ? guardian.node : null,
       err,
     ],
     actions: [
@@ -342,6 +347,7 @@ async function newOAuthAccount(session, pending) {
         const born = pending.birth || (birth ? birth.value() : '');
         if (!born) { err.textContent = tr('Elige el mes y el año en que naciste.'); return false; }
         if (!BOARD.oldEnough(born)) { chosen = { young: true }; return true; }
+        if (guardian && !guardian.ok(born)) { err.textContent = tr(GUARDIAN_MISSING); guardian.focus(); return false; }
         err.textContent = tr('Comprobando…');
         if (BOARD.enabled() && (await BOARD.nameAvailable(c.value)) === false) { err.textContent = tr('Ese nombre ya lo usa otra persona en FrostPom. Prueba con otro.'); return false; }
         err.textContent = '';
@@ -489,6 +495,10 @@ export async function connectFlow({ pending = false } = {}) {
     return;
   }
   const b = state.account.birth ? null : birthField('conBirth');
+  // (v5.0.0) 13 a 17 años: el permiso del adulto (con la fecha guardada se ve desde el principio)
+  const guardian = guardianField('conGuardian');
+  guardian.update(state.account.birth || '');
+  if (b) b.onChange(() => guardian.update(b.value()));
   const mail = h('input', { type: 'email', class: 'acc-input', id: 'conMail', maxlength: '254', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email', value: state.account.email || '' });
   const pass = h('input', { type: 'password', class: 'acc-input', id: 'conPass', maxlength: '64', autocomplete: 'current-password' });
   const err = h('p', { class: 'form-error', role: 'alert' });
@@ -504,6 +514,7 @@ export async function connectFlow({ pending = false } = {}) {
     body: [
       h('p', { class: 'dlg__text', text: 'Con tu correo y tu contraseña podrás entrar desde cualquier equipo, y tu progreso (menos la foto) quedará guardado en tu cuenta.' }),
       b ? b.nodes : null,
+      guardian.node,
       h('label', { class: 'pin-label', for: 'conMail', text: 'Correo' }), mail,
       h('label', { class: 'pin-label', for: 'conPass', text: 'Tu contraseña de FrostPom' }), pass, err,
     ],
@@ -515,6 +526,7 @@ export async function connectFlow({ pending = false } = {}) {
           if (!birth) { err.textContent = tr('Elige el mes y el año en que naciste.'); return false; }
           if (!BOARD.oldEnough(birth)) { err.textContent = tr('Las cuentas en línea son para mayores de 13 años.'); return false; }
         }
+        if (!guardian.ok(birth)) { err.textContent = tr(GUARDIAN_MISSING); guardian.focus(); return false; }
         email = CLOUD.cleanEmail(mail.value);
         if (!email) { err.textContent = tr('Revisa el correo: parece que está mal escrito.'); mail.focus(); return false; }
         err.textContent = tr('Conectando…');

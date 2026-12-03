@@ -1,4 +1,4 @@
-# FrostPom: Pomodoro Timer (v4.9.3)
+# FrostPom: Pomodoro Timer (v5.0.0)
 
 > Antes se llamaba **StudyTimer**. Publicada en **https://sebasurregor.github.io/FrostPom-Pomodoro-Timer/**
 
@@ -181,6 +181,8 @@ Sigue `docs/MICROSOFT-STORE.md`: GitHub Pages, cuenta individual en Partner Cent
 - [`docs/COPIA-DE-SEGURIDAD.md`](docs/COPIA-DE-SEGURIDAD.md): **copia de seguridad manual** de Supabase (plan gratis) desde Windows, y cómo restaurarla.
 - [`docs/CAPTCHA.md`](docs/CAPTCHA.md): **encender el CAPTCHA** (Cloudflare Turnstile) en orden, sin dejar a nadie por fuera.
 - [`docs/GOOGLE-PLAY.md`](docs/GOOGLE-PLAY.md): **publicar en Google Play** (v4.1): proyecto de Android, prueba en tu celular, firma, ficha (`docs/google-play/FICHA.md`), prueba cerrada y producción.
+- [`docs/google-play/PRODUCCION.md`](docs/google-play/PRODUCCION.md): **(v5.0.0) lanzamiento**: respuestas para "Solicitar acceso a producción", novedades de la versión y pasos para publicar.
+- [`docs/LANZAMIENTO-LEGAL.md`](docs/LANZAMIENTO-LEGAL.md): **(v5.0.0) revisión legal y de accesibilidad**: privacidad, términos, cookies, reembolsos, consentimiento, accesibilidad (axe-core), afirmaciones, derechos de imágenes, leyes y riesgos.
 - [`docs/PRUEBA-DE-SEGURIDAD.md`](docs/PRUEBA-DE-SEGURIDAD.md): preparar una **prueba de seguridad** externa en un proyecto aparte.
 - [`docs/TIENDAS-MOVILES.md`](docs/TIENDAS-MOVILES.md): **llevar FrostPom a Google Play y App Store** paso a paso (Capacitor, costos, prueba cerrada de 12 personas, revisión de Apple).
 - [`docs/CUENTAS-EN-LINEA.md`](docs/CUENTAS-EN-LINEA.md): **cuentas en línea (v4.0)**: qué correr en Supabase antes de publicar, cómo probarlas y cómo atender pedidos de copia o borrado de datos.

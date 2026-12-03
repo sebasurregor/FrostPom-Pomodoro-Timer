@@ -499,7 +499,7 @@ with sync_playwright() as p:
             for (let n = w.nextNode(); n; n = w.nextNode()) { const el = n.parentElement; if (!el || el.closest('script,style,noscript,[hidden],.scenery')) continue; const v = n.nodeValue.trim(); if (v) out.add(v); }
             for (const el of document.querySelectorAll('[aria-label],[title],[placeholder]')) for (const a of ['aria-label','title','placeholder']) { const v = el.getAttribute(a); if (v) out.add(v); }
             return [...out]; }"""):
-            if SPANISH.search(t) and t not in ('Español',) and t not in found:
+            if SPANISH.search(t) and t not in ('Español',) and 'Medellín, Colombia' not in t and t not in found:  # (v5.0.0) la ciudad es nombre propio
                 found[t] = where
     pg7.goto(URL); pg7.wait_for_timeout(900); tick(pg7); grab('create')
     pg7.click('#toSignIn'); pg7.wait_for_timeout(300); tick(pg7); grab('signin')

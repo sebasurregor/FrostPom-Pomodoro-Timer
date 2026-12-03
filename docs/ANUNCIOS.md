@@ -1,5 +1,7 @@
 # Anuncios en FrostPom (v4.5.3)
 
+> **Estado (v5.0.0, 2 dic 2026):** **anuncios REALES** (`testing: false`) con tus ID de AdMob, para el lanzamiento en producción. Antes de publicar revisa que `https://sebasurregor.github.io/app-ads.txt` muestre tu línea (5.1, punto 6) y completa la sección 5.4 en Play Console. **Nunca toques tus propios anuncios**: para probar en tu celular, pon `testing: true` un momento, compila y vuelve a dejarlo en `false` antes de generar el `.aab` de producción. Las pruebas automáticas siempre usan los de prueba.
+>
 > **Estado (v4.8.1, 17 nov 2026):** **encendidos** con tu cuenta de AdMob, en **modo de prueba** (`testing: true`: salen los anuncios "Test Ad" de Google, sin pagos y sin riesgo). Tus ID ya están en `js/config.js` y tu línea de `app-ads.txt` en `docs/app-ads/app-ads.txt`. Falta: subir `app-ads.txt` a la raíz de tu sitio (5.1, punto 6), probar (5.3) y, para publicar, `testing: false` (5.4). Las decisiones son las del 16 de noviembre de 2026 (sección 1).
 
 ## 1. Lo que decidiste

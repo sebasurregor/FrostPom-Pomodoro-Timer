@@ -7,7 +7,7 @@
  *  - Solo se guarda en caché lo de este mismo sitio y respuestas correctas. Nunca respuestas de APIs
  *    ni de otros dominios (podrían contener datos personales).
  */
-const VERSION = '4.9.3';
+const VERSION = '5.0.0';
 const CACHE = `frostpom-${VERSION}`;
 const PRECACHE = [
   './',
@@ -21,6 +21,7 @@ const PRECACHE = [
   './css/utilities.css',
   './privacidad.html',
   './normas.html',
+  './terminos.html', // (v5.0.0) términos de uso
   './eliminar-cuenta.html',
   './css/legal.css',
   './assets/icons/icon-48.png',
@@ -116,6 +117,7 @@ const PRECACHE = [
   './js/ui/ranking.js',
   './js/ui/settings.js',
   './js/ui/account.js',
+  './js/ui/guardian.js', // (v5.0.0) el permiso del adulto (13 a 17 años)
   './js/ui/feeding.js',
   './js/ui/photo.js',
   './assets/fonts/lilita-one-latin.woff2',

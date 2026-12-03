@@ -130,7 +130,7 @@
   --shadow-chip: 0 3px 0 var(--card-line-2);  /* escalón suave de los recuadros de adentro */
   --gold-edge: #B07F00;                       /* borde y escalón de lo dorado */
   --cream: #FFF6D6;                           /* fondo crema de lo listo o lo elegido */
-  --good-text: #0E8A63;                       /* texto de "todo bien" */
+  --good-text: #0B7A57;                       /* texto de "todo bien" (v5.0.0: 4,9:1 sobre crema; antes #0E8A63, 4:1) */
   /* Escala de espacios (la que ya usaba la app), para los gap */
   --sp-1: 2px; --sp-2: 4px; --sp-3: 6px; --sp-4: 8px; --sp-5: 10px;
   --sp-6: 12px; --sp-7: 14px; --sp-8: 16px; --sp-9: 18px; --sp-10: 22px;

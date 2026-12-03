@@ -4,7 +4,7 @@
  * teléfono o al navegador lo puede leer cualquiera. Ver docs/SEGURIDAD.md.
  */
 export const config = Object.freeze({
-  version: '4.9.3',
+  version: '5.0.0',
   // Dirección pública de la app. La app de Android abre aquí las normas, la privacidad y la
   // página para eliminar la cuenta (en el navegador del teléfono). Ver js/native.js.
   publicUrl: 'https://sebasurregor.github.io/FrostPom-Pomodoro-Timer/',
@@ -47,7 +47,9 @@ export const config = Object.freeze({
     enabled: true, // (v4.8.1) encendido con tu cuenta de AdMob (17 nov 2026)
     // true = anuncios de PRUEBA de Google (para probar en tu celular sin riesgo; nunca toques los
     // de verdad). Ponlo en false solo para publicar, con los ID de verdad.
-    testing: true,
+    // (v5.0.0) false: la versión de producción muestra anuncios REALES con tus ID. Nunca toques tus
+    // propios anuncios: para probar, vuelve a ponerlo en true un momento (docs/ANUNCIOS.md, 5.3).
+    testing: false,
     // Los ID de AdMob (son públicos, no secretos). El de la app lleva "~"; las unidades, "/".
     appId: 'ca-app-pub-6440860677235047~2817802157', // ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY (tools/app-android.mjs lo pone en Android)
     rewardedId: 'ca-app-pub-6440860677235047/6885039675', // unidad de tipo "Recompensa" (ganar gemas, revivir la mascota o la racha)

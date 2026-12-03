@@ -22,6 +22,7 @@ import * as SYNC from '../sync.js';
 import { createOnline, afterOnlineCreated, signInFlow, deleteOnlineAccount, changeOnlinePassword, isOnline, signOutOnline, justSignedOut, reloadApp, oauthEnter, oauthUnlock } from './cloud-ui.js';
 import { state, store, mutate, migrated } from './context.js';
 import { t, tr } from '../i18n.js';
+import { guardianField, GUARDIAN_MISSING } from './guardian.js';
 
 // ---------- Sesión desbloqueada (solo mientras la pestaña esté abierta) ----------
 export const isUnlocked = () => store.tab.get('unlocked') === '1';
@@ -163,6 +164,9 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
   const showEmail = withEmail && CLOUD.isConfigured();
   // Mes y año: para el ranking global (v3.9) y para saber si puede tener cuenta en línea (v4.0)
   const birth = withBirth && CLOUD.isConfigured() && (BOARD.enabled() || SYNC.enabled()) ? birthField('accBirth', '', { hint: false }) : null; // sin nota: la pantalla queda más corta
+  // (v5.0.0) 13 a 17 años con cuenta en línea: el permiso de su madre, padre o acudiente (guardian.js)
+  const guardian = birth && SYNC.enabled() ? guardianField('accGuardian') : null;
+  if (guardian) birth.onChange(() => guardian.update(birth.value()));
   let session = null; // sesión de la cuenta en línea recién creada
   const err = h('p', { class: 'form-error', role: 'alert' });
   function check() {
@@ -189,6 +193,7 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
       h('label', { class: 'pin-label', for: 'accPass2', text: 'Repite la contraseña' }), pass2,
     ] : null,
     birth ? birth.nodes : null,
+    guardian ? guardian.node : null,
     showEmail && SYNC.enabled() ? [
       h('label', { class: 'pin-label', for: 'accEmail', text: 'Correo' }), email,
     ] : showEmail ? [
@@ -221,6 +226,7 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
     // Cuenta en línea (v4.0): para mayores de 13, el correo es obligatorio (con él entran desde otro equipo)
     const online = showEmail && SYNC.enabled() && !!born && BOARD.oldEnough(born);
     if (online && !mail) { err.textContent = tr('Escribe tu correo: con él y tu contraseña entras desde cualquier equipo.'); email.focus(); return null; }
+    if (online && guardian && !guardian.ok(born)) { err.textContent = tr(GUARDIAN_MISSING); guardian.focus(); return null; }
     if (birth) {
       err.textContent = tr('Comprobando…');
       if (!(await nameFree(r.value, born))) return null;
@@ -242,7 +248,10 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
   const setError = (msg) => { err.textContent = msg; };
   // (v4.9.0) Para "Continuar con Google…": el mes y el año ya elegidos ('' si todavía no)
   const birthValue = () => (birth ? birth.value() : '');
-  return { nodes, validate, focus: () => name.focus(), setError, session: () => session, birthValue, focusBirth: () => birth && birth.focus() };
+  // (v5.0.0) ¿Ya está el permiso del adulto (si hace falta)? Para "Continuar con Google…" desde el formulario
+  const guardianOk = (born) => !guardian || guardian.ok(born);
+  const focusGuardian = () => guardian && guardian.focus();
+  return { nodes, validate, focus: () => name.focus(), setError, session: () => session, birthValue, guardianOk, focusGuardian, focusBirth: () => birth && birth.focus() };
 }
 
 /** Al abrir la app con cuenta, se pide la contraseña (una vez por pestaña). */
@@ -373,7 +382,9 @@ async function oauthGate() {
  */
 export function consentLine() {
   const link = (page, label) => h('a', { class: 'link-btn', href: page, target: '_blank', rel: 'noopener', 'data-page': page }, label);
-  return h('p', { class: 'consent' }, 'Al crear tu cuenta aceptas las ', link('normas.html', 'normas de la comunidad'), ' y la ', link('privacidad.html', 'política de privacidad'), '.');
+  // (v5.0.0) También los términos de uso, y la autorización para tratar los datos (Ley 1581 de Colombia)
+  return h('p', { class: 'consent' }, 'Al crear tu cuenta aceptas los ', link('terminos.html', 'términos de uso'), ' y las ', link('normas.html', 'normas de la comunidad'),
+    ', y autorizas el uso de tus datos como explica la ', link('privacidad.html', 'política de privacidad'), '.');
 }
 
 export async function createAccountFlow({ required = false } = {}) {
@@ -591,6 +602,7 @@ export async function onboarding() {
     // 13+: si ya eligió el mes y el año, se revisa aquí; si no, se pregunta en el paso siguiente
     const born = acc.birthValue();
     if (born && !BOARD.oldEnough(born)) { acc.setError(tr('Entrar con otra cuenta es desde los 13 años. Crea tu cuenta con un nombre y una contraseña: se queda en este equipo.')); return; }
+    if (born && !acc.guardianOk(born)) { acc.setError(tr(GUARDIAN_MISSING)); acc.focusGuardian(); return; }
     oauthPick = { id, born };
     dlg.close('oauth');
   }
@@ -662,6 +674,8 @@ export async function onboarding() {
 /** (v4.9.0) Antes de crear la cuenta con Google…: el mes y el año (la misma pregunta neutra del registro). */
 async function askBirthFirst(provider) {
   const birth = birthField('oaFirstBirth', '', { hint: false });
+  const guardian = guardianField('oaFirstGuardian'); // (v5.0.0) 13 a 17 años
+  birth.onChange(() => guardian.update(birth.value()));
   const err = h('p', { class: 'form-error', role: 'alert' });
   let born = '';
   const res = await openDialog({
@@ -671,11 +685,12 @@ async function askBirthFirst(provider) {
     title: '¿Cuándo naciste?',
     body: [
       h('p', { class: 'dlg__text', text: t('Antes de seguir con {name}, cuéntanos el mes y el año en que naciste.', { name: providerLabel(provider) }) }),
-      birth.nodes, err,
+      birth.nodes, guardian.node, err,
     ],
     actions: [{ label: 'Seguir', value: 'ok', variant: 'btn--gold', primary: true, validate: () => {
       born = birth.value();
       if (!born) { err.textContent = tr('Elige el mes y el año en que naciste.'); return false; }
+      if (!guardian.ok(born)) { err.textContent = tr(GUARDIAN_MISSING); guardian.focus(); return false; }
       return true;
     } }],
   });

@@ -7,7 +7,7 @@ Comprueba que:
      oculto en el ranking" con "Ahora no" (una vez al día); al elegir otro, vuelves a aparecer.
   B. Si el dueño prohibió una palabra después (el servidor dice "blocked"), hay que elegir otro.
   C. Ajustes → Acerca de dice si la app trae el reproductor y los widgets, cómo están los anuncios
-     (listos de prueba / la app se compiló sin AdMob) y Google Play. En la web no sale.
+     (listos, o listos de prueba / la app se compiló sin AdMob) y Google Play. En la web no sale.
 
 Uso (con la app servida: python -m http.server 8000):
     python tests/e2e_nombre_diag.py http://localhost:8000/
@@ -294,8 +294,9 @@ with sync_playwright() as p:
     register(pg, 'droid_diag', '2000-05', 'diag@example.com')
     close_dialogs(pg); boot(pg)
     txt = open_about(pg)
-    check('Diagnóstico:' in txt and 'reproductor y widgets ✗' in txt and 'anuncios: listos (de prueba)' in txt and 'Google Play ✓' in txt,
-          f'Android: el diagnóstico dice reproductor ✗ (esta prueba no lo trae), anuncios listos de prueba y Google Play ✓ ({txt})')
+    # (v5.0.0) Producción: anuncios reales (config.ads.testing = false), así que dice "listos" sin "(de prueba)"
+    check('Diagnóstico:' in txt and 'reproductor y widgets ✗' in txt and 'anuncios: listos' in txt and '(de prueba)' not in txt and 'Google Play ✓' in txt,
+          f'Android: el diagnóstico dice reproductor ✗ (esta prueba no lo trae), anuncios listos (reales) y Google Play ✓ ({txt})')
     pg.wait_for_timeout(500); pg.screenshot(path=f'{SHOTS}/diagnostico.png')
     ctx.close()
     # Sin el complemento de AdMob en la app

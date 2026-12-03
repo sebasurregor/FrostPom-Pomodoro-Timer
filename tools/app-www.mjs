@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'www');
-const FILES = ['index.html', 'privacidad.html', 'normas.html', 'eliminar-cuenta.html', 'manifest.webmanifest'];
+const FILES = ['index.html', 'privacidad.html', 'normas.html', 'terminos.html', 'eliminar-cuenta.html', 'manifest.webmanifest']; // (v5.0.0) + términos
 const FOLDERS = ['css', 'js', 'assets'];
 
 rmSync(OUT, { recursive: true, force: true });

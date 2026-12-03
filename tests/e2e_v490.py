@@ -75,8 +75,11 @@ def device(browser, fake, native=False, locale='es-CO', providers=('google', 'az
     def cfg(route):
         resp = route.fetch()
         body = resp.text()
-        for p in providers:
-            body = re.sub(r'(oauth: Object\.freeze\(\{[\s\S]*?' + p + r': )false', r'\1true', body, count=1)
+        # (v5.0.0) config.js ya trae Google, Microsoft y Discord encendidos: cada prueba deja encendidos
+        # SOLO los que pide (providers) y apaga los demás, sin importar cómo venga config.js
+        for p in ('google', 'azure', 'discord', 'facebook'):
+            want = 'true' if p in providers else 'false'
+            body = re.sub(r'(oauth: Object\.freeze\(\{[\s\S]*?' + p + r': )(?:true|false)', r'\g<1>' + want, body, count=1)
         route.fulfill(response=resp, body=body)
     ctx.route('**/js/config.js', cfg)
     if native:

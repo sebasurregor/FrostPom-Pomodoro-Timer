@@ -139,6 +139,8 @@ Si vas a decir que parte de los ingresos ayuda a los polos:
 
 ## 8. Lista de verificación antes de lanzar
 
+> (v5.0.0) La revisión completa antes de producción, con lo que ya se hizo y lo que falta, está en `docs/LANZAMIENTO-LEGAL.md`.
+
 - [ ] Decidir el público (solo niños, mixto o estudiantes mayores) y si habrá cuentas.
 - [ ] Publicar una política de privacidad en lenguaje simple (es obligatoria en ambas tiendas).
 - [ ] Llenar la "etiqueta de privacidad" de Apple y la sección "Seguridad de los datos" de Google.

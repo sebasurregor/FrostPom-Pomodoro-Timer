@@ -63,6 +63,8 @@ export function birthField(id = 'accBirth', initial = '', { hint = true } = {}) 
     ],
     value: () => (month.value && yr.value ? `${yr.value}-${month.value}` : ''),
     focus: () => month.focus(),
+    // (v5.0.0) Para mostrar la casilla del permiso del adulto (13 a 17 años) apenas se elige la fecha
+    onChange: (fn) => { month.addEventListener('change', fn); yr.addEventListener('change', fn); },
   };
 }
 

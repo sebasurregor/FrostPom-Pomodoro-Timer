@@ -1602,10 +1602,15 @@ test('anuncios (v4.5.3): gemas por anuncio y revivir a la mascota viendo anuncio
   assert.deepEqual(r.events, [{ type: 'revived', petId, gems: 0 }]);
 });
 
-test('anuncios (v4.8.1): encendidos con la cuenta de AdMob del autor, en modo de PRUEBA', async () => {
+test('anuncios (v5.0.0): encendidos con la cuenta de AdMob del autor, REALES en producción', async () => {
   const { config } = await import('../js/config.js');
   assert.equal(config.ads.enabled, true, '(v4.8.1) encendidos con los ID de AdMob del autor');
-  assert.equal(config.ads.testing, true, 'los zips salen en modo de prueba: nunca anuncios reales hasta que el autor lo decida');
+  // (v5.0.0) El autor decidió lanzar con anuncios reales: testing = false, y entonces TODOS los ID
+  // tienen que ser los suyos (nunca los de prueba de Google, que no pagan)
+  assert.equal(config.ads.testing, false, '(v5.0.0) producción: anuncios reales');
+  for (const k of ['appId', 'rewardedId', 'interstitialId']) {
+    assert.ok(!config.ads[k].startsWith('ca-app-pub-3940256099942544'), `${k} es el tuyo, no el de prueba de Google`);
+  }
   assert.match(config.ads.appId, /^ca-app-pub-\d{16}~\d{10}$/);
   assert.match(config.ads.rewardedId, /^ca-app-pub-\d{16}\/\d{10}$/);
   assert.match(config.ads.interstitialId, /^ca-app-pub-\d{16}\/\d{10}$/);

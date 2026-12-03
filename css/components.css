@@ -585,7 +585,7 @@ html[data-theme="dark"] .view--paper .mini-seg__btn[aria-selected="true"] {
 .xp-hint.is-capped { color: #FFB3C2; }
 .xp-hint--break { color: #C2FFEA; font-weight: 700; }
 .focus-status .xp-hint, .focus-status .today-line, .focus-status .weather-line, .focus-status .pole-pill { background: none; border: 0; }
-.focus-status .xp-hint { min-height: 0; padding: 0; text-align: left; color: #B36A00; text-shadow: none; }
+.focus-status .xp-hint { min-height: 0; padding: 0; text-align: left; color: #A15F00; text-shadow: none; } /* (v5.0.0) contraste 5:1 (antes #B36A00, 4,2:1) */
 .focus-status .xp-hint:empty { display: none; }
 .ring[data-mode="study"]:not([data-status="idle"]) ~ .controls .xp-hint { display: none; }
 .focus-status .xp-hint.is-capped { color: #C2334F; }
@@ -1076,7 +1076,7 @@ html[data-theme="dark"] .prog__meta { background: rgba(20, 32, 55, 0.92); }
 .streak-card:not(.is-hot) .streak-card__icon { background: #E3F4FD; }
 html[data-theme="dark"] .streak-card:not(.is-hot) .streak-card__icon { background: #17324D; }
 .streak-card__n { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.1; color: var(--text); }
-.streak-card.is-hot .streak-card__n { color: #D96F00; }
+.streak-card.is-hot .streak-card__n { color: #B35A00; } /* (v5.0.0) contraste 4,8:1 (antes 3,4:1) */
 .streak-card__sub { font-size: 0.92rem; font-weight: 700; color: var(--pp-muted); }
 .streak-card__go { margin-top: 4px; padding: 0; font-weight: 900; color: #1677C9; text-decoration: none; }
 .streak-card__go:hover { text-decoration: underline; }
@@ -1220,7 +1220,7 @@ html[data-theme="dark"] .streak-card__go { color: #7CC0FF; }
   width: var(--circle); height: var(--circle); display: grid; place-items: center;
   padding: 0; border-radius: var(--r-round); font-size: 0.95rem; font-weight: 800; background: transparent;
 }
-.view--paper .cal__day.is-future { color: #C5CEDA; cursor: default; }
+.view--paper .cal__day.is-future { color: #6A768C; cursor: default; } /* (v5.0.0) los días que faltan se leen (4,6:1); siguen más claros que los demás */
 .view--paper .cal__day.lv-1 .cal__num, .view--paper .cal__day.lv-2 .cal__num { background: var(--pp-orange-soft); color: #9A4D00; }
 .view--paper .cal__day.lv-3 .cal__num, .view--paper .cal__day.lv-4 .cal__num { background: var(--pp-orange); color: #fff; }
 .view--paper .cal__day.is-today.lv-0 .cal__num { background: #E6EBF2; color: #44536A; box-shadow: none; }
@@ -1250,7 +1250,7 @@ html[data-theme="dark"] .streak-card__go { color: #7CC0FF; }
 .view--paper .cal__day.is-goal .cal__goal:not(.cal__goal--frozen) { display: none; }
 .view--paper .cal__detail { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--card-soft); border: 0; color: var(--text); font-weight: 700; font-size: 0.9rem; }
 .view--paper .cal__detail:empty { display: none; }
-html[data-theme="dark"] .cal__day.is-future { border-color: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.3); }
+html[data-theme="dark"] .cal__day.is-future { border-color: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.62); }
 html[data-theme="dark"] .view--paper .cal__day.lv-1 .cal__num,
 html[data-theme="dark"] .view--paper .cal__day.lv-2 .cal__num {
   color: #FFC98A;
@@ -1347,6 +1347,7 @@ html[data-theme="dark"] .view--paper .cal__day.is-goal .cal__num { color: #0D234
 .skin.is-premium { background: #FFFBEB; }
 .skin__crown { position: absolute; top: 6px; right: 8px; font-size: 1.05rem; }
 html[data-theme="dark"] .skin.is-using { background: #3A3015; }
+html[data-theme="dark"] .skin__using { color: #4BE0B0; } /* (v5.0.0) "Usando" / "Contigo" en el tema oscuro (7,8:1) */
 html[data-theme="dark"] .skin.is-premium { background: #2C2A1C; }
 
 /* Historial */
@@ -1365,7 +1366,8 @@ html[data-theme="dark"] .skin.is-premium { background: #2C2A1C; }
 .hist__tag.is-full { background: #B8F5DD; }
 .hist__xp { font-family: var(--font-display); color: var(--gold-deep); white-space: nowrap; }
 .view--paper .hist__tag { border: 0; background: #E6F8F0; color: #106B4A; }
-.view--paper .hist__xp { color: #B36A00; }
+.view--paper .hist__xp { color: #A15F00; } /* (v5.0.0) contraste 5:1 */
+html[data-theme="dark"] .view--paper .hist__xp { color: #FFB547; } /* (v5.0.0) en el tema oscuro (8:1) */
 
 .seasons { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
 
@@ -1373,6 +1375,7 @@ html[data-theme="dark"] .skin.is-premium { background: #2C2A1C; }
 .season-row__main { display: grid; min-width: 0; }
 .season-row__main small { color: var(--on-paper-muted); font-weight: 700; }
 .season-row__gems { font-weight: 800; color: #9B34C9; white-space: nowrap; }
+html[data-theme="dark"] .season-row__gems { color: #C98AF0; } /* (v5.0.0) contraste en el tema oscuro (5,7:1) */
 
 /* Barra de la temporada */
 .season-bar { margin-bottom: 10px; }
@@ -1510,7 +1513,7 @@ html[data-theme="dark"] .report-reason { border-color: var(--card-line, #3B5175)
 .country-opt { width: 100%; display: flex; align-items: center; gap: var(--sp-5); padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .country-opt:hover { background: var(--paper-2); }
 .country-opt.is-active { outline: 2.5px solid var(--blue); outline-offset: -2px; background: var(--paper-2); }
-.country-opt.is-on { background: var(--gold); }
+.country-opt.is-on { background: var(--gold); color: var(--ink); } /* (v5.0.0) en el tema oscuro, letra clara sobre dorado (1,4:1) */
 
 /* =====================================================================
    Perfil: tarjeta, foto, estadísticas y compañeros
@@ -1527,6 +1530,7 @@ html[data-theme="dark"] .report-reason { border-color: var(--card-line, #3B5175)
 .profile-card__rank { display: flex; align-items: center; gap: var(--sp-3); font-weight: 800; color: var(--on-paper-muted); }
 .profile-card__emblem { display: grid; }
 .profile-card__comp { font-weight: 800; color: #B45F00; }
+html[data-theme="dark"] .profile-card__comp { color: #F0A04B; } /* (v5.0.0) contraste en el tema oscuro (7,6:1) */
 .profile-card__country { font-weight: 700; color: var(--on-paper-muted); font-size: 0.92rem; }
 
 .avatar-picker { margin-top: 14px; }
@@ -1572,12 +1576,13 @@ html[data-theme="dark"] .report-reason { border-color: var(--card-line, #3B5175)
   padding: 0 8px;
   border-radius: var(--r-pill);
   border: 2px solid var(--ink);
-  background: var(--rar);
-  color: #fff;
+  background: var(--rar-tag, var(--rar));
+  /* (v5.0.0) Letra oscura: en blanco sobre el color de la rareza no se leía (2,1:1 a 4:1) */
+  color: var(--ink);
   font-size: 0.68rem; font-weight: 900; letter-spacing: 0.02em;
-  text-shadow: 0 1px 0 var(--ink);
   white-space: nowrap;
 }
+.companion-card--epico { --rar-tag: #C88CFF; } /* el morado de lo épico, más claro solo en la etiqueta (6,4:1) */
 .companion-card__art { display: grid; place-items: center; height: 92px; }
 .companion-card.is-unlocked .companion-card__art { filter: drop-shadow(0 4px 0 rgba(13, 35, 70, 0.25)); }
 .companion-card__name { font-family: var(--font-display); font-size: 1.02rem; line-height: 1.1; }

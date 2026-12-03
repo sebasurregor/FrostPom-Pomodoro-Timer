@@ -1,5 +1,28 @@
 # Cambios de la v2 a la v3
 
+## v5.0.0: versión de lanzamiento (producción en Google Play)
+
+Fin de la prueba cerrada. Es la misma app de la 4.9.3, lista para producción:
+
+- **Anuncios reales:** `config.ads.testing = false` con los ID de AdMob del autor (decisión del autor, 2 dic 2026). Las pruebas automáticas siempre los cambian a los de prueba de Google (`tests/e2e_anuncios.py`), y `tests/logic.test.js` revisa que en producción ningún ID sea el de prueba.
+- **Entrar con Google, Microsoft y Discord:** encendidos (Facebook sigue apagado). `tests/oauth.test.js` ahora revisa esa configuración en vez de "todo apagado".
+- **Versión:** 5.0.0, `versionCode 50000` (mayor·10000 + menor·100 + parche).
+- **Guía de lanzamiento:** `docs/google-play/PRODUCCION.md`, con las respuestas para "Solicitar acceso a producción", las novedades de la versión (ES/EN) y la lista de pasos para publicar.
+- Como siempre, el zip sale con `captcha.siteKey` y `premium.play.revenueCatKey` vacías: vuelve a pegar tus claves antes de `git push` y de compilar.
+
+### Revisión legal y de accesibilidad (2 dic 2026, misma 5.0.0)
+
+Los 20 puntos que pidió el autor antes de publicar, uno por uno, en `docs/LANZAMIENTO-LEGAL.md`:
+
+- **Términos de uso** nuevos (`terminos.html`, ES/EN) con la **política de reembolsos** (punto 8). Enlazados en el registro, en Ajustes → Acerca de y en la política de privacidad.
+- **Política de privacidad** completada con lo que pide la Ley 1581 y el Decreto 1377: responsable (Sebastián Urrego Ramírez, Startup Prometeus, Medellín, correo y teléfono), autorización, finalidades, derechos con sus plazos (10 y 15 días hábiles), dónde están los servidores, **cookies y almacenamiento** y vigencia.
+- **Permiso del adulto (13 a 17 años)**, decisión del autor: la casilla "Mi madre, padre o acudiente sabe que uso FrostPom y está de acuerdo" en el registro, en "¿Cuándo naciste?" (Google, Microsoft o Discord), en "Termina de crear tu cuenta" y en "Conectar". Sin ella no se crea la cuenta en línea (`js/ui/guardian.js`).
+- **Consentimiento:** "aceptas los términos de uso y las normas de la comunidad, y autorizas el uso de tus datos como explica la política de privacidad".
+- **Premium honesto:** se quitó "Más animaciones adorables en el temporizador" (no existían) y "Sin anuncios" pasó a "Sin anuncios de pantalla completa" (los de gemas siguen, si la persona los pide).
+- **Contraste (WCAG AA):** axe-core revisó las pantallas de `tests/visual.py` y solo encontró contraste insuficiente en 38 elementos: el dorado de la XP, la racha, los días que faltan del calendario, las etiquetas de los compañeros, el verde de "todo bien" y tres textos del tema oscuro. Todo arreglado. Nueva prueba `tests/e2e_accesibilidad.py` (axe-core en `devDependencies`).
+- **Acerca de:** términos, créditos de las fuentes (SIL OFL), "Google, Microsoft y Discord son marcas de sus dueños" y "Startup Prometeus · Medellín, Colombia".
+- Pruebas nuevas o cambiadas: `tests/e2e_v500.py` (casilla del adulto, Premium y Acerca de, también en inglés), `tests/e2e_android.py` (páginas legales y consentimiento).
+
 ## v4.9.3: entrar con Google, Microsoft y Discord (encendido) y el tope de gemas reforzado
 
 - **Entrar con otras cuentas, encendido:** Google, Microsoft y Discord en `true` en `js/config.js` (Facebook sigue apagado hasta que Meta apruebe la app). Logos oficiales en `assets/oauth/` (`google.svg`, `azure.svg` y `discord.svg`, este en blanco porque el botón de Discord es azul).

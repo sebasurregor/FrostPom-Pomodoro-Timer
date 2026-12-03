@@ -12,7 +12,7 @@ _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from _classic import classic, classic_text
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 OUT = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix='frostpom-en-')
-IGNORE = {'Español', 'FrostPom necesita JavaScript para funcionar.'}
+IGNORE = {'Español', 'FrostPom necesita JavaScript para funcionar.', 'Medellín, Colombia'}  # (v5.0.0) nombre propio de la ciudad
 SPANISH = re.compile(r"[áéíóúñ¿¡]|\b(de|la|el|los|las|tu|tus|para|con|sin|que|una|uno|hoy|días|sesión|sesiones|estudio|estudiar|minutos|gemas|correo|contraseña|cuenta|ahora|más|menos|aquí|cuando|toca|elige|ver|polo|racha|temporada|logro|logros|mascota|compañero|descanso|ajustes|perfil|genial|luego|listo|vale|bien|nuevo|nueva|elegir|probar|gratis)\b", re.I)
 JS = r"""() => {
   const out = new Set();

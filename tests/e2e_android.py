@@ -167,9 +167,11 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_timeout(900)
     consent = pg.evaluate("""(() => { const c = document.querySelector('#dlg .consent'); if (!c) return null;
       return { text: c.textContent, links: [...c.querySelectorAll('a')].map(a => [a.getAttribute('href'), a.target, a.rel]) }; })()""")
-    check(consent and 'aceptas las normas de la comunidad' in consent['text']
+    # (v5.0.0) también los términos de uso y la autorización para tratar los datos (Ley 1581)
+    check(consent and 'aceptas los términos de uso y las normas de la comunidad' in consent['text'] and 'autorizas el uso de tus datos' in consent['text']
+          and ['terminos.html', '_blank', 'noopener'] in consent['links']
           and ['normas.html', '_blank', 'noopener'] in consent['links'] and ['privacidad.html', '_blank', 'noopener'] in consent['links'],
-          'al crear la cuenta se aceptan las normas de la comunidad (los enlaces abren aparte y no borran lo escrito)')
+          'al crear la cuenta se aceptan los términos y las normas, y se autoriza el uso de los datos (los enlaces abren aparte y no borran lo escrito)')
     register(pg, 'tester_rep', '2000-05', 'rep@example.com')
     close_dialogs(pg)
     pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
@@ -216,7 +218,10 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake, locale='en-US')
     pg.goto(URL); pg.wait_for_timeout(900)
-    check('accept the community guidelines' in (pg.inner_text('#dlg .consent') or ''), 'en inglés: "By creating your account you accept the community guidelines…"')
+    # (v5.0.0) también los términos de uso y la autorización de los datos
+    eng = pg.inner_text('#dlg .consent') or ''
+    check('accept the terms of use and the community guidelines' in eng and 'you authorize the use of your data' in eng,
+          f'en inglés: "By creating your account you accept the terms of use and the community guidelines, and you authorize…" ({eng})')
     register(pg, 'tester_en', '2000-05', 'en@example.com')
     close_dialogs(pg)
     pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
@@ -247,7 +252,9 @@ with sync_playwright() as p:
     ctx, pg, errs = device(browser, FakeSupabase())
     for page, must in [('normas.html', ['Normas de la comunidad de FrostPom', 'Reportar nombre', 'No ver más a esta persona', 'community guidelines']),
                        ('eliminar-cuenta.html', ['Eliminar tu cuenta de FrostPom', 'Startup Prometeus', 'startupprometeus@gmail.com', 'Qué se borra', 'Delete your FrostPom account']),
-                       ('privacidad.html', ['eliminar-cuenta.html', 'normas.html', 'Google Play'])]:
+                       ('privacidad.html', ['eliminar-cuenta.html', 'normas.html', 'Google Play', 'terminos.html', 'Responsable del tratamiento', '+57 319 769 7816', '10 días hábiles', 'Cookies y almacenamiento']),
+                       # (v5.0.0) términos de uso, con la política de reembolsos
+                       ('terminos.html', ['Términos de uso de FrostPom', 'Sebastián Urrego Ramírez', 'Medellín, Colombia', 'Reembolsos', '48 horas', 'Ley 1480 de 2011', 'privacidad.html', 'terms of use (English)', 'Refunds'])]:
         errs.clear()
         pg.goto(URL + page); pg.wait_for_timeout(500)
         html = pg.content()

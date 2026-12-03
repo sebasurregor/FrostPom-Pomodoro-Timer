@@ -13,10 +13,11 @@ const memory = () => {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
 };
 
-test('oauth: los proveedores vienen apagados y solo se muestran los encendidos', () => {
+test('oauth: (v5.0.0) Google, Microsoft y Discord encendidos; Facebook apagado; solo se muestran los encendidos', () => {
   assert.deepEqual(O.IDS, ['google', 'azure', 'discord', 'facebook']);
-  assert.deepEqual(O.enabledProviders(), [], 'los zips salen con todos apagados (se encienden al configurarlos en Supabase)');
-  for (const id of O.IDS) assert.equal(config.accounts.oauth[id], false);
+  // (v4.9.2) El autor los configuró en Supabase y los encendió. Facebook espera la revisión de Meta.
+  assert.deepEqual({ ...config.accounts.oauth }, { google: true, azure: true, discord: true, facebook: false });
+  assert.deepEqual(O.enabledProviders().map((p) => p.id), ['google', 'azure', 'discord']);
   const cfg = { cloud: { url: 'https://x.supabase.co', key: 'k' }, accounts: { online: true, oauth: { google: true, discord: true } } };
   assert.deepEqual(O.enabledProviders(cfg).map((p) => p.id), ['google', 'discord']);
   assert.deepEqual(O.enabledProviders({ ...cfg, accounts: { online: false, oauth: { google: true } } }), [], 'sin cuentas en línea no hay a dónde entrar');
