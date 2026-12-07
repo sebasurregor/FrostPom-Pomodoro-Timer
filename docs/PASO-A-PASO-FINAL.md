@@ -1,6 +1,6 @@
-# FrostPom 5.3.0: el paso a paso final de todo (con comandos)
+# FrostPom 5.3.1: el paso a paso final de todo (con comandos)
 
-Esta guía te lleva desde el `.zip` hasta tener la versión 5.3.0 publicada en **todas** sus partes: tu PC, GitHub (la web), Android (Google Play), los anuncios (AdMob), los cobros (Google Play y RevenueCat), Supabase y la Microsoft Store. Está escrita para hacerla en orden, de arriba hacia abajo.
+Esta guía te lleva desde el `.zip` hasta tener la versión 5.3.1 publicada en **todas** sus partes: tu PC, GitHub (la web), Android (Google Play), los anuncios (AdMob), los cobros (Google Play y RevenueCat), Supabase y la Microsoft Store. Está escrita para hacerla en orden, de arriba hacia abajo.
 
 Cada paso tiene:
 - **Qué hacer**, con los **comandos exactos** para copiar y pegar en PowerShell (Windows).
@@ -18,8 +18,8 @@ Cada paso tiene:
 ## Índice
 
 0. [Preparar la terminal (una vez por sesión)](#0-preparar-la-terminal-una-vez-por-sesión)
-   - [0.4 ¿Ya habías empezado con la 5.2.0 o la 5.2.1? Cambia a la 5.3.0 así](#04-ya-habías-empezado-con-la-520-o-la-521-cambia-a-la-530-así)
-1. [Qué trae la 5.3.0](#1-qué-trae-la-530)
+   - [0.4 ¿Ya habías empezado con la 5.2.0 o la 5.2.1? Cambia a la 5.3.1 así](#04-ya-habías-empezado-con-la-520-o-la-521-cambia-a-la-531-así)
+1. [Qué trae la 5.3.1](#1-qué-trae-la-531)
 2. [Copia de seguridad](#2-copia-de-seguridad)
 3. [Aplicar el .zip a tu proyecto](#3-aplicar-el-zip-a-tu-proyecto)
 4. [Probar en tu computador](#4-probar-en-tu-computador)
@@ -50,7 +50,7 @@ $P = "C:\Proyecto personal\FrostPom-Pomodoro-Timer"
 # Carpeta de copias de seguridad (fuera del proyecto)
 $COPIAS = "C:\Users\DELL\FrostPom-copias"
 # Dónde quedó el .zip que descargaste del chat
-$ZIP = "$env:USERPROFILE\Downloads\frostpom-v5.3.0.zip"
+$ZIP = "$env:USERPROFILE\Downloads\frostpom-v5.3.1.zip"
 # El programa adb (viene con Android Studio), para hablar con tu celular por USB
 $ADB = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
@@ -61,7 +61,7 @@ Test-Path $ZIP
 
 **Qué debe salir:** `True` y `True`.
 - Si el primero dice `False`, la ruta del proyecto no es esa: abre tu carpeta en el Explorador, haz clic en la barra de direcciones, copia la ruta y vuelve a escribir la línea `$P = "…"` con ella.
-- Si el segundo dice `False`, el `.zip` está en otra carpeta: búscalo con `Get-ChildItem $env:USERPROFILE -Recurse -Filter frostpom-v5.3.0.zip -ErrorAction SilentlyContinue | Select-Object FullName` y copia esa ruta en `$ZIP`.
+- Si el segundo dice `False`, el `.zip` está en otra carpeta: búscalo con `Get-ChildItem $env:USERPROFILE -Recurse -Filter frostpom-v5.3.1.zip -ErrorAction SilentlyContinue | Select-Object FullName` y copia esa ruta en `$ZIP`.
 
 > **Importante:** si cierras PowerShell, al volver a abrirlo pega otra vez este bloque (las variables se borran al cerrar).
 
@@ -86,12 +86,12 @@ python --version
 
 **Qué debe salir:** un número de versión en cada línea (por ejemplo `v22.…`, `10.…`, `git version 2.…`, `Python 3.…`). Si alguno dice "no se reconoce", ese programa no está instalado o no está en el PATH.
 
-### 0.4 ¿Ya habías empezado con la 5.2.0 o la 5.2.1? Cambia a la 5.3.0 así
+### 0.4 ¿Ya habías empezado con la 5.2.0 o la 5.2.1? Cambia a la 5.3.1 así
 
 Si ya copiaste el `.zip` de la 5.2.0 o de la 5.2.1 en tu proyecto (pasos 2 y 3) y **todavía no hiciste el commit** (paso 5.3), no repitas toda la guía. Haz solo esto (si **ya** hiciste el commit y el `git push` de la 5.2.1, sigue la guía normal desde el paso 2):
 
 1. Si el servidor del paso 4.2 está corriendo, haz clic en esa ventana de PowerShell y presiona **Ctrl + C** para apagarlo.
-2. Descarga `frostpom-v5.3.0.zip` del chat. En PowerShell, pega el bloque del paso 0.1 (ya trae el nombre del `.zip` nuevo) y comprueba que salgan dos `True`.
+2. Descarga `frostpom-v5.3.1.zip` del chat. En PowerShell, pega el bloque del paso 0.1 (ya trae el nombre del `.zip` nuevo) y comprueba que salgan dos `True`.
 3. Haz otra vez **solo** los pasos **3.1, 3.2, 3.3 y 3.5**. El 3.3 es obligatorio: el `.zip` trae las claves vacías y hay que ponerlas otra vez. Si cerraste PowerShell y `$RESPALDO` quedó vacío, vuelve a crearla con el nombre de la copia del paso 2.2 (la más reciente):
 
    ```powershell
@@ -108,17 +108,18 @@ Si ya copiaste el `.zip` de la 5.2.0 o de la 5.2.1 en tu proyecto (pasos 2 y 3) 
    $sk = [regex]::Match($viejo, "siteKey: '([^']*)'").Groups[1].Value
    $rc = [regex]::Match($viejo, "revenueCatKey: '([^']*)'").Groups[1].Value
    ```
-4. Sigue normal desde el paso **4.1** (`npm test` debe decir `# pass 148`).
-5. En el navegador, la primera vez que abras la app después del cambio, presiona **Ctrl + Shift + R**. Si en Ajustes → Acerca de todavía no dice 5.3.0: **F12** → pestaña **Application** → **Service Workers** → **Unregister**, y recarga con **F5**.
+4. Sigue normal desde el paso **4.1** (`npm test` debe decir `# pass 149`).
+5. En el navegador, la primera vez que abras la app después del cambio, presiona **Ctrl + Shift + R**. Si en Ajustes → Acerca de todavía no dice 5.3.1: **F12** → pestaña **Application** → **Service Workers** → **Unregister**, y recarga con **F5**.
 
 ---
 
-## 1. Qué trae la 5.3.0
+## 1. Qué trae la 5.3.1
 
-La 5.3.0 trae el **código para confirmar el correo** al crear una cuenta, y todo lo de la 5.2.0 y la 5.2.1 (15 idiomas, banderas para todos los países y el paisaje dibujado). Si tu proyecto está en 5.0.0 o 5.1.0, esta guía te lleva directo a la 5.3.0.
+La 5.3.1 trae el **código para confirmar el correo** al crear una cuenta (desde la 5.3.0), el arreglo de la nieve en Android, y todo lo de la 5.2.0 y la 5.2.1 (15 idiomas, banderas para todos los países y el paisaje dibujado). Si tu proyecto está en 5.0.0 o 5.1.0, esta guía te lleva directo a la 5.3.1.
 
 | Qué | Dónde está en el proyecto |
 |---|---|
+| **Arreglo (5.3.1): la nieve en Android.** En algunos celulares (por ejemplo, un Samsung A33), al cerrar el teclado el fondo se ponía gris o blanco y titilaba hasta cerrar la app. En Android la nieve ahora se dibuja de otra forma y el teclado ya no le cambia el tamaño | `js/ui/snow.js`, `js/ui/snow-worker.js` |
 | **Código para confirmar el correo** (5.3.0): al crear una cuenta con correo y contraseña llega un código de 6 dígitos, y la cuenta solo se termina de crear al escribirlo. Nadie puede usar un correo ajeno y, junto con el CAPTCHA, frena a los bots. Con Google, Microsoft o Discord no cambia nada | `js/cloud.js`, `js/ui/cloud-ui.js`, `js/ui/account.js`, `js/ui/oauth-ui.js`, las frases en los 15 idiomas, pruebas `tests/verificar.test.js` y `tests/e2e_verificar.py`, guía `docs/VERIFICAR-CORREO.md` |
 | **15 idiomas**: Español, English, Deutsch, Français, 日本語, 한국어, Português (BR), Русский, Italiano, Indonesia, عربي (de derecha a izquierda), Türkçe, Tiếng Việt, 简体中文, 繁體中文 | `js/i18n.js`, `js/i18n-en.js`, carpeta nueva `js/i18n/` (un archivo por idioma) |
 | Letras para turco, ruso y vietnamita (solo se descargan si se usan) | `assets/fonts/` (5 archivos nuevos), `css/base.css` |
@@ -127,11 +128,11 @@ La 5.3.0 trae el **código para confirmar el correo** al crear una cuenta, y tod
 | **Tu fábrica** (con su humo), **tu iglú** y **basura dibujada**, en WebP y sin borde blanco | `assets/sprites/fabrica.webp`, `iglu.webp`, `basura-*.webp` (12), `js/ui/scenery.js`, `css/scenery.css` |
 | Ficha de Google Play en los 13 idiomas | `docs/google-play/FICHA-IDIOMAS.md` |
 | Notas de la versión en los 15 idiomas | `docs/google-play/PRODUCCION.md`, sección 2 |
-| Versión | `5.3.0` (Android: `versionCode 50300`) |
+| Versión | `5.3.1` (Android: `versionCode 50301`) |
 
 **No cambia:** la base de datos de Supabase (no hay SQL nuevo), las funciones de Supabase, RevenueCat, los ID de AdMob ni el `app-ads.txt`. Los pasos 8 y 9 son revisiones, no cambios.
 
-**Sí cambian tres ajustes del panel de Supabase** (la plantilla del correo, el límite de correos y el interruptor "Confirm email"). Van al final, en el **paso 11.1**, cuando la 5.3.0 ya esté publicada en la web y en Google Play: las versiones anteriores de la app no tienen dónde escribir el código. Borrar las cuentas creadas con correos ajenos (paso 11.2) sí lo puedes hacer cuando quieras.
+**Sí cambian tres ajustes del panel de Supabase** (la plantilla del correo, el límite de correos y el interruptor "Confirm email"). Van al final, en el **paso 11.1**, cuando la 5.3.1 ya esté publicada en la web y en Google Play: las versiones anteriores de la app no tienen dónde escribir el código. Borrar las cuentas creadas con correos ajenos (paso 11.2) sí lo puedes hacer cuando quieras.
 
 ---
 
@@ -183,7 +184,7 @@ Get-ChildItem "$P" -Recurse -Include *.jks,*.keystore -ErrorAction SilentlyConti
 ### 3.1 Descomprimir en una carpeta temporal
 
 ```powershell
-$TMP = "$env:TEMP\frostpom-5.3.0"
+$TMP = "$env:TEMP\frostpom-5.3.1"
 Remove-Item $TMP -Recurse -Force -ErrorAction SilentlyContinue
 Expand-Archive -Path $ZIP -DestinationPath $TMP
 Test-Path "$TMP\js\i18n\de.js"
@@ -223,7 +224,7 @@ Select-String -Path "$P\js\config.js" -Pattern "version:|siteKey:|revenueCatKey:
 
 **Qué debe salir:**
 - `siteKey encontrada: True (empieza por 0x…)` y `revenueCatKey encontrada: True (empieza por goog_)`.
-- Al final, cuatro líneas: `version: '5.3.0'`, `siteKey: '0x…'` (con tu clave), `revenueCatKey: 'goog_…'` (con tu clave) y `testing: false`.
+- Al final, cuatro líneas: `version: '5.3.1'`, `siteKey: '0x…'` (con tu clave), `revenueCatKey: 'goog_…'` (con tu clave) y `testing: false`.
 
 > Se usa `[IO.File]` en vez de `Get-Content`/`Set-Content` a propósito: así las tildes del archivo (está en español) no se dañan.
 >
@@ -231,7 +232,7 @@ Select-String -Path "$P\js\config.js" -Pattern "version:|siteKey:|revenueCatKey:
 
 ### 3.4 Borrar archivos viejos (solo si no los borraste en la 5.1.0)
 
-La 5.3.0 **no borra nada**, pero la 5.1.0 dejó de usar unos archivos. Este bloque los borra **solo si todavía existen**:
+La 5.3.1 **no borra nada**, pero la 5.1.0 dejó de usar unos archivos. Este bloque los borra **solo si todavía existen**:
 
 ```powershell
 $viejos = @("assets\fonts\LICENSE-TwemojiCountryFlags.md", "assets\fonts\twemoji-country-flags.woff2")
@@ -265,7 +266,7 @@ npm test
 **Qué debe salir:** al final de `npm test`:
 
 ```
-# pass 148
+# pass 149
 # fail 0
 ```
 
@@ -334,12 +335,12 @@ Select-String -Path "$P\js\*.js" -Pattern "sb_secret_[A-Za-z0-9]|sk_[A-Za-z0-9]{
 
 ```powershell
 git add -A
-git commit -m "v5.3.0: código para confirmar el correo, 15 idiomas, banderas de todos los países y paisaje dibujado"
+git commit -m "v5.3.1: código para confirmar el correo, 15 idiomas, banderas de todos los países y paisaje dibujado"
 git push
 git log -1 --oneline
 ```
 
-**Qué debe salir:** después de `git push`, unas líneas que terminan en algo como `main -> main`. Con `git log -1 --oneline`, tu commit `v5.3.0: …` arriba.
+**Qué debe salir:** después de `git push`, unas líneas que terminan en algo como `main -> main`. Con `git log -1 --oneline`, tu commit `v5.3.1: …` arriba.
 
 ### 5.4 Esperar a que GitHub Pages publique
 
@@ -353,7 +354,7 @@ Espera a que el último "pages build and deployment" quede con ✓ verde (1 a 3 
 (Invoke-WebRequest "https://sebasurregor.github.io/FrostPom-Pomodoro-Timer/js/config.js?nocache=$(Get-Random)" -UseBasicParsing).Content | Select-String "version:"
 ```
 
-**Qué debe salir:** `version: '5.3.0',`. Si todavía dice la versión anterior (`5.0.0` o `5.1.0`), espera 5 minutos (el servidor de GitHub guarda una copia por unos minutos) y repite el comando.
+**Qué debe salir:** `version: '5.3.1',`. Si todavía dice una versión anterior (por ejemplo `5.3.0`), espera 5 minutos (el servidor de GitHub guarda una copia por unos minutos) y repite el comando.
 
 ### 5.5 Comprobar en el navegador
 
@@ -361,7 +362,7 @@ Espera a que el último "pages build and deployment" quede con ✓ verde (1 a 3 
 Start-Process "https://sebasurregor.github.io/FrostPom-Pomodoro-Timer/"
 ```
 
-Ve a Perfil → Ajustes → Acerca de: debe decir **versión 5.3.0**. Si sigue en la anterior, cierra todas las pestañas de FrostPom y vuelve a abrirla (el service worker se actualiza al volver).
+Ve a Perfil → Ajustes → Acerca de: debe decir **versión 5.3.1**. Si sigue en la anterior, cierra todas las pestañas de FrostPom y vuelve a abrirla (el service worker se actualiza al volver).
 
 ---
 
@@ -391,7 +392,7 @@ Select-String -Path "$P\android\app\build.gradle" -Pattern "versionCode|versionN
 (Get-ChildItem "$P\native\frostpom-timer\android\src\main\res" -Directory -Filter "values-*" | Measure-Object).Count
 ```
 
-**Qué debe salir:** `versionCode 50300`, `versionName "5.3.0"` y un número de carpetas `values-*` de **15** o más (los 13 idiomas nuevos, español y `values-v31`).
+**Qué debe salir:** `versionCode 50301`, `versionName "5.3.1"` y un número de carpetas `values-*` de **15** o más (los 13 idiomas nuevos, español y `values-v31`).
 
 ### 6.3 Abrir Android Studio y probar en tu celular
 
@@ -468,7 +469,7 @@ Get-Item $AAB | Select-Object Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}
 Guarda una copia del `.aab` junto a tus respaldos:
 
 ```powershell
-Copy-Item $AAB "$COPIAS\FrostPom-5.3.0-app-release.aab"
+Copy-Item $AAB "$COPIAS\FrostPom-5.3.1-app-release.aab"
 ```
 
 ---
@@ -520,7 +521,7 @@ Google ofrece traducciones automáticas gratuitas de la ficha y de los productos
    explorer "$P\android\app\release"
    ```
 
-   Espera a que diga **50300 (5.3.0)**.
+   Espera a que diga **50301 (5.3.1)**.
 3. **Notas de la versión:** copia al portapapeles el bloque de notas en los 15 idiomas con este comando y pégalo (Ctrl + V) en el cuadro:
 
    ```powershell
@@ -533,7 +534,7 @@ Google ofrece traducciones automáticas gratuitas de la ficha y de los productos
 4. **Siguiente** → revisa advertencias (las amarillas se pueden aceptar; las rojas no) → **Guardar** → **Enviar a revisión**.
 5. En **Descripción general de la publicación** verás "En revisión". Suele tardar de horas a unos pocos días.
 
-**Cómo saber que quedó bien:** cuando la revisión termine, el estado cambia a "Disponible en Google Play" y en tu celular, Play Store → FrostPom muestra **Actualizar** a 5.3.0. Puedes abrir la ficha directo con:
+**Cómo saber que quedó bien:** cuando la revisión termine, el estado cambia a "Disponible en Google Play" y en tu celular, Play Store → FrostPom muestra **Actualizar** a 5.3.1. Puedes abrir la ficha directo con:
 
 ```powershell
 & $ADB shell am start -a android.intent.action.VIEW -d "market://details?id=com.startupprometeus.frostpom"
@@ -545,7 +546,7 @@ Google ofrece traducciones automáticas gratuitas de la ficha y de los productos
 
 ## 8. Anuncios (AdMob)
 
-La 5.3.0 no cambia tus anuncios, pero **sí** conviene que el mensaje de consentimiento (el que ven los usuarios de Europa) hable los idiomas nuevos.
+La 5.3.1 no cambia tus anuncios, pero **sí** conviene que el mensaje de consentimiento (el que ven los usuarios de Europa) hable los idiomas nuevos.
 
 ```powershell
 Start-Process "https://admob.google.com"
@@ -631,7 +632,7 @@ En **FrostPom → Overview**, la última compra de prueba debe aparecer bien. La
 
 ### 9.3 Supabase
 
-La 5.3.0 **no cambia la base de datos** ni las funciones: **no ejecutes ningún SQL de cambios** por esta versión. Los ajustes del código del correo van en el paso 11.1 (después de publicar) y borrar las cuentas con correos ajenos, en el 11.2. Por ahora, solo revisa que no haya errores nuevos después de publicar:
+La 5.3.1 **no cambia la base de datos** ni las funciones: **no ejecutes ningún SQL de cambios** por esta versión. Los ajustes del código del correo van en el paso 11.1 (después de publicar) y borrar las cuentas con correos ajenos, en el 11.2. Por ahora, solo revisa que no haya errores nuevos después de publicar:
 
 ```powershell
 Start-Process "https://supabase.com/dashboard"
@@ -655,7 +656,7 @@ Select-String -Path "$P\js\config.js" -Pattern "siteKey: '0x"
 
 ### 10.1 Crear el paquete nuevo
 
-1. Confirma que la web ya está en 5.3.0 (paso 5.4).
+1. Confirma que la web ya está en 5.3.1 (paso 5.4).
 2. Abre PWABuilder:
 
    ```powershell
@@ -664,13 +665,13 @@ Select-String -Path "$P\js\config.js" -Pattern "siteKey: '0x"
 
 3. Pega `https://sebasurregor.github.io/FrostPom-Pomodoro-Timer/` → **Start**.
 4. **Package for stores → Windows → Generate Package**.
-5. En las opciones, usa los mismos datos de identidad de siempre (Package ID, Publisher ID y Publisher display name, que están en Partner Center → **Administración de productos → Identidad del producto**) y sube la versión a **5.3.0.0** (debe ser mayor que la publicada).
+5. En las opciones, usa los mismos datos de identidad de siempre (Package ID, Publisher ID y Publisher display name, que están en Partner Center → **Administración de productos → Identidad del producto**) y sube la versión a **5.3.1.0** (debe ser mayor que la publicada).
 6. Descarga el `.zip` y descomprímelo:
 
    ```powershell
    $PWAZIP = Get-ChildItem "$env:USERPROFILE\Downloads" -Filter *.zip | Sort-Object LastWriteTime -Descending | Select-Object -First 1
    "Zip de PWABuilder: " + $PWAZIP.Name
-   $PWADIR = "$env:USERPROFILE\Downloads\FrostPom-msix-5.3.0"
+   $PWADIR = "$env:USERPROFILE\Downloads\FrostPom-msix-5.3.1"
    Expand-Archive -Path $PWAZIP.FullName -DestinationPath $PWADIR -Force
    Get-ChildItem $PWADIR -Recurse -Filter *.msixbundle | Select-Object FullName
    ```
@@ -699,9 +700,9 @@ Start-Process "ms-windows-store://downloadsandupdates"
 
 ## 11. Después de publicar
 
-### 11.1 Encender el código del correo (cuando la 5.3.0 ya esté en Google Play)
+### 11.1 Encender el código del correo (cuando la 5.3.1 ya esté en Google Play)
 
-**Cuándo:** después del paso 5.5 (la web dice 5.3.0) **y** del paso 7.4 (Google Play dice "Disponible en Google Play"). Mejor aún, 2 o 3 días después, para que los celulares se actualicen solos. Si lo enciendes antes, quien tenga la app vieja de Android no podrá terminar de crear una cuenta con correo (con Google, Microsoft o Discord sí). Todo el detalle está en `docs/VERIFICAR-CORREO.md`.
+**Cuándo:** después del paso 5.5 (la web dice 5.3.1) **y** del paso 7.4 (Google Play dice "Disponible en Google Play"). Mejor aún, 2 o 3 días después, para que los celulares se actualicen solos. Si lo enciendes antes, quien tenga la app vieja de Android no podrá terminar de crear una cuenta con correo (con Google, Microsoft o Discord sí). Todo el detalle está en `docs/VERIFICAR-CORREO.md`.
 
 ```powershell
 Start-Process "https://supabase.com/dashboard"
@@ -742,7 +743,7 @@ Entra a tu proyecto y haz esto **en este orden**:
    - En Supabase → **Authentication → Users**, esa cuenta ya no debe decir "Waiting for verification".
    - Al terminar, bórrala: en la app, Ajustes → Tu cuenta → **Eliminar cuenta**.
 
-**Si algo sale mal**, apaga "Confirm email" (punto 5): la 5.3.0 vuelve a funcionar como antes al instante. La tabla de problemas está en `docs/VERIFICAR-CORREO.md`, sección 5.
+**Si algo sale mal**, apaga "Confirm email" (punto 5): la 5.3.1 vuelve a funcionar como antes al instante. La tabla de problemas está en `docs/VERIFICAR-CORREO.md`, sección 5.
 
 ### 11.2 Borrar las cuentas creadas con correos ajenos (puedes hacerlo ya)
 
@@ -787,7 +788,7 @@ Entra a tu proyecto y haz esto **en este orden**:
 5. **Copia de seguridad final** (ya publicada):
 
    ```powershell
-   robocopy "$P" "$COPIAS\FrostPom-5.3.0-publicada_$(Get-Date -Format yyyy-MM-dd)" /E /XD node_modules "$P\android\app\build" "$P\android\.gradle" "$P\www" /NFL /NDL /NP
+   robocopy "$P" "$COPIAS\FrostPom-5.3.1-publicada_$(Get-Date -Format yyyy-MM-dd)" /E /XD node_modules "$P\android\app\build" "$P\android\.gradle" "$P\www" /NFL /NDL /NP
    "Código de robocopy: $LASTEXITCODE"
    ```
 
@@ -807,12 +808,12 @@ Entra a tu proyecto y haz esto **en este orden**:
 | Un idioma sale en inglés en vez del elegido | Ese navegador abrió la app sin internet la primera vez que usó ese idioma: cada idioma se descarga una vez y luego queda guardado. Con internet, recarga. En la app de Android no pasa (todo viene dentro). |
 | El árabe se ve raro en una pantalla | Haz captura y anótala: el resto de la app ya está volteada de derecha a izquierda; se corrige en la siguiente versión. |
 | `adb devices` no muestra el celular | Cambia el cable o el puerto USB, acepta "¿Permitir depuración USB?" en el celular y ejecuta `& $ADB kill-server; & $ADB devices`. |
-| Play Console rechaza el `.aab` por la versión | Revisa con `Select-String -Path "$P\android\app\build.gradle" -Pattern versionCode` que diga 50300. Si ya subiste un 50300 antes, cambia a 50301 en ese archivo, `npm run android:actualizar` y repite el paso 6.4. |
+| Play Console rechaza el `.aab` por la versión | Revisa con `Select-String -Path "$P\android\app\build.gradle" -Pattern versionCode` que diga 50301. Si ya subiste un 50301 antes, cambia a 50302 en ese archivo, `npm run android:actualizar` y repite el paso 6.4. |
 | Play Console no deja poner notas en un idioma | Ese idioma todavía no está en tu ficha: haz primero el paso 7.1, o borra ese bloque de las notas. |
 | AdMob marca "app-ads.txt no encontrado" | Repite el comando del paso 8.1. Si no carga, revisa el repositorio `sebasurregor.github.io` y que Pages esté activo en él. AdMob puede tardar hasta 24 horas en volver a revisarlo. |
 | No llega el código del correo, o llega un enlace en vez de un código | La plantilla "Confirm sign up" no tiene `{{ .Token }}` (paso 11.1, punto 1), o el correo está en spam. Más casos en `docs/VERIFICAR-CORREO.md`, sección 5. |
 | Después de encender "Confirm email" nadie puede crear cuentas | Apaga "Confirm email" (paso 11.1, punto 5) y revisa la plantilla y Brevo → **Transactional → Logs**. |
-| Partner Center rechaza el paquete | La versión del paquete debe ser mayor que la publicada (5.3.0.0) y la identidad debe ser exactamente la de Partner Center (paso 10.1, punto 5). |
+| Partner Center rechaza el paquete | La versión del paquete debe ser mayor que la publicada (5.3.1.0) y la identidad debe ser exactamente la de Partner Center (paso 10.1, punto 5). |
 
 ### 12.2 Volver a tu versión anterior ANTES de hacer el commit (paso 5.3)
 
@@ -824,7 +825,7 @@ git restore .
 git clean -n
 ```
 
-`git restore .` devuelve los archivos modificados a como estaban. `git clean -n` **solo muestra** los archivos nuevos que se borrarían (no borra nada todavía). Si la lista es solo de cosas de la 5.3.0 (`js/i18n/`, `assets/flags/`, `assets/sprites/basura-*`, `values-xx`…), bórralos con:
+`git restore .` devuelve los archivos modificados a como estaban. `git clean -n` **solo muestra** los archivos nuevos que se borrarían (no borra nada todavía). Si la lista es solo de cosas de la 5.3.1 (`js/i18n/`, `assets/flags/`, `assets/sprites/basura-*`, `values-xx`…), bórralos con:
 
 ```powershell
 git clean -fd
@@ -840,7 +841,7 @@ git revert --no-edit HEAD
 git push
 ```
 
-Esto crea un commit nuevo que deshace el de la 5.3.0, sin borrar historial. La web vuelve a tu versión anterior en unos minutos. (En Google Play no se puede "bajar" de versión: si la 5.3.0 ya salió, se corrige subiendo una 5.3.1.)
+Esto crea un commit nuevo que deshace el de la 5.3.1, sin borrar historial. La web vuelve a tu versión anterior en unos minutos. (En Google Play no se puede "bajar" de versión: si la 5.3.1 ya salió, se corrige subiendo una 5.3.2.)
 
 ### 12.4 Último recurso: restaurar la copia de seguridad
 

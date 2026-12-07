@@ -46,12 +46,12 @@ La app 5.3.0 funciona **igual con "Confirm email" apagado o encendido**. Las ver
 
 Por eso, el orden es este:
 
-1. Publica la **web 5.3.0** (GitHub). La app de Microsoft Store carga la web, así que se actualiza sola.
-2. Sube la **5.3.0 a Google Play** y espera a que diga **"Disponible en Google Play"**.
+1. Publica la **web 5.3.1** (GitHub). La app de Microsoft Store carga la web, así que se actualiza sola.
+2. Sube la **5.3.1 a Google Play** y espera a que diga **"Disponible en Google Play"**.
 3. Ideal: espera 2 o 3 días a que los celulares se actualicen solos.
 4. Enciende la verificación en Supabase (sección 3).
 
-> Si prefieres protegerte **ya**, puedes encenderla apenas publiques la web. El costo: mientras Google Play aprueba la 5.3.0, en Android solo se podrán crear cuentas con Google, Microsoft o Discord.
+> Si prefieres protegerte **ya**, puedes encenderla apenas publiques la web. El costo: mientras Google Play aprueba la 5.3.1, en Android solo se podrán crear cuentas con Google, Microsoft o Discord.
 
 ---
 

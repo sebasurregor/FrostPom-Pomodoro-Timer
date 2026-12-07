@@ -135,6 +135,10 @@ self.onmessage = (e) => {
     case 'init':
       canvas = m.canvas;
       ctx = canvas.getContext('2d');
+      // (v5.3.0) Si el celular pierde el dibujo, se avisa para esconder el lienzo (nunca blanco);
+      // al recuperarlo, se vuelve a dibujar desde el próximo cuadro.
+      canvas.addEventListener('contextlost', () => { postMessage({ type: 'lost' }); });
+      canvas.addEventListener('contextrestored', () => { postMessage({ type: 'restored' }); });
       layers = m.layers;
       table = m.weather;
       current = m.current;

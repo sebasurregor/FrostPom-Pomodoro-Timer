@@ -7,7 +7,7 @@
  *  - Solo se guarda en caché lo de este mismo sitio y respuestas correctas. Nunca respuestas de APIs
  *    ni de otros dominios (podrían contener datos personales).
  */
-const VERSION = '5.3.0';
+const VERSION = '5.3.1';
 const CACHE = `frostpom-${VERSION}`;
 const PRECACHE = [
   './',

@@ -1,5 +1,23 @@
 # Cambios de la v2 a la v3
 
+## v5.3.1: la nieve ya no deja el fondo blanco en Android
+
+**Lo que pasaba.** En un Samsung A33 (SM-A336M), al escribir la duración de "Mi ritmo" y tocar Enter
+(el teclado se cierra), el fondo se ponía gris y titilaba en blanco hasta cerrar la app. Logcat no
+mostraba nada. Con "Menos animaciones" se veía bien. El gris era la nieve: su lienzo (dibujado por un
+worker con OffscreenCanvas desde la v5.1.0) se quedaba BLANCO encima del paisaje, y con la capa oscura
+del tema oscuro se veía gris.
+
+- En Android la nieve se dibuja en el hilo principal (`preferWorker()`): es el camino de lienzo que
+  Android tiene más probado. En el computador sigue el worker. Para pruebas: `localStorage st2_snow`
+  = `'worker'` o `'main'` fuerza uno de los dos.
+- El teclado ya no le cambia el tamaño al lienzo (`stableSize()`): en el celular, si solo se encoge
+  de alto, se queda como estaba. Y los "resize" en ráfaga (el teclado subiendo o bajando) se esperan
+  a que terminen.
+- Si el celular pierde el dibujo del lienzo (`contextlost`), el lienzo se esconde hasta recuperarlo:
+  nunca queda un rectángulo blanco.
+- Prueba nueva (149 en total).
+
 ## v5.3.0: código para confirmar el correo al crear la cuenta
 
 **Por qué.** Con "Confirm email" apagado en Supabase, cualquiera podía crear una cuenta con un correo

@@ -68,7 +68,7 @@ Google suele responder en **7 días o menos**. Mientras tanto, deja a tus tester
 
 ---
 
-## 2. Novedades de la versión 5.3.0
+## 2. Novedades de la versión 5.3.1
 
 > La 5.3.0 trae todo lo de la 5.2.0 y la 5.2.1 (idiomas, banderas para los 219 países, paisaje) más el código para confirmar el correo al crear la cuenta. Tus usuarios vienen de la 5.0.0, así que estas notas cuentan todo eso.
 

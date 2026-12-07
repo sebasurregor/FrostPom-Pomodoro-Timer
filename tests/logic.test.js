@@ -1729,6 +1729,25 @@ test('nieve (v5.1.0): 30 % menos copos y un máximo, igual en el worker y aquí'
   assert.equal(SN.plan('light', 412, 915).n.length, 3, 'tres profundidades');
 });
 
+test('nieve (v5.3.0): en Android se dibuja aquí y el teclado no le cambia el tamaño al lienzo', async () => {
+  const SN = await import('../js/ui/snow.js');
+  // Samsung A33: el lienzo del worker se quedaba blanco al cerrar el teclado → en Android, sin worker
+  const a33 = 'Mozilla/5.0 (Linux; Android 14; SM-A336M Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36';
+  assert.equal(SN.preferWorker(a33, null), false, 'Android: la nieve en el hilo principal');
+  assert.equal(SN.preferWorker('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0', null), true, 'computador: con worker, como antes');
+  assert.equal(SN.preferWorker(a33, 'worker'), true, 'st2_snow = worker lo fuerza (pruebas)');
+  assert.equal(SN.preferWorker('Windows', 'main'), false, 'st2_snow = main lo fuerza (pruebas)');
+  // El teclado encoge la pantalla de alto: en el celular el lienzo se queda como estaba
+  assert.deepEqual(SN.stableSize(384, 832, 384, 470, true), { W: 384, H: 832 }, 'teclado abierto: no se achica');
+  assert.deepEqual(SN.stableSize(384, 832, 384, 832, true), { W: 384, H: 832 });
+  assert.deepEqual(SN.stableSize(384, 832, 832, 384, true), { W: 832, H: 384 }, 'al girar el celular sí cambia');
+  assert.deepEqual(SN.stableSize(384, 700, 384, 832, true), { W: 384, H: 832 }, 'si crece, sí cambia');
+  assert.deepEqual(SN.stableSize(1280, 800, 1280, 600, false), { W: 1280, H: 600 }, 'en el computador, como antes');
+  const src = readFileSync(new URL('../js/ui/snow.js', import.meta.url), 'utf8');
+  assert.match(src, /contextlost/, 'si se pierde el dibujo, el lienzo se esconde (nunca blanco)');
+  assert.match(readFileSync(new URL('../js/ui/snow-worker.js', import.meta.url), 'utf8'), /contextlost/);
+});
+
 // ---------------------------------------------------------------------------------------------
 // (v5.2.0) 15 idiomas, banderas dibujadas, fábrica, iglú y basura dibujados
 // ---------------------------------------------------------------------------------------------

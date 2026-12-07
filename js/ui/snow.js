@@ -114,6 +114,46 @@ const canUseWorker = () => typeof Worker === 'function' && typeof OffscreenCanva
   && typeof HTMLCanvasElement !== 'undefined' && typeof HTMLCanvasElement.prototype.transferControlToOffscreen === 'function';
 
 /**
+ * (v5.3.0) En Android la nieve se dibuja aquí, no en el worker. En un Samsung A33 (SM-A336M), al
+ * cerrar el teclado (escribir la duración de "Mi ritmo" y Enter) el lienzo que dibujaba el worker
+ * (OffscreenCanvas) se quedaba BLANCO encima del paisaje: con la capa oscura del tema oscuro se veía
+ * gris y titilaba, hasta cerrar la app. Con "Menos animaciones" (sin nieve) se veía bien. El lienzo
+ * de siempre es el camino que Android tiene más probado.
+ * Para pruebas: localStorage st2_snow = 'worker' o 'main' fuerza uno de los dos.
+ */
+export function preferWorker(ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '', forced = readForce()) {
+  if (forced === 'main') return false;
+  if (forced === 'worker') return true;
+  return !/Android/i.test(ua);
+}
+function readForce() {
+  try { return typeof localStorage !== 'undefined' ? localStorage.getItem('st2_snow') : null; } catch { return null; }
+}
+
+/**
+ * (v5.3.0) El tamaño con el que se dibuja la nieve. En el celular, el teclado encoge la pantalla de
+ * alto (y al subir o bajar manda muchos "resize" seguidos): el lienzo NO se achica, se queda con el
+ * alto mayor para ese ancho (lo que sobra queda escondido detrás del teclado). Así no se rehace el
+ * lienzo una y otra vez mientras se mueve el teclado, que es lo que más le cuesta al celular.
+ */
+export function stableSize(prevW, prevH, nw, nh, phone) {
+  if (phone && prevW === nw && prevH > nh) return { W: prevW, H: prevH };
+  return { W: nw, H: nh };
+}
+
+/** (v5.3.0) Los "resize" de un teclado que sube o baja llegan en ráfaga: se espera a que terminen. */
+function onResizeSettled(fn, ms = 160) {
+  let t = 0;
+  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fn, ms); });
+}
+
+/** (v5.3.0) Si el celular pierde el dibujo del lienzo, se esconde (nunca un rectángulo blanco). */
+function guardContext(canvas, onRestored) {
+  canvas.addEventListener('contextlost', () => { canvas.style.visibility = 'hidden'; });
+  canvas.addEventListener('contextrestored', () => { canvas.style.visibility = ''; onRestored(); });
+}
+
+/**
  * Crea la nieve dentro de `host` (ocupa todo su tamaño).
  *   weather: 'clear' | 'light' | 'medium' | 'heavy' | 'gate'
  *   active(): ¿se debe animar ahora? (por ejemplo, solo si se ve la pantalla de entrada)
@@ -125,7 +165,7 @@ export function createSnow(host, opts = {}) {
   canvas.className = opts.className || 'snow';
   canvas.setAttribute('aria-hidden', 'true');
   host.append(canvas);
-  if (canUseWorker()) {
+  if (canUseWorker() && preferWorker()) {
     try {
       return workerSnow(host, canvas, opts);
     } catch {
@@ -151,7 +191,13 @@ function workerSnow(host, canvas, { weather = 'light', active = () => true, seed
   let scale = 1;
   let p = { n: [0, 0, 0], keep: 1, total: 0 };
   let lastRun = null;
-  worker.onmessage = (e) => { if (e.data && e.data.type === 'drawn') canvas.dataset.drawn = '1'; };
+  worker.onmessage = (e) => {
+    const t = e.data && e.data.type;
+    if (t === 'drawn') canvas.dataset.drawn = '1';
+    // (v5.3.0) el worker perdió el dibujo: el lienzo se esconde hasta que lo recupere
+    else if (t === 'lost') canvas.style.visibility = 'hidden';
+    else if (t === 'restored') canvas.style.visibility = '';
+  };
   worker.postMessage({ type: 'init', canvas: off, seed, layers: LAYERS, weather: WEATHER, current, tint: 'white', fps: fps() }, [off]);
 
   const reduce = () => document.documentElement.classList.contains('reduce-motion');
@@ -167,8 +213,10 @@ function workerSnow(host, canvas, { weather = 'light', active = () => true, seed
     const nh = Math.round(rect.height);
     if (!nw || !nh) return false;
     const ns = coarse() ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
-    if (nw !== W || nh !== H || ns !== scale) {
-      W = nw; H = nh; scale = ns;
+    const next = stableSize(W, H, nw, nh, coarse());
+    if (next.W !== W || next.H !== H || ns !== scale) {
+      W = next.W; H = next.H; scale = ns;
+      canvas.style.height = `${H}px`; // (v5.3.0) mide lo mismo que su dibujo (no se estira con el teclado)
       count();
       worker.postMessage({ type: 'size', W, H, scale, n: p.n, keep: p.keep });
     }
@@ -185,7 +233,7 @@ function workerSnow(host, canvas, { weather = 'light', active = () => true, seed
     lastRun = on;
     worker.postMessage({ type: 'run', on });
   }
-  window.addEventListener('resize', () => { resize(); refresh(); });
+  onResizeSettled(() => { resize(); refresh(); });
   onLiteChange(() => { if (W) { count(); worker.postMessage({ type: 'fps', fps: fps(), n: p.n, keep: p.keep }); } });
   document.addEventListener('visibilitychange', refresh);
   new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-typing'] });
@@ -205,7 +253,7 @@ function workerSnow(host, canvas, { weather = 'light', active = () => true, seed
   };
 }
 
-/** La nieve dibujada aquí mismo (navegadores sin OffscreenCanvas). */
+/** La nieve dibujada aquí mismo (navegadores sin OffscreenCanvas y, desde la v5.3.0, Android). */
 function mainSnow(host, canvas, { weather = 'light', active = () => true, seed = 2026 } = {}) {
   const ctx = canvas.getContext('2d');
   const sprites = { white: [dot('#ffffff', false), dot('#ffffff', true)], ash: [dot('#7D7666', false), dot('#8B8472', true)] };
@@ -247,12 +295,15 @@ function mainSnow(host, canvas, { weather = 'light', active = () => true, seed =
     const nw = Math.round(rect.width);
     const nh = Math.round(rect.height);
     if (!nw || !nh) return false;
-    scale = coarse() ? 1 : Math.min(window.devicePixelRatio || 1, 1.25); // copos difuminados: no hace falta más resolución
-    if (nw !== W || nh !== H) {
-      W = nw;
-      H = nh;
+    const ns = coarse() ? 1 : Math.min(window.devicePixelRatio || 1, 1.25); // copos difuminados: no hace falta más resolución
+    const next = stableSize(W, H, nw, nh, coarse());
+    if (next.W !== W || next.H !== H || ns !== scale) {
+      W = next.W;
+      H = next.H;
+      scale = ns;
       canvas.width = Math.round(W * scale);
       canvas.height = Math.round(H * scale);
+      canvas.style.height = `${H}px`; // (v5.3.0) mide lo mismo que su dibujo (no se estira con el teclado)
       build();
     }
     return true;
@@ -308,7 +359,8 @@ function mainSnow(host, canvas, { weather = 'light', active = () => true, seed =
     raf = requestAnimationFrame(frame);
   }
 
-  window.addEventListener('resize', () => { resize(); refresh(); });
+  onResizeSettled(() => { resize(); refresh(); });
+  guardContext(canvas, () => { last = 0; refresh(); });
   onLiteChange(() => { if (W) build(); }); // (v5.1.0) el modo liviano se encendió: menos copos
   document.addEventListener('visibilitychange', refresh);
   // (v4.9.1) también data-typing: mientras escribes en el celular se queda quieta (ver main.js)
