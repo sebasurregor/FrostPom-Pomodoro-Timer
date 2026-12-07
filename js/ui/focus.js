@@ -193,10 +193,10 @@ function lostBlock(rec, { auto }) {
       FX.sfx.complete();
       FX.buzz([60, 40, 60]);
     }
-    toast(rec.completed ? 'Sesión completa: se guardó desde tu otro aparato.' : 'Esta sesión ya se había guardado desde tu otro aparato.', 'good', { icon: '📲', ms: 5000 });
+    toast(rec.completed ? 'Sesión completa: se guardó desde tu otro aparato.' : 'Esta sesión ya se había guardado desde tu otro aparato.', 'good', { icon: 'pantalla', ms: 5000 });
   } else {
     if (auto) FX.sfx.breakDone();
-    toast('Descanso terminado.', 'info', { icon: '📲' });
+    toast('Descanso terminado.', 'info', { icon: 'pantalla' });
   }
   // Lo siguiente, mientras llega lo que hizo tu otro aparato (esto no se envía)
   if (session.state.status === 'idle') session.advance(C.nextModeAfter(rec, state.progress.cycle));
@@ -229,7 +229,7 @@ function afterRecord(rec, { auto }) {
   celebrate(rec, res);
   const poleAfter = poleNow();
   if (poleAfter - poleBefore > 0.015) {
-    setTimeout(() => toast(t('¡Limpiaste tu polo! Ahora está al {n} %.', { n: Math.round(poleAfter * 100) }), 'good', { icon: '🐧' }), 900);
+    setTimeout(() => toast(t('¡Limpiaste tu polo! Ahora está al {n} %.', { n: Math.round(poleAfter * 100) }), 'good', { icon: 'pinguino' }), 900);
   }
   // (v4.5) Si mientras tanto empezó otro bloque (aquí o en otro aparato), ese no se toca
   if (session.state.status === 'idle') {

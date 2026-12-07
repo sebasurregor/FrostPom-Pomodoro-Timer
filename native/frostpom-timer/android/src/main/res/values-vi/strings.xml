@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FrostPom (v5.2.0): textos de respaldo (vi). Los de verdad los manda la app, en el idioma elegido en la app. -->
+<resources>
+    <string name="fp_widget_large">Đồng hồ FrostPom</string>
+    <string name="fp_widget_small">FrostPom mini</string>
+    <string name="fp_widget_large_desc">Pomodoro của bạn trên phong cảnh vùng cực, kèm các nút</string>
+    <string name="fp_widget_small_desc">Thời gian, thanh tiến độ và nút bắt đầu hoặc tạm dừng</string>
+    <string name="fp_mode_study">Phiên tập trung</string>
+    <string name="fp_mode_break">Nghỉ</string>
+    <string name="fp_mode_long">Nghỉ dài</string>
+    <string name="fp_short_study">Tập trung</string>
+    <string name="fp_short_break">Nghỉ</string>
+    <string name="fp_short_long">Nghỉ dài</string>
+    <string name="fp_paused">Đã tạm dừng</string>
+    <string name="fp_start">Bắt đầu</string>
+    <string name="fp_pause">Tạm dừng</string>
+    <string name="fp_resume">Tiếp tục</string>
+    <string name="fp_skip">Bỏ qua</string>
+    <string name="fp_finish">Kết thúc và lưu</string>
+    <string name="fp_reset">Bắt đầu lại</string>
+    <string name="fp_phrase_study">Đến giờ tập trung</string>
+    <string name="fp_phrase_study_idle">Sẵn sàng khi bạn sẵn sàng</string>
+    <string name="fp_phrase_break">Đến giờ nghỉ ngơi</string>
+    <string name="fp_phrase_break_idle">Giờ nghỉ đang chờ bạn</string>
+    <string name="fp_bubble_study">Cùng nhau học nào!</string>
+    <string name="fp_bubble_break">Giờ nghỉ!</string>
+    <string name="fp_done">Mở FrostPom để lưu phiên của bạn.</string>
+    <string name="fp_end_study_title">Hoàn thành phiên!</string>
+    <string name="fp_end_study_body">Quay lại FrostPom để lưu phiên và nhận XP.</string>
+    <string name="fp_end_break_title">Hết giờ nghỉ</string>
+    <string name="fp_end_break_body">Khi sẵn sàng, hãy bắt đầu phiên khác.</string>
+    <string name="fp_channel_timer">Pomodoro đang chạy</string>
+    <string name="fp_channel_timer_desc">Đồng hồ đếm ngược pomodoro, kèm các nút.</string>
+    <string name="fp_channel_alert">Pomodoro và nhắc nhở</string>
+    <string name="fp_channel_alert_desc">Báo cho bạn khi một khối kết thúc và vào giờ nhắc nhở.</string>
+</resources>

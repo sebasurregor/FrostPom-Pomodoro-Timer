@@ -30,7 +30,7 @@
       <li><strong>Tu progreso y ajustes:</strong> rango, XP, gemas, logros, temporadas, la barriguita de tu compañero y el nombre que le pongas (solo lo ves tú: no aparece en el ranking), sonidos, recordatorios y demás preferencias.</li>
     </ul>
     <ul>
-      <li><strong>Tu correo:</strong> si tienes 13 años o más, es el correo de tu cuenta en línea: con él y tu contraseña entras desde otro equipo, y a él te enviamos un código si olvidas la contraseña. Si tienes menos de 13 años es opcional y sirve únicamente para recuperar la contraseña. Nunca lo usamos para publicidad ni boletines.</li>
+      <li><strong>Tu correo:</strong> si tienes 13 años o más, es el correo de tu cuenta en línea: con él y tu contraseña entras desde otro equipo. A él te enviamos un código para confirmar que es tuyo cuando creas la cuenta, y otro si olvidas la contraseña. Si tienes menos de 13 años es opcional y sirve únicamente para recuperar la contraseña. Nunca lo usamos para publicidad ni boletines.</li>
       <li><strong>Mes y año de nacimiento:</strong> la app te los pregunta solo para saber si puedes tener cuenta en línea y aparecer en el ranking global (13 años o más). <strong>Se quedan en tu dispositivo</strong>: nunca se envían.</li>
     </ul>
     <p>No pedimos tu nombre real, tu teléfono ni tu ubicación. Te recomendamos usar un nombre de usuario que no revele quién eres.</p>
@@ -39,7 +39,7 @@
     <p><strong>Cuenta en línea (13 años o más).</strong> Tu progreso se guarda en tu dispositivo y también en tu cuenta en <strong>Supabase</strong>, para que no lo pierdas si cambias de equipo. Se guarda todo lo del punto 1 <strong>menos tu foto de perfil y tu fecha de nacimiento</strong>, que se quedan en el dispositivo. Tu correo y tu contraseña quedan en el sistema de cuentas de Supabase, que guarda la contraseña cifrada (nunca tal cual). Cada vez que estudias, el progreso se sube unos segundos después; sin internet, la app funciona igual y lo sube cuando vuelve la conexión.</p>
     <p><strong>El reloj en vivo (cuenta en línea).</strong> Para que el mismo pomodoro se vea en todos tus equipos, también se guarda en tu cuenta el estado de tu reloj: el modo (estudio o descanso), si corre o está en pausa, su duración, la hora de la última acción y el número del bloque, más un número al azar distinto en cada acción. No se guarda ningún identificador de tu teléfono o computador. Se borra con tu cuenta. Mientras ves la app, tus equipos reciben un aviso al instante cuando algo cambió (por una conexión segura con nuestro servidor); el aviso solo lleva un número de versión y ese número al azar, y nadie más puede escucharlo.</p>
     <p><strong>Cuenta solo en este dispositivo</strong> (menores de 13 años, o cuentas de antes que todavía no se conectan). Todo se queda en el almacenamiento local de la app: tu progreso, tu foto y tu contraseña no salen de ahí. Si borras los datos de la app, cambias de dispositivo o la desinstalas, ese progreso no se puede recuperar. Si agregas un correo de recuperación, en Supabase solo queda el correo (con una contraseña aleatoria que nadie conoce): tu contraseña de FrostPom no se envía.</p>
-    <p>Los códigos para recuperar la contraseña llegan por correo electrónico, los envía <strong>Brevo</strong> (el servicio de correo que usa Supabase) y vencen pasado un tiempo.</p>
+    <p>Los códigos para confirmar tu correo al crear la cuenta y para recuperar la contraseña llegan por correo electrónico, los envía <strong>Brevo</strong> (el servicio de correo que usa Supabase) y vencen pasado un tiempo.</p>
 
     <h2>3. Ranking global</h2>
     <p>Cuando el ranking global está activo, quienes tienen 13 años o más aparecen en él <strong>por defecto</strong>, y cualquiera puede salir en <strong>Ajustes → Aparecer en el ranking</strong>. Para que nadie pueda hacer trampa, el servidor mide el tiempo de cada pomodoro. Esto es lo que se envía a Supabase:</p>
@@ -94,7 +94,7 @@
     <ul>
       <li>Crear y mantener tu cuenta, y guardar tu progreso para que te acompañe en tus equipos.</li>
       <li>Mostrar el ranking global, evitar trampas y revisar los nombres reportados.</li>
-      <li>Enviarte el código para recuperar tu contraseña.</li>
+      <li>Enviarte los códigos para confirmar tu correo al crear tu cuenta y para recuperar tu contraseña.</li>
       <li>Comprobar tus compras y darte Premium o las gemas que compraste.</li>
       <li>Mostrar anuncios en la app de Android (desde los 13 años), por medio de Google AdMob.</li>
       <li>Proteger la app de programas automáticos y abusos.</li>
@@ -128,14 +128,14 @@
       <li><strong>Your profile (optional):</strong> the country you choose, your animal or your profile photo. The photo is cropped, reduced to 256 × 256 pixels and stripped of hidden data (such as GPS location or phone model).</li>
       <li><strong>Your study:</strong> how many minutes you study each day and the start and end time of each session. What subject you study is <strong>never</strong> stored.</li>
       <li><strong>Your progress and settings:</strong> rank, XP, gems, achievements, seasons, your buddy’s tummy and the name you give it (only you can see it: it isn’t shown on the leaderboard), sounds, reminders and other preferences.</li>
-      <li><strong>Your email:</strong> if you are 13 or older, it is the email of your online account: with it and your password you sign in from another device, and we send you a code there if you forget your password. If you are under 13 it is optional and only used to recover your password. Never used for ads or newsletters.</li>
+      <li><strong>Your email:</strong> if you are 13 or older, it is the email of your online account: with it and your password you sign in from another device. We send you a code there to confirm it is yours when you create your account, and another one if you forget your password. If you are under 13 it is optional and only used to recover your password. Never used for ads or newsletters.</li>
       <li><strong>Birth month and year:</strong> the app asks for them only to know if you can have an online account and appear on the global leaderboard (ages 13 and up). <strong>They stay on your device</strong> and are never sent.</li>
     </ul>
     <h2>2. Where it is stored</h2>
     <p><strong>Online account (13 and up).</strong> Your progress is stored on your device and also in your account with <strong>Supabase</strong>, so you don’t lose it if you change devices. Everything in point 1 is stored <strong>except your profile photo and your birth date</strong>, which stay on the device. Your email and password are kept in Supabase’s account system, which stores the password encrypted (never as is). Each time you study, your progress is uploaded a few seconds later; offline, the app works the same and uploads it when you’re back online.</p>
     <p><strong>The live timer (online account).</strong> So the same pomodoro shows up on all your devices, your account also stores your timer’s state: the mode (study or break), whether it’s running or paused, its length, the time of the last action and the block number, plus a random number that changes with every action. No identifier of your phone or computer is stored. It’s deleted along with your account. While you’re looking at the app, your devices get an instant notice when something changed (over a secure connection to our server); the notice only carries a version number and that random number, and nobody else can listen to it.</p>
     <p><strong>Device-only account</strong> (under 13, or older accounts not connected yet). Everything stays in the app’s local storage: your progress, photo and password never leave it. If you clear the app’s data, change devices or uninstall it, that progress can’t be recovered. If you add a recovery email, only the email is kept with Supabase (with a random password nobody knows): your FrostPom password is not sent.</p>
-    <p>Password recovery codes arrive by email, are sent by <strong>Brevo</strong> (the email service Supabase uses) and expire after a while.</p>
+    <p>The codes to confirm your email when you create your account and to recover your password arrive by email, are sent by <strong>Brevo</strong> (the email service Supabase uses) and expire after a while.</p>
     <h2>3. Global leaderboard</h2>
     <p>When the global leaderboard is active, people aged 13 and up appear on it <strong>by default</strong>, and anyone can leave in <strong>Settings → Show me on the leaderboard</strong>. So that nobody can cheat, the server measures the time of each pomodoro. This is what is sent to Supabase:</p>
     <ul>
@@ -181,7 +181,7 @@
     <ul>
       <li>Creating and keeping your account, and saving your progress so it goes with you across devices.</li>
       <li>Showing the global leaderboard, preventing cheating and reviewing reported names.</li>
-      <li>Sending you the code to recover your password.</li>
+      <li>Sending you the codes to confirm your email when you create your account and to recover your password.</li>
       <li>Checking your purchases and giving you Premium or the gems you bought.</li>
       <li>Showing ads in the Android app (from age 13), through Google AdMob.</li>
       <li>Protecting the app from bots and abuse.</li>

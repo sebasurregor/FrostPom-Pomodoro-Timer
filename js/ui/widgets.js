@@ -5,8 +5,9 @@
  */
 import { fold } from '../util.js';
 import * as C from '../catalog.js';
-import { flagEmoji, countryList } from '../identity.js';
+import { countryList, countryName, avatarIcon, flagFile } from '../identity.js';
 import { h } from './dom.js';
+import { pic } from './pics.js';
 import { companion, penguin } from './companions.js';
 import { photoImg } from './photo.js';
 import { state } from './context.js';
@@ -15,11 +16,29 @@ import { state } from './context.js';
 export function avatarContent(size) {
   if (state.profile.photo) return photoImg(state.profile.photo, size);
   const c = state.profile.companion;
-  return c ? companion(c, { size }) : document.createTextNode(state.profile.avatar);
+  return c ? companion(c, { size }) : avatarPic(state.profile.avatar, size);
 }
 
+/** (v5.1.0) El animal de un avatar como ícono (antes, un emoji). Con un animal viejo, el más parecido. */
+export function avatarPic(avatar, size) {
+  const el = pic(avatarIcon(avatar), Math.round(size * 0.8));
+  el.classList.add('pic--avatar');
+  return el;
+}
+
+/**
+ * (v5.2.0) La bandera del país (assets/flags/<código>.webp, Icons8 + (v5.2.1) las que faltaban, hechas
+ * con Gemini en el mismo estilo). Si un código no tuviera dibujo, se ve el código en una placa. Nunca emojis.
+ */
 export function flagEl(code, cls = '') {
-  return code ? h('span', { class: `flag ${cls}`, 'aria-hidden': 'true', text: flagEmoji(code) }) : null;
+  if (!code) return null;
+  const file = flagFile(code);
+  if (file) {
+    const img = h('img', { class: `flag flag--img ${cls}`, src: `assets/flags/${file}.webp`, alt: '', title: countryName(code), width: 20, height: 20, decoding: 'async', loading: 'lazy', draggable: 'false' });
+    img.setAttribute('aria-hidden', 'true');
+    return img;
+  }
+  return h('span', { class: `flag ${cls}`, title: countryName(code), 'aria-hidden': 'true', text: code });
 }
 
 /**
@@ -30,8 +49,9 @@ export function flagEl(code, cls = '') {
  */
 let pickerSeq = 0;
 export function countryPicker(initial, onChange) {
-  const all = [{ code: '', name: 'Prefiero no decirlo', flag: '' }, ...countryList()];
+  const all = [{ code: '', name: 'Prefiero no decirlo' }, ...countryList()];
   const byCode = new Map(all.map((c) => [c.code, c]));
+  const folded = new Map(all.map((c) => [c, fold(c.name)])); // (v5.1.0) una vez, no en cada tecla
   let value = byCode.has(initial || '') ? initial || '' : '';
   let rows = [];
   let active = -1;
@@ -49,21 +69,31 @@ export function countryPicker(initial, onChange) {
 
   function showValue() {
     input.value = shownName();
-    flagBox.textContent = value ? flagEmoji(value) : '🌐';
+    flagBox.replaceChildren(value ? flagEl(value) : pic('mundo', 22));
     wrap.classList.toggle('has-value', !!value);
   }
   function draw() {
     const typed = input.value.trim();
     const q = typed === shownName() ? '' : fold(typed); // con el país ya elegido se ve la lista completa
-    rows = all.filter((c) => !q || fold(c.name).includes(q) || c.code.toLowerCase() === q);
+    rows = all.filter((c) => !q || folded.get(c).includes(q) || c.code.toLowerCase() === q);
     if (active >= rows.length) active = rows.length - 1;
     list.replaceChildren(...rows.map((c, i) => h('li', {
       id: `${id}-opt-${c.code || 'none'}`, role: 'option', class: `country-opt${c.code === value ? ' is-on' : ''}${i === active ? ' is-active' : ''}`,
       'aria-selected': String(c.code === value), 'data-code': c.code,
       onmousedown: (e) => e.preventDefault(), // que el campo no pierda el foco antes del clic
       onclick: () => choose(c.code),
-    }, c.code ? flagEl(c.code) : h('span', { class: 'flag flag--none', 'aria-hidden': 'true', text: '🌐' }), h('span', { text: c.name }))));
+    }, c.code ? flagEl(c.code) : h('span', { class: 'flag flag--none', 'aria-hidden': 'true' }, pic('mundo', 20)), h('span', { text: c.name }))));
     if (!rows.length) list.append(h('li', { class: 'empty', role: 'presentation', text: 'No encontramos ese país.' }));
+    showActive();
+  }
+  /** (v5.1.0) Con las flechas solo se mueve la marca (antes se volvía a armar la lista de ~250 países). */
+  function moveActive(prev) {
+    const els = list.children;
+    if (els[prev]) els[prev].classList.remove('is-active');
+    if (els[active]) els[active].classList.add('is-active');
+    showActive();
+  }
+  function showActive() {
     const act = rows[active];
     if (act) {
       input.setAttribute('aria-activedescendant', `${id}-opt-${act.code || 'none'}`);
@@ -97,15 +127,26 @@ export function countryPicker(initial, onChange) {
 
   input.addEventListener('focus', () => { open(); input.select(); });
   input.addEventListener('click', open);
-  input.addEventListener('input', () => { open(); active = 0; draw(); });
+  // (v5.1.0) Al escribir rápido, la lista se arma una vez cuando paras (90 ms), no en cada letra
+  let typing = 0;
+  const flush = () => { if (typing) { clearTimeout(typing); typing = 0; draw(); } };
+  input.addEventListener('input', () => {
+    clearTimeout(typing);
+    typing = 0;
+    if (list.hidden) { open(); active = 0; draw(); return; } // la primera letra, al instante (como antes)
+    active = 0;
+    typing = setTimeout(() => { typing = 0; draw(); }, 90);
+  });
   input.addEventListener('blur', () => close());
   input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') flush(); // lo escrito, ya filtrado
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       open();
       if (!rows.length) return;
+      const prev = active;
       active = (active + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
-      draw();
+      moveActive(prev);
     } else if (e.key === 'Enter') {
       if (list.hidden) return;
       e.preventDefault(); // no envía el formulario del diálogo

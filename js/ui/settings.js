@@ -20,7 +20,7 @@ import { wakeLock } from './focus.js';
 import { changePasswordFlow, logout, deleteAccountFlow, rememberDevice, forgetDevice, isRemembered, emailFlow, removeEmailFlow } from './account.js';
 import * as CLOUD from '../cloud.js';
 import { state, store, mutate, today, session, lastSavedAt } from './context.js';
-import { t, tr, lang, setLang } from '../i18n.js';
+import { t, tr, lang, setLang, LANGS } from '../i18n.js';
 import { notificationPermission } from '../native.js';
 import { isNative, enableFromSettings, notifPlayer, setNotifPlayer } from './native-ui.js';
 import { isAndroid } from '../native.js';
@@ -77,9 +77,9 @@ function renderSaveStatus() {
   const status = $('#saveStatus');
   status.classList.toggle('is-off', !store.persistent);
   const text = !store.persistent
-    ? '⚠️ Este navegador no deja guardar (¿modo privado?).'
+    ? 'Este navegador no deja guardar (¿modo privado?).'
     : at ? t('Guardado automático activo. Último guardado: hoy a las {time}.', { time: `${U.pad2(at.getHours())}:${U.pad2(at.getMinutes())}` }) : 'Guardado automático activo.';
-  status.replaceChildren(store.persistent ? pic('check', 22) : '', h('span', { text }));
+  status.replaceChildren(pic(store.persistent ? 'check' : 'alerta', 22), h('span', { text })); // (v5.1.0) ícono, no emoji
 }
 
 /** Interruptores que guardan un ajuste booleano, y qué hacer después (opcional). */
@@ -155,6 +155,8 @@ export function bindSettings() {
   $('#accLogoutBtn').addEventListener('click', logout);
   $('#accDeleteBtn').addEventListener('click', deleteAccountFlow);
   $('#setTheme').addEventListener('change', (e) => mutate((s) => { s.settings.theme = e.target.value; }));
+  // (v5.2.0) Los 15 idiomas, cada uno escrito en su idioma (lang/dir para que se lea bien)
+  $('#setLang').replaceChildren(...LANGS.map((l) => { const o = document.createElement('option'); o.value = l.id; o.textContent = l.name; o.lang = l.id; if (l.dir) o.dir = l.dir; return o; }));
   $('#setLang').value = lang;
   $('#setLang').addEventListener('change', (e) => setLang(e.target.value));
   $('#accMailBtn').addEventListener('click', emailFlow);

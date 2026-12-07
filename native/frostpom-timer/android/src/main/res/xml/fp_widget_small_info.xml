@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- FrostPom — widget de 2 × 2. La hora baja sola; el dibujo se pone al día cuando cambia algo
-     y, con un pomodoro corriendo, cada 5 min (TimerAlarm). updatePeriodMillis es el mínimo de Android. -->
+     y, con un pomodoro corriendo, cada 2 min (TimerAlarm). (v5.1.0) updatePeriodMillis = 0: sin
+     despertar el teléfono cada 30 min (antes así volvía a salir una notificación en pausa vieja). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/fp_widget_small_desc"
     android:initialLayout="@layout/fp_widget_small"
@@ -12,5 +13,5 @@
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"
     android:targetCellHeight="2"
-    android:updatePeriodMillis="1800000"
+    android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

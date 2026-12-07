@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FrostPom (v5.2.0): textos de respaldo (ru). Los de verdad los manda la app, en el idioma elegido en la app. -->
+<resources>
+    <string name="fp_widget_large">Таймер FrostPom</string>
+    <string name="fp_widget_small">FrostPom мини</string>
+    <string name="fp_widget_large_desc">Твой помодоро на полярном пейзаже, с кнопками</string>
+    <string name="fp_widget_small_desc">Время, полоска и кнопка старта или паузы</string>
+    <string name="fp_mode_study">Сессия фокуса</string>
+    <string name="fp_mode_break">Перерыв</string>
+    <string name="fp_mode_long">Длинный перерыв</string>
+    <string name="fp_short_study">Фокус</string>
+    <string name="fp_short_break">Перерыв</string>
+    <string name="fp_short_long">Длинный перерыв</string>
+    <string name="fp_paused">На паузе</string>
+    <string name="fp_start">Начать</string>
+    <string name="fp_pause">Пауза</string>
+    <string name="fp_resume">Продолжить</string>
+    <string name="fp_skip">Пропустить</string>
+    <string name="fp_finish">Завершить и сохранить</string>
+    <string name="fp_reset">Начать заново</string>
+    <string name="fp_phrase_study">Время сосредоточиться</string>
+    <string name="fp_phrase_study_idle">Начнём, когда будешь готов</string>
+    <string name="fp_phrase_break">Время отдохнуть</string>
+    <string name="fp_phrase_break_idle">Перерыв ждёт тебя</string>
+    <string name="fp_bubble_study">Учимся вместе!</string>
+    <string name="fp_bubble_break">Перерыв!</string>
+    <string name="fp_done">Открой FrostPom, чтобы сохранить сессию.</string>
+    <string name="fp_end_study_title">Сессия завершена!</string>
+    <string name="fp_end_study_body">Вернись в FrostPom, чтобы сохранить сессию и получить XP.</string>
+    <string name="fp_end_break_title">Перерыв окончен</string>
+    <string name="fp_end_break_body">Начни следующую сессию, когда будешь готов.</string>
+    <string name="fp_channel_timer">Идёт помодоро</string>
+    <string name="fp_channel_timer_desc">Обратный отсчёт помодоро с кнопками.</string>
+    <string name="fp_channel_alert">Помодоро и напоминания</string>
+    <string name="fp_channel_alert_desc">Сообщает, когда заканчивается блок, и во время напоминаний.</string>
+</resources>

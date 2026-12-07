@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FrostPom (v5.2.0): textos de respaldo (ar). Los de verdad los manda la app, en el idioma elegido en la app. -->
+<resources>
+    <string name="fp_widget_large">مؤقّت FrostPom</string>
+    <string name="fp_widget_small">FrostPom المصغّر</string>
+    <string name="fp_widget_large_desc">جلسة البومودورو في المشهد القطبي، مع أزرارها</string>
+    <string name="fp_widget_small_desc">الوقت والشريط وزر للبدء أو الإيقاف المؤقت</string>
+    <string name="fp_mode_study">جلسة تركيز</string>
+    <string name="fp_mode_break">استراحة</string>
+    <string name="fp_mode_long">استراحة طويلة</string>
+    <string name="fp_short_study">تركيز</string>
+    <string name="fp_short_break">استراحة</string>
+    <string name="fp_short_long">استراحة طويلة</string>
+    <string name="fp_paused">متوقف مؤقتًا</string>
+    <string name="fp_start">ابدأ</string>
+    <string name="fp_pause">إيقاف مؤقت</string>
+    <string name="fp_resume">متابعة</string>
+    <string name="fp_skip">تخطٍّ</string>
+    <string name="fp_finish">إنهاء وحفظ</string>
+    <string name="fp_reset">ابدأ من جديد</string>
+    <string name="fp_phrase_study">حان وقت التركيز</string>
+    <string name="fp_phrase_study_idle">جاهز متى كنت جاهزًا</string>
+    <string name="fp_phrase_break">حان وقت الراحة</string>
+    <string name="fp_phrase_break_idle">استراحتك بانتظارك</string>
+    <string name="fp_bubble_study">نذاكر معًا!</string>
+    <string name="fp_bubble_break">وقت الاستراحة!</string>
+    <string name="fp_done">افتح FrostPom لحفظ جلستك.</string>
+    <string name="fp_end_study_title">اكتملت الجلسة!</string>
+    <string name="fp_end_study_body">عد إلى FrostPom لحفظ جلستك والحصول على XP.</string>
+    <string name="fp_end_break_title">انتهت الاستراحة</string>
+    <string name="fp_end_break_body">ابدأ جلسة أخرى متى كنت مستعدًا.</string>
+    <string name="fp_channel_timer">جلسة بومودورو جارية</string>
+    <string name="fp_channel_timer_desc">العد التنازلي لجلسة البومودورو، مع أزرارها.</string>
+    <string name="fp_channel_alert">البومودورو والتذكيرات</string>
+    <string name="fp_channel_alert_desc">يخبرك عند انتهاء كل كتلة وفي وقت تذكيراتك.</string>
+</resources>

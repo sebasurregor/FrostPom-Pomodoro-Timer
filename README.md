@@ -1,4 +1,4 @@
-# FrostPom: Pomodoro Timer (v5.0.0)
+# FrostPom: Pomodoro Timer (v5.3.0)
 
 > Antes se llamaba **StudyTimer**. Publicada en **https://sebasurregor.github.io/FrostPom-Pomodoro-Timer/**
 
@@ -6,7 +6,11 @@ Pomodoro gamificado para niños y estudiantes, ambientado en el polo. Mientras m
 
 > Este archivo reemplaza al antiguo `README.txt` (puedes borrarlo del repositorio).
 
-**¿Qué sigue?** El paso a paso para publicar está en [`docs/PROXIMOS-PASOS.md`](docs/PROXIMOS-PASOS.md).
+**¿Qué sigue?** El paso a paso final de todo (web, Android, Google Play, anuncios, cobros, Microsoft Store) está en [`docs/PASO-A-PASO-FINAL.md`](docs/PASO-A-PASO-FINAL.md).
+
+**(v5.3.0) Código para confirmar el correo:** al crear una cuenta con correo y contraseña llega un código de 6 dígitos; la cuenta solo se termina de crear al escribirlo. Cómo encenderlo en Supabase: [`docs/VERIFICAR-CORREO.md`](docs/VERIFICAR-CORREO.md).
+
+**(v5.2.0) 15 idiomas:** español, inglés, alemán, francés, japonés, coreano, portugués de Brasil, ruso, italiano, indonesio, árabe (de derecha a izquierda), turco, vietnamita, chino simplificado y chino tradicional. Las traducciones están en `js/i18n-en.js` y `js/i18n/<idioma>.js`.
 
 ## Cómo probarla en tu computador (Windows)
 
@@ -141,7 +145,7 @@ docs/                   Seguridad, cambios y hoja de ruta
 ## Pruebas
 
 ```
-npm test                                             # 119 pruebas de la lógica y de las Edge Functions (Node 18+)
+npm test                                             # 138 pruebas de la lógica y de las Edge Functions (Node 18+)
 python tests/e2e_smoke.py http://localhost:8000/     # recorrido en navegador (opcional, ver el archivo)
 python tests/e2e_ingles.py http://localhost:8000/    # toda la app en inglés: avisa si queda texto en español
 python tests/e2e_racha.py http://localhost:8000/     # (v4.5.2) la racha: se enciende, crece, se apaga y se revive
@@ -151,12 +155,14 @@ python tests/e2e_recuperar.py http://localhost:8000/ # recuperar contraseña por
 python tests/e2e_cobro.py http://localhost:8000/     # cobro de Premium con Microsoft Store (simulado)
 python tests/e2e_ranking.py http://localhost:8000/   # ranking global con un Supabase simulado
 python tests/e2e_cuentas.py http://localhost:8000/   # cuentas en línea con un Supabase simulado
+python tests/e2e_verificar.py http://localhost:8000/ # (v5.3.0) el código para confirmar el correo (Supabase simulado con "Confirm email" encendido)
 python tests/e2e_sonidos.py http://localhost:8000/   # sonidos grabados: bucle sin corte y sin internet
 python tests/e2e_captcha.py http://localhost:8000/   # CAPTCHA con Supabase y Turnstile simulados
 python tests/e2e_android.py http://localhost:8000/   # reportar y ocultar, normas, borrar cuenta y app de Android (simulada)
 python tests/e2e_mascota.py http://localhost:8000/   # v4.2: corazones, hambre, tumba, revivir y nombre de tu compañero
 python tests/e2e_encima.py http://localhost:8000/    # v4.4.1: "Siempre encima" (la ventanita con el reloj)
 python tests/e2e_multidispositivo.py http://localhost:8000/  # v4.5: la misma cuenta en dos navegadores (reloj en vivo y mezcla)
+python tests/e2e_accesibilidad.py http://localhost:8000/  # (v5.0.0) accesibilidad con axe-core (81 pantallas)
 python tests/store_check.py http://localhost:8000/   # lista para Microsoft Store: manifiesto, instalable,
                                                      # sin conexión, 8 tamaños de ventana y accesibilidad (axe)
 npm run test:visual                                  # v4.3.3: fotos de cada pantalla comparadas con las aprobadas
@@ -181,6 +187,7 @@ Sigue `docs/MICROSOFT-STORE.md`: GitHub Pages, cuenta individual en Partner Cent
 - [`docs/COPIA-DE-SEGURIDAD.md`](docs/COPIA-DE-SEGURIDAD.md): **copia de seguridad manual** de Supabase (plan gratis) desde Windows, y cómo restaurarla.
 - [`docs/CAPTCHA.md`](docs/CAPTCHA.md): **encender el CAPTCHA** (Cloudflare Turnstile) en orden, sin dejar a nadie por fuera.
 - [`docs/GOOGLE-PLAY.md`](docs/GOOGLE-PLAY.md): **publicar en Google Play** (v4.1): proyecto de Android, prueba en tu celular, firma, ficha (`docs/google-play/FICHA.md`), prueba cerrada y producción.
+- [`native/frostpom-timer/LEEME.md`](native/frostpom-timer/LEEME.md): **(v5.1.0) la notificación de enfoque que volvía sola**: causa raíz, arreglo y cómo probarlo con `adb`. Novedades de la 5.1.0 (íconos, modo liviano, nieve en otro hilo): `docs/CAMBIOS-v3.md`.
 - [`docs/google-play/PRODUCCION.md`](docs/google-play/PRODUCCION.md): **(v5.0.0) lanzamiento**: respuestas para "Solicitar acceso a producción", novedades de la versión y pasos para publicar.
 - [`docs/LANZAMIENTO-LEGAL.md`](docs/LANZAMIENTO-LEGAL.md): **(v5.0.0) revisión legal y de accesibilidad**: privacidad, términos, cookies, reembolsos, consentimiento, accesibilidad (axe-core), afirmaciones, derechos de imágenes, leyes y riesgos.
 - [`docs/PRUEBA-DE-SEGURIDAD.md`](docs/PRUEBA-DE-SEGURIDAD.md): preparar una **prueba de seguridad** externa en un proyecto aparte.

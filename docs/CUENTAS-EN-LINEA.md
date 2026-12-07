@@ -51,11 +51,11 @@ Supabase → **Authentication** → **Sign In / Providers** → **Email**:
 | Opción | Cómo debe quedar | Por qué |
 |---|---|---|
 | **Enable Email provider** | Encendido | Es lo que permite entrar con correo y contraseña. |
-| **Confirm email** | **Apagado** (ya lo tienes así) | La app entra apenas creas la cuenta. Si lo enciendes, nadie podría entrar hasta confirmar el correo, y la app no tiene ese paso. |
+| **Confirm email** | **Encendido desde la 5.3.0** (antes, apagado) | Al crear la cuenta llega un código al correo y la cuenta se termina de crear al escribirlo: nadie puede usar un correo ajeno. Enciéndelo **después** de publicar la 5.3.0 en la web y en Google Play, y con la plantilla del código lista: `docs/VERIFICAR-CORREO.md`. |
 | **Secure password change** (si aparece) | Apagado | Si está encendido, cambiar la contraseña desde Ajustes fallaría a quien entró hace más de un día. |
 | **Minimum password length** | 8 o menos | La app ya exige mínimo 8 caracteres con letras y números. Si pones más de 8, alguien podría crear la cuenta local pero no la de en línea. |
 
-✅ **Quedó bien si** después de pulsar **Save** y recargar, "Confirm email" sigue apagado.
+✅ **Quedó bien si** después de pulsar **Save** y recargar, "Confirm email" queda como lo dejaste (encendido desde la 5.3.0, siguiendo `docs/VERIFICAR-CORREO.md`).
 
 > **Recuerda:** la llave secreta de Supabase (`service_role` o `sb_secret_…`) **nunca** va en la app. La app solo usa la llave publicable que ya está en `js/config.js`. Y en Brevo **no** actives el bloqueo por IP de las llaves SMTP.
 
@@ -162,7 +162,7 @@ Copia el resultado (botón de descargar CSV en el SQL Editor) y envíaselo.
 
 ## Cómo funciona por dentro (para entenderlo y explicarlo)
 
-- **Crear la cuenta.** Al registrarse con 13 años o más, la app llama a Supabase (`/auth/v1/signup`) con el correo y la contraseña. Como "Confirm email" está apagado, Supabase devuelve una **sesión** de inmediato. En el dispositivo se guarda la **huella** de la contraseña (para entrar sin internet) y una llave para renovar la sesión.
+- **Crear la cuenta.** Al registrarse con 13 años o más, la app llama a Supabase (`/auth/v1/signup`) con el correo y la contraseña. (v5.3.0) Con "Confirm email" encendido, Supabase envía un código al correo; la app lo pide (`/auth/v1/verify`, tipo `signup`) y con él recibe la **sesión**. Con "Confirm email" apagado, la sesión llega de inmediato, como antes. En el dispositivo se guarda la **huella** de la contraseña (para entrar sin internet) y una llave para renovar la sesión.
 - **Qué se sube.** Un solo documento con el progreso, los ajustes y el historial. Antes de subirlo, la app le quita la **foto** y la **cuenta local** (la huella de la contraseña y la fecha de nacimiento), y el servidor lo vuelve a quitar por si acaso. Máximo 1 MB por persona.
 - **Cuándo se sube.** Unos 8 segundos después de cada cambio, al cerrar o esconder la app, y al volver el internet. Al abrir la app, si la nube tiene una versión más nueva, la trae.
 - **Dos equipos a la vez.** Cada guardado lleva un número de versión. Si otro equipo guardó después, (v4.5) **se juntan los cambios de los dos** con la mezcla de tres copias (`js/merge.js`, ver `docs/MULTI-DISPOSITIVO.md`). Antes de la v4.5 ganaba la copia con más tiempo estudiado; eso queda solo para la primera vez que un equipo sincroniza con la v4.5. Además, el pomodoro en curso se comparte entre tus equipos (el reloj en vivo).

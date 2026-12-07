@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FrostPom (v5.2.0): textos de respaldo (ja). Los de verdad los manda la app, en el idioma elegido en la app. -->
+<resources>
+    <string name="fp_widget_large">FrostPom タイマー</string>
+    <string name="fp_widget_small">FrostPom ミニ</string>
+    <string name="fp_widget_large_desc">極地の風景にあなたのポモドーロ、ボタン付き</string>
+    <string name="fp_widget_small_desc">時間、バー、スタート/一時停止ボタン</string>
+    <string name="fp_mode_study">集中セッション</string>
+    <string name="fp_mode_break">休憩</string>
+    <string name="fp_mode_long">長い休憩</string>
+    <string name="fp_short_study">集中</string>
+    <string name="fp_short_break">休憩</string>
+    <string name="fp_short_long">長い休憩</string>
+    <string name="fp_paused">一時停止中</string>
+    <string name="fp_start">スタート</string>
+    <string name="fp_pause">一時停止</string>
+    <string name="fp_resume">再開</string>
+    <string name="fp_skip">スキップ</string>
+    <string name="fp_finish">終了して保存</string>
+    <string name="fp_reset">最初から</string>
+    <string name="fp_phrase_study">集中の時間です</string>
+    <string name="fp_phrase_study_idle">準備ができたらどうぞ</string>
+    <string name="fp_phrase_break">休む時間です</string>
+    <string name="fp_phrase_break_idle">休憩が待っています</string>
+    <string name="fp_bubble_study">いっしょに勉強中！</string>
+    <string name="fp_bubble_break">休憩タイム！</string>
+    <string name="fp_done">セッションを保存するには FrostPom を開いてください。</string>
+    <string name="fp_end_study_title">セッション完了！</string>
+    <string name="fp_end_study_body">FrostPom に戻ってセッションを保存し、XP を受け取りましょう。</string>
+    <string name="fp_end_break_title">休憩終了</string>
+    <string name="fp_end_break_body">準備ができたら、次のセッションを始めましょう。</string>
+    <string name="fp_channel_timer">ポモドーロ進行中</string>
+    <string name="fp_channel_timer_desc">ボタン付きのポモドーロのカウントダウン。</string>
+    <string name="fp_channel_alert">ポモドーロとリマインダー</string>
+    <string name="fp_channel_alert_desc">ブロックの終わりとリマインダーの時刻にお知らせします。</string>
+</resources>

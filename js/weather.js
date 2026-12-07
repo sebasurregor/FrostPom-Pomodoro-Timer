@@ -10,10 +10,11 @@ import * as U from './util.js';
 import { t, tr } from './i18n.js';
 
 export const WEATHER = Object.freeze({
-  clear: Object.freeze({ id: 'clear', label: tr('Despejado'), icon: '☀️', nightIcon: '🌙' }),
-  light: Object.freeze({ id: 'light', label: tr('Nieve ligera'), icon: '🌨️' }),
-  medium: Object.freeze({ id: 'medium', label: tr('Nevando'), icon: '❄️' }),
-  heavy: Object.freeze({ id: 'heavy', label: tr('Nevada fuerte'), icon: '🌬️' }),
+  // (v5.1.0) icon = el archivo en assets/icons (antes, un emoji)
+  clear: Object.freeze({ id: 'clear', label: tr('Despejado'), icon: 'clima-sol', nightIcon: 'clima-luna' }),
+  light: Object.freeze({ id: 'light', label: tr('Nieve ligera'), icon: 'clima-nieve' }),
+  medium: Object.freeze({ id: 'medium', label: tr('Nevando'), icon: 'clima-nevando' }),
+  heavy: Object.freeze({ id: 'heavy', label: tr('Nevada fuerte'), icon: 'clima-ventisca' }),
 });
 export const WEATHER_IDS = Object.freeze(Object.keys(WEATHER));
 

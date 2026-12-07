@@ -17,7 +17,8 @@ import { config } from '../config.js';
 import { seasonFor } from '../season.js';
 import { $, $$, h } from './dom.js';
 import { emblem } from './emblems.js';
-import { avatarContent, flagEl } from './widgets.js';
+import { pic } from './pics.js';
+import { avatarContent, avatarPic, flagEl } from './widgets.js';
 import { joinDialog, ensureJoined, onBoardToggle, boardBlocker, relinkFlow } from './board-ui.js';
 import { reconnectFlow } from './cloud-ui.js';
 import { openDialog, toast } from './feedback.js';
@@ -28,9 +29,9 @@ const LIMIT = 30;
 let period = 'week';
 let token = 0;
 
-/** Tu fila usa tu avatar real; las demás, el emoji de cada persona. */
+/** Tu fila usa tu avatar real; las demás, el animal de cada persona (v5.1.0: ícono, no emoji). */
 const who = (r) => ({
-  avatar: (size) => (r.isYou ? avatarContent(size) : r.avatar),
+  avatar: (size) => (r.isYou ? avatarContent(size) : avatarPic(r.avatar, size)),
   name: [flagEl(r.isYou ? state.profile.country : r.country), ' ', r.isYou ? t('{name} (tú)', { name: r.nick }) : r.nick],
 });
 
@@ -230,7 +231,7 @@ function statusCard() {
     return h('p', { class: 'board-ok board-ok--warn', id: 'boardIssue', text: tr(ISSUES[CLOSED.includes(issue.kind) ? 'closed' : issue.kind] || ISSUES.server) });
   }
   // (v4.3) Todo en orden: se dice, para que nadie se quede con la duda
-  return h('p', { class: 'board-ok', id: 'boardOk', text: tr('✓ Tus pomodoros con internet suman en el ranking desde este dispositivo.') });
+  return h('p', { class: 'board-ok', id: 'boardOk' }, pic('check', 18), ` ${tr('Tus pomodoros con internet suman en el ranking desde este dispositivo.')}`);
 }
 
 /** Ranking global (modo "remote"). */

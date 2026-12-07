@@ -9,6 +9,9 @@
  *  2. Si olvidas la contraseña, Supabase te envía un código al correo (/recover).
  *  3. La app comprueba el código (/verify). Si es correcto, quedó demostrado que el correo
  *     es tuyo y la app te deja poner una contraseña nueva en este dispositivo.
+ *  4. (v5.3.0) Con "Confirm email" encendido en Supabase, crear una cuenta con correo no entrega
+ *     la sesión: Supabase envía un código al correo y la cuenta queda lista cuando la persona lo
+ *     escribe (/verify con type 'signup'). Así nadie crea cuentas con correos que no son suyos.
  *
  * En el servidor solo queda el correo. La clave publicable (config.cloud.key) puede estar
  * en el código: está hecha para eso. La clave secreta NUNCA va aquí.
@@ -46,6 +49,8 @@ function classify(status, data) {
   const msg = String(data.msg || data.message || data.error_description || '').toLowerCase();
   // CAPTCHA encendido en Supabase y el token faltó o no sirvió (va primero: el mensaje dice "invalid")
   if (code.includes('captcha') || msg.includes('captcha')) return 'captcha';
+  // (v5.3.0) La cuenta existe pero su correo todavía no se confirmó con el código
+  if (code.includes('email_not_confirmed') || msg.includes('email not confirmed')) return 'unconfirmed';
   // Sin SMTP propio, Supabase solo envía correos al equipo del proyecto
   if (code.includes('not_authorized') || msg.includes('not authorized')) return 'notallowed';
   if (code.includes('invalid_credentials') || msg.includes('invalid login credentials')) return 'badlogin';
@@ -61,12 +66,26 @@ function classify(status, data) {
 }
 
 // Lo que Supabase protege con CAPTCHA cuando está encendido: crear cuentas (también las
-// anónimas del ranking), entrar con contraseña y pedir códigos. Renovar la sesión y comprobar
-// el código del correo no lo necesitan.
+// anónimas del ranking), entrar con contraseña y pedir códigos (también volver a pedir el de
+// confirmar el correo, /resend). Renovar la sesión y comprobar el código del correo no lo necesitan.
 const needsCaptcha = (path, method) => method === 'POST'
-  && (path === '/signup' || path === '/recover' || path.startsWith('/token?grant_type=password'));
+  && (path === '/signup' || path === '/recover' || path === '/resend' || path.startsWith('/token?grant_type=password'));
 
 const ms = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+
+/**
+ * (v5.1.0) Ninguna llamada al servidor se queda esperando para siempre: con la red del celular
+ * caída a medias, fetch podía quedarse colgado minutos (y con él "Guardando…" o "Entrando…").
+ * A los 25 s se corta y cuenta como sin conexión (la app reintenta sola cuando toca).
+ */
+export const NET_TIMEOUT_MS = 25_000;
+export function netSignal(ms = NET_TIMEOUT_MS) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  if (typeof AbortController !== 'function') return undefined;
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+}
 
 async function call(path, { body, token, method = 'POST' } = {}) {
   if (!isConfigured()) throw new CloudError('off');
@@ -83,7 +102,7 @@ async function call(path, { body, token, method = 'POST' } = {}) {
   const t1 = ms();
   let res;
   try {
-    res = await fetch(`${cfg().url}/auth/v1${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit' });
+    res = await fetch(`${cfg().url}/auth/v1${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit', signal: netSignal() });
   } catch {
     throw new CloudError('offline');
   }
@@ -195,14 +214,43 @@ export async function verifyRecoveryCode(email, code, { keep = false } = {}) {
 // ---------------------------------------------------------------------
 /**
  * Crea la cuenta en línea con el correo y la contraseña de FrostPom. Devuelve la sesión.
- * Error 'exists' si el correo ya tiene cuenta. (Con "Confirm email" apagado, Supabase entrega
- * la sesión enseguida; si estuviera encendido, la cuenta se crea pero sin sesión: 'confirm'.)
+ * Error 'exists' si el correo ya tiene cuenta. Con "Confirm email" apagado, Supabase entrega
+ * la sesión enseguida. (v5.3.0) Con "Confirm email" encendido, la cuenta se crea sin sesión y
+ * llega un código al correo: error 'confirm' (la app pide el código, verifySignupCode).
  */
 export async function signUp(email, password) {
   const e = cleanEmail(email);
   if (!e) throw new CloudError('email');
-  const s = sessionFrom(await call('/signup', { body: { email: e, password } }));
-  if (!s) throw new CloudError('confirm');
+  const data = await call('/signup', { body: { email: e, password } });
+  const s = sessionFrom(data);
+  if (s) return s;
+  // (v5.3.0) Si el correo ya tenía una cuenta confirmada, Supabase no da error (para no revelar qué
+  // correos existen): responde un usuario de mentira, sin identidades y sin enviar nada. Para la app
+  // es lo mismo que "ya existe".
+  const user = data && data.user ? data.user : data;
+  if (user && Array.isArray(user.identities) && user.identities.length === 0) throw new CloudError('exists');
+  throw new CloudError('confirm');
+}
+
+/**
+ * (v5.3.0) Vuelve a enviar el código para confirmar el correo de una cuenta nueva (o de una que
+ * se creó y nunca se confirmó). Supabase no envía otro a la misma dirección antes de 60 s ('rate').
+ */
+export async function resendSignupCode(email) {
+  const e = cleanEmail(email);
+  if (!e) throw new CloudError('email');
+  await call('/resend', { body: { type: 'signup', email: e } });
+}
+
+/**
+ * (v5.3.0) Comprueba el código que llegó al crear la cuenta. Si es correcto, el correo queda
+ * confirmado y Supabase entrega la sesión (la devuelve). Error 'badcode' si no es o ya venció.
+ */
+export async function verifySignupCode(email, code) {
+  const token = String(code || '').replace(/\s+/g, '');
+  if (!/^\d{6,10}$/.test(token)) throw new CloudError('badcode');
+  const s = sessionFrom(await call('/verify', { body: { type: 'signup', email: cleanEmail(email), token } }));
+  if (!s) throw new CloudError('server');
   return s;
 }
 
@@ -276,7 +324,7 @@ export async function rpc(fn, args = {}, token = '') {
   if (token) headers.Authorization = `Bearer ${token}`;
   let res;
   try {
-    res = await fetch(`${cfg().url}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(args), cache: 'no-store', credentials: 'omit' });
+    res = await fetch(`${cfg().url}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(args), cache: 'no-store', credentials: 'omit', signal: netSignal() });
   } catch {
     throw new CloudError('offline');
   }
@@ -313,7 +361,7 @@ export async function callFunction(name, token, body = {}) {
     res = await fetch(`${cfg().url}/functions/v1/${name}`, {
       method: 'POST',
       headers: { apikey: cfg().key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body), cache: 'no-store', credentials: 'omit',
+      body: JSON.stringify(body), cache: 'no-store', credentials: 'omit', signal: netSignal(),
     });
   } catch {
     throw new CloudError('offline');
@@ -347,6 +395,7 @@ export function errorText(err, { when = '' } = {}) {
     case 'exists': return tr('Ese correo ya tiene una cuenta. Toca «Inicia sesión».');
     case 'weak': return tr('Esa contraseña es muy fácil de adivinar. Prueba con otra más larga.');
     case 'confirm': return tr('Revisa tu correo para confirmar la cuenta y vuelve a intentarlo.');
+    case 'unconfirmed': return tr('Tu correo todavía no está confirmado. Busca el código que te enviamos o pide uno nuevo.');
     case 'off': return tr('La recuperación por correo no está configurada en esta versión.');
     case 'captcha': return tr('No pudimos comprobar que eres una persona. Revisa tu conexión e inténtalo de nuevo.');
     default: return tr('Algo falló al hablar con el servidor. Inténtalo de nuevo en un rato.');

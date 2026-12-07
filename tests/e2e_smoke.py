@@ -79,7 +79,13 @@ with sync_playwright() as p:
     check(pg.evaluate("!document.querySelector('#dlg .avatar-opt, #dlg .avatars')"), "el registro no tiene lista de emojis para elegir")
     pg.wait_for_timeout(400)
     pg.clock.run_for(300)  # (v4.9.0) la nieve se mide en el primer cuadro y dibuja en el siguiente
-    check(pg.evaluate("(() => { const c = document.querySelector('#gateScene canvas.gate-snow'); return !!c && Number(c.dataset.flakes) >= 15 && getComputedStyle(c).display !== 'none' && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0); })()"), "en la entrada cae una nevada suave (un solo dibujo)")
+    # (v5.1.0) La nieve la dibuja un worker (otro hilo): avisa con data-drawn cuando ya pintó. Sin
+    # OffscreenCanvas se dibuja aquí, y entonces se miran los píxeles como antes.
+    try:
+        pg.wait_for_function("(() => { const c = document.querySelector('#gateScene canvas.gate-snow'); return !!c && (c.dataset.drawn === '1' || !c.transferControlToOffscreen); })()", timeout=4000, polling=100)
+    except Exception:
+        pass
+    check(pg.evaluate("(() => { const c = document.querySelector('#gateScene canvas.gate-snow'); if (!c || Number(c.dataset.flakes) < 10 || getComputedStyle(c).display === 'none') return false; if (c.dataset.drawn === '1') return true; return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0); })()"), "en la entrada cae una nevada suave (un solo dibujo, en otro hilo)")
     check(pg.evaluate("getComputedStyle(document.querySelector('.shell')).visibility === 'hidden' && getComputedStyle(document.querySelector('.scenery')).visibility === 'hidden'"), "con la entrada abierta, la app de abajo no se pinta (rendimiento)")
     check(pg.evaluate("document.querySelector('#gateScene').lastElementChild.classList.contains('gate-snow') && getComputedStyle(document.querySelector('.gate-scene__art'), '::after').content !== 'none'"), "la nieve va encima de la capa oscura de la entrada")
     check(pg.evaluate("document.querySelector('.gate-scene__img').currentSrc.endsWith('artico-amigos-celular.webp') && getComputedStyle(document.querySelector('.campfire__tall')).display === 'block' && getComputedStyle(document.querySelector('.campfire__flame')).display === 'none'"), "celular de pie: la entrada usa el dibujo vertical, con su fogata animada")
@@ -97,7 +103,9 @@ with sync_playwright() as p:
     check(pg.evaluate("document.getElementById('dlg').open && !!document.querySelector('#dlg #onbPhotoBtn') && !document.querySelector('#dlg #accUser')"), "después de la cuenta aparece una vista aparte para la foto")
     check(state(pg)["account"]["username"] == "pingu_estudia", "la cuenta ya quedó guardada antes del paso de la foto")
     animal = state(pg)["profile"]["avatar"]
-    check(bool(animal) and pg.inner_text("#dlg .avatar--hero") == animal, f"sin foto, se asigna un animal al azar ({animal})")
+    # (v5.1.0) El animal es un ícono (assets/icons/*.webp), ya no un emoji
+    hero = pg.get_attribute("#dlg .avatar--hero img", "src") or ''
+    check(bool(animal) and hero.startswith('assets/icons/') and hero.endswith('.webp') and pg.inner_text("#dlg .avatar--hero").strip() == '', f"sin foto, se asigna un animal al azar ({hero}), con ícono y sin emoji")
     pg.click("#dlg button:has-text('Guardar foto')"); pg.wait_for_timeout(200)
     check(pg.evaluate("document.getElementById('dlg').open") and "Primero elige una foto" in pg.inner_text("#dlg"), "'Guardar foto' sin foto pide elegir una (o 'Ahora no')")
     with pg.expect_file_chooser() as fc:

@@ -39,11 +39,11 @@ Entra a [supabase.com/dashboard](https://supabase.com/dashboard) → tu proyecto
 
 Guarda con **Save**.
 
-### Paso 2. No pedir confirmación al registrarse
+### Paso 2. La confirmación al registrarse (cambió en la v5.3.0)
 
-**Authentication → Sign In / Providers → Email**: deja **Enable Email provider** encendido y **apaga "Confirm email"**.
+**Authentication → Sign In / Providers → Email**: deja **Enable Email provider** encendido.
 
-¿Por qué? Si queda encendido, cada cuenta nueva con correo gasta un envío en un correo de "confirma tu dirección" que la app no usa. La prueba de que el correo es tuyo ya la da el código de recuperación. En esa misma página, revisa que **"Allow new users to sign up"** esté encendido (en algunos paneles está en *Authentication → Sign In / Providers → User Signups*).
+Hasta la 5.2.x, "Confirm email" iba **apagado**. Desde la 5.3.0 va **encendido**: al crear una cuenta llega un código y la app lo pide. Sigue `docs/VERIFICAR-CORREO.md` (en orden: primero la plantilla "Confirm sign up" con `{{ .Token }}` y después el interruptor). En esa misma página, revisa que **"Allow new users to sign up"** esté encendido (en algunos paneles está en *Authentication → Sign In / Providers → User Signups*).
 
 ### Paso 3. Correo propio (SMTP): obligatorio para usuarios reales
 

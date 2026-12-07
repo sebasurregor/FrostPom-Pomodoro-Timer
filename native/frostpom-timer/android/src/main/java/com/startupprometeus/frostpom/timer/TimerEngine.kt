@@ -77,9 +77,21 @@ object TimerEngine {
             return
         }
         TimerStore.save(ctx, st.done())
-        // Con la app a la vista, ella misma celebra y guarda el bloque: no hace falta otro aviso
-        if (!FrostTimerPlugin.inForeground) guard("aviso") { TimerNotification.showEnd(ctx, st) }
+        // Con la app a la vista, ella misma celebra y guarda el bloque: no hace falta otro aviso.
+        // (v5.1.0) Un final de hace más de 1 h (teléfono apagado) ya no se avisa: queda guardado en silencio.
+        if (!FrostTimerPlugin.inForeground && TimerState.lateAlertOk(st.endAt, now)) guard("aviso") { TimerNotification.showEnd(ctx, st) }
         refresh(ctx, now)
+    }
+
+    /**
+     * (v5.1.0) Quitaste la tarjeta de enfoque (o se venció sola): se cierra el reproductor y se
+     * recuerda cuál era, para que nada la vuelva a poner hasta que empieces o sigas un pomodoro.
+     */
+    fun dismissed(ctx: Context) {
+        val st = TimerStore.load(ctx)
+        Log.i(TAG, "tarjeta quitada ${st.status}")
+        TimerStore.setHidden(ctx, st.cardKey())
+        TimerMedia.release()
     }
 
     private inline fun guard(what: String, block: () -> Unit) {

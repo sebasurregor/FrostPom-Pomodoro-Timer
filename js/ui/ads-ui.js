@@ -95,7 +95,7 @@ export async function watchGemAd(btn) {
   if (r.ok) {
     ADS.noteGemAd();
     mutate((s) => E.adGems(s, ADS.gemsPerAd()));
-    toast(t('¡Gracias! Ganaste {n} gemas.', { n: ADS.gemsPerAd() }), 'good', { icon: '💎' });
+    toast(t('¡Gracias! Ganaste {n} gemas.', { n: ADS.gemsPerAd() }), 'good', { icon: 'gema' });
   } else if (r.reason !== 'busy') toast(failText(r.reason), 'info');
   renderAfter();
   return r.ok;
@@ -119,7 +119,7 @@ async function watchToRevive() {
     const res = mutate((s) => E.revivePet(s, new Date(), { via: 'ad' }));
     if (res.ok) ADS.clearRevive('pet');
   } else {
-    toast(t('Anuncio {n} de {total}. ¡Ya casi!', { n, total: need }), 'good', { icon: '🎬' });
+    toast(t('Anuncio {n} de {total}. ¡Ya casi!', { n, total: need }), 'good', { icon: 'anuncio' });
   }
   renderAfter();
 }

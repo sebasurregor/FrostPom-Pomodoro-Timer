@@ -112,7 +112,7 @@ export async function gemsDialog() {
     ADS.warmRewarded();
     opts.push(option({
       id: 'ad',
-      icon: '🎬',
+      icon: pic('anuncio', 30),
       title: t('Ver un anuncio: +{n} gemas', { n: ADS.gemsPerAd() }),
       sub: adSub(),
       badge: h('span', {}, `+${ADS.gemsPerAd()}`, pic('gema', 16)),

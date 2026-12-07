@@ -111,7 +111,7 @@ with sync_playwright() as p:
     check(len(pg.query_selector_all('#dlg .streak-track__step')) == 6 and len(pg.query_selector_all('#dlg .streak-track__step.is-on')) == 1, 'las metas 1 · 5 · 10 · 20 · 50 · 100, con la primera lograda')
     pg.screenshot(path=f'{SHOTS}/racha-dia1.png')
     pg.click('#dlg [data-primary]'); pg.wait_for_timeout(500)
-    check('fuego.png' in pg.get_attribute('#hudStreak .pic', 'src') and 'fuego-congelado' not in pg.get_attribute('#hudStreak .pic', 'src'), 'después de estudiar, el fuego del HUD se enciende')
+    check('fuego.webp' in pg.get_attribute('#hudStreak .pic', 'src') and 'fuego-congelado' not in pg.get_attribute('#hudStreak .pic', 'src'), 'después de estudiar, el fuego del HUD se enciende')
     pg.evaluate(STUDY); pg.wait_for_timeout(700)
     check(not title(pg), 'otro pomodoro el mismo día no vuelve a mostrar la vista')
     check(not errs, 'sin errores en la consola' + (': ' + ' | '.join(errs) if errs else ''))

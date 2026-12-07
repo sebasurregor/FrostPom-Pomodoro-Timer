@@ -77,11 +77,27 @@ function caps(peaks, minHeight, depth = 26, baseY = 900) {
   }).filter(Boolean);
 }
 
+// (v5.2.0) Basura sobre la nieve: [archivo, x, y, tamaño, giro]. assets/sprites/basura-*.webp
+const TRASH_A = [
+  ['solo-cup', 486, 812, 36, -20], ['broken-bottle', 905, 790, 40, 15], ['paper-waste', 770, 806, 40, 0],
+  ['plastic-food-container', 1075, 826, 38, 8], ['bad-banana', 360, 822, 38, -10], ['beer-bottle', 1010, 812, 36, 70],
+];
+const TRASH_B = [
+  ['rotten-cheese', 470, 846, 34, 0], ['tube', 1210, 806, 34, 30], ['bad-apple', 990, 846, 32, 0],
+  ['rotten-bread', 250, 800, 38, -8], ['vodka', 1150, 788, 34, -80], ['rotten-meat', 700, 848, 36, 6],
+];
+const trash = ([name, x, y, size, turn]) => s('image', {
+  href: `assets/sprites/basura-${name}.webp`, x, y, width: size, height: size,
+  transform: turn ? `rotate(${turn} ${x + size / 2} ${y + size / 2})` : undefined,
+});
+
 function buildSvg() {
   const far = [[90, 520], [170, 562], [262, 466], [360, 556], [452, 500], [560, 578], [654, 486], [760, 560], [862, 468], [962, 548], [1064, 482], [1170, 566], [1272, 498], [1362, 556]];
   const mid = [[120, 584], [232, 640], [342, 560], [470, 648], [600, 592], [722, 656], [842, 574], [980, 648], [1102, 590], [1232, 658], [1342, 600]];
   const near = [[140, 690], [300, 716], [470, 680], [640, 712], [800, 684], [960, 716], [1130, 686], [1290, 712]];
-  const smoke = [0, 1, 2, 3].map((i) => s('circle', { class: `sc-puff sc-puff--${i}`, cx: 820 + (i % 2) * 42, cy: 566, r: 14 + i * 3, fill: '#6F6B62' }));
+  // (v5.1.0) 2 bocanadas de humo (antes 4): se ve igual y el dibujo se repinta menos
+  // (v5.2.0) …y salen de la chimenea del dibujo nuevo de la fábrica
+  const smoke = [0, 1].map((i) => s('circle', { class: `sc-puff sc-puff--${i}`, cx: 862 + i * 10, cy: 578, r: 13 + i * 4, fill: '#6F6B62' }));
 
   return s('svg', { class: 'scenery__svg', viewBox: `0 0 ${SCENE_W} ${SCENE_H}`, preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true', focusable: 'false' },
     s('defs', {},
@@ -119,13 +135,9 @@ function buildSvg() {
     s('polygon', { points: ridge(mid, 660), fill: '#749eda' }),
     ...caps(mid, 600, 22, 660),
     // Fábrica (aparece con la contaminación)
+    // (v5.2.0) El dibujo de la fábrica que eligió el autor (assets/sprites/fabrica.webp), con su humo
     s('g', { class: 'sc-factory' },
-      s('rect', { x: 770, y: 640, width: 120, height: 70, fill: '#4D5563' }),
-      s('polygon', { points: '770,640 795,622 795,640 820,622 820,640 845,622 845,640', fill: '#4D5563' }),
-      s('rect', { x: 812, y: 580, width: 15, height: 62, fill: '#3E4552' }),
-      s('rect', { x: 856, y: 596, width: 13, height: 46, fill: '#3E4552' }),
-      s('rect', { x: 812, y: 592, width: 15, height: 5, fill: '#C9493A' }),
-      s('rect', { x: 856, y: 606, width: 13, height: 5, fill: '#C9493A' }),
+      s('image', { href: 'assets/sprites/fabrica.webp', x: 758, y: 574, width: 150, height: 136.4, preserveAspectRatio: 'xMidYMid meet' }),
       ...smoke),
     s('polygon', { points: ridge(near, 720), fill: '#2d68bc' }),
     s('path', { d: 'M0 742 Q240 722 480 740 T960 736 T1440 734 V900 H0 Z', fill: 'url(#scSnow)' }),
@@ -139,15 +151,14 @@ function buildSvg() {
       s('ellipse', { class: 'sc-oil-sheen', cx: 840, cy: 841, rx: 34, ry: 4, fill: '#7E5BB0', opacity: '0.45' }),
       s('path', { class: 'sc-oil-drip', d: 'M890 700 q4 10 0 14 q-4 -4 0 -14 Z', fill: '#1A1820' }),
       s('ellipse', { cx: 240, cy: 830, rx: 130, ry: 20, fill: 'url(#scOil)' })),
-    s('g', { class: 'sc-trash' },
-      s('rect', { x: 548, y: 812, width: 18, height: 28, rx: 3, fill: '#D9473E', transform: 'rotate(-70 557 826)' }),
-      s('rect', { x: 902, y: 806, width: 12, height: 30, rx: 5, fill: '#4F9A6B', opacity: '0.85', transform: 'rotate(20 908 821)' }),
-      s('path', { d: 'M780 812 q20 -24 40 0 q-6 18 -20 16 q-14 2 -20 -16 Z', fill: '#B9B6AE', opacity: '0.9' }),
-      s('rect', { x: 1080, y: 840, width: 22, height: 14, rx: 3, fill: '#E2E0D8', transform: 'rotate(12 1091 847)' })),
+    // (v5.2.0) Basura dibujada (Icons8, la eligió el autor): primero un poco y, con más contaminación, más
+    s('g', { class: 'sc-trash' }, ...TRASH_A.map(trash)),
+    s('g', { class: 'sc-trash sc-trash--more' }, ...TRASH_B.map(trash)),
     s('rect', { class: 'sc-nighttint', y: 440, width: 1440, height: 460 + GROUND_DOWN, fill: '#071733' }),
     igloo(),
     camp(),
-    s('g', { class: 'sc-wind' }, ...[[120, 610], [420, 690], [760, 560], [1040, 660], [300, 520]].map(([x, y], i) =>
+    // (v5.1.0) 3 ráfagas (antes 5), y solo se ven con viento o con esmog (css/scenery.css)
+    s('g', { class: 'sc-wind' }, ...[[120, 610], [760, 560], [1040, 660]].map(([x, y], i) =>
       s('path', { class: `sc-gust sc-gust--${i}`, d: `M${x} ${y} q40 -10 80 0 t80 0`, fill: 'none', stroke: '#ffffff', 'stroke-width': 3, 'stroke-linecap': 'round' }))),
     tallRect('sc-blizzard', 'url(#scBlizzard)'),
     tallRect('sc-smog', 'url(#scSmog)'));
@@ -155,20 +166,12 @@ function buildSvg() {
 
 // Iglú (siempre visible; de noche su entrada brilla)
 function igloo() {
-  const LINE = '#3A2422';
-  const block = (d) => s('path', { d, fill: 'none', stroke: '#B9D3EC', 'stroke-width': 2.5, 'stroke-linecap': 'round' });
+  // (v5.2.0) El iglú es el dibujo que eligió el autor (assets/sprites/iglu.webp, sin el borde blanco).
+  // De noche, la entrada se ilumina por dentro (sc-igloo-glow, encima de la puerta del dibujo).
   return s('g', { class: 'sc-igloo', transform: 'translate(170 0)' },
-    s('ellipse', { cx: 480, cy: 802, rx: 118, ry: 12, fill: '#9FBFE0', opacity: '0.55' }),
-    s('path', { d: 'M380 800 A100 96 0 0 1 580 800 Z', fill: '#EEF6FE', stroke: LINE, 'stroke-width': 3.5, 'stroke-linejoin': 'round' }),
-    s('path', { d: 'M392 800 A88 84 0 0 1 470 718', fill: 'none', stroke: '#FFFFFF', 'stroke-width': 6, 'stroke-linecap': 'round', opacity: '0.8' }),
-    block('M390 772 Q480 760 570 772'), block('M402 744 Q480 732 558 744'), block('M424 720 Q480 710 536 720'),
-    block('M430 800 L432 772 M500 800 L500 772 M545 800 L543 772'),
-    block('M416 772 L420 744 M466 772 L466 744 M522 772 L520 744 M450 744 L452 720 M508 744 L506 720'),
-    // entrada
-    s('path', { d: 'M440 800 L440 778 A40 34 0 0 1 520 778 L520 800 Z', fill: '#DCEBFA', stroke: LINE, 'stroke-width': 3.5, 'stroke-linejoin': 'round' }),
-    s('path', { class: 'sc-igloo-door', d: 'M456 800 L456 784 A24 22 0 0 1 504 784 L504 800 Z', fill: '#2B3A55' }),
-    s('path', { class: 'sc-igloo-glow', d: 'M456 800 L456 784 A24 22 0 0 1 504 784 L504 800 Z', fill: '#FFB86B' }),
-    block('M446 788 Q480 780 514 788'));
+    s('ellipse', { cx: 480, cy: 802, rx: 112, ry: 11, fill: '#9FBFE0', opacity: '0.55' }),
+    s('image', { href: 'assets/sprites/iglu.webp', x: 375, y: 637.4, width: 210, height: 168.6, preserveAspectRatio: 'xMidYMid meet' }),
+    s('path', { class: 'sc-igloo-glow', d: 'M449 800 L449 774 A31 31 0 0 1 511 774 L511 800 Z', fill: '#FFB86B' }));
 }
 
 // Escena nocturna: el oso polar y (v4.2) el zorro ártico asan malvaviscos junto a la fogata (arte del autor).
@@ -193,20 +196,21 @@ function camp() {
     // fogata del dibujo: leños quietos y llama que titila
     s('image', { class: 'sc-fire-logs', href: 'assets/sprites/fogata-lenos.webp', x: FIRE.x - 24.75, y: FIRE.y - 17.75, width: 49.5, height: 18, preserveAspectRatio: 'none' }),
     s('image', { class: 'sc-flame sc-fire-art', href: 'assets/sprites/fogata-llama.webp', x: FIRE.x - 21.75, y: FIRE.y - 58.25, width: 43.25, height: 40.5, preserveAspectRatio: 'none' }),
-    ...[0, 1, 2].map((i) => s('circle', { class: `sc-spark sc-spark--${i}`, cx: FIRE.x - 6 + i * 7, cy: FIRE.y - 56, r: 2, fill: '#FFC46B' })),
+    // (v5.1.0) 2 chispas y 2 bocanadas de humo (antes 3 y 4)
+    ...[0, 1].map((i) => s('circle', { class: `sc-spark sc-spark--${i}`, cx: FIRE.x - 4 + i * 9, cy: FIRE.y - 56, r: 2, fill: '#FFC46B' })),
     // humo de la fogata
-    ...[0, 1, 2, 3].map((i) => s('circle', { class: `sc-firesmoke sc-firesmoke--${i}`, cx: FIRE.x, cy: FIRE.y - 64, r: 9 + i * 2, fill: '#D9DEE6' })));
+    ...[0, 1].map((i) => s('circle', { class: `sc-firesmoke sc-firesmoke--${i}`, cx: FIRE.x, cy: FIRE.y - 64, r: 10 + i * 3, fill: '#D9DEE6' })));
 }
 
 // Animales que caminan: [tipo, dirección, duración (s), retraso (s)].
-// El orden importa: con contaminación se van primero los últimos (ver css/scenery.css).
+// El orden importa: con contaminación se van primero los últimos (ver css/scenery.css), y con el
+// modo liviano (perf.js) solo caminan los 2 primeros.
+// (v5.1.0) 4 animales (antes 6: se fueron el segundo pingüino y la foca).
 const WALKERS = [
   ['penguin', 'ltr', 46, -6],
-  ['penguin', 'ltr', 46, -8.4],
   ['bear', 'rtl', 72, -30],
   ['fox', 'ltr', 32, -20],
   ['penguin', 'rtl', 58, -48],
-  ['seal', 'rtl', 96, -70],
 ];
 let rootEl = null;
 let snow = null;

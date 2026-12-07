@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FrostPom (v5.2.0): textos de respaldo (de). Los de verdad los manda la app, en el idioma elegido en la app. -->
+<resources>
+    <string name="fp_widget_large">FrostPom-Timer</string>
+    <string name="fp_widget_small">FrostPom mini</string>
+    <string name="fp_widget_large_desc">Dein Pomodoro in der Polarlandschaft, mit seinen Tasten</string>
+    <string name="fp_widget_small_desc">Die Zeit, der Balken und eine Taste zum Starten oder Pausieren</string>
+    <string name="fp_mode_study">Fokus-Sitzung</string>
+    <string name="fp_mode_break">Pause</string>
+    <string name="fp_mode_long">Lange Pause</string>
+    <string name="fp_short_study">Fokus</string>
+    <string name="fp_short_break">Pause</string>
+    <string name="fp_short_long">Lange Pause</string>
+    <string name="fp_paused">Pausiert</string>
+    <string name="fp_start">Starten</string>
+    <string name="fp_pause">Pausieren</string>
+    <string name="fp_resume">Fortsetzen</string>
+    <string name="fp_skip">Überspringen</string>
+    <string name="fp_finish">Beenden und speichern</string>
+    <string name="fp_reset">Neu starten</string>
+    <string name="fp_phrase_study">Zeit, dich zu konzentrieren</string>
+    <string name="fp_phrase_study_idle">Bereit, wenn du es bist</string>
+    <string name="fp_phrase_break">Zeit zum Ausruhen</string>
+    <string name="fp_phrase_break_idle">Deine Pause wartet</string>
+    <string name="fp_bubble_study">Wir lernen zusammen!</string>
+    <string name="fp_bubble_break">Pausenzeit!</string>
+    <string name="fp_done">Öffne FrostPom, um deine Sitzung zu speichern.</string>
+    <string name="fp_end_study_title">Sitzung geschafft!</string>
+    <string name="fp_end_study_body">Komm zurück zu FrostPom, um deine Sitzung zu speichern und deine XP zu bekommen.</string>
+    <string name="fp_end_break_title">Pause vorbei</string>
+    <string name="fp_end_break_body">Starte eine neue Sitzung, wann immer du bereit bist.</string>
+    <string name="fp_channel_timer">Pomodoro läuft</string>
+    <string name="fp_channel_timer_desc">Dein Pomodoro-Countdown mit seinen Tasten.</string>
+    <string name="fp_channel_alert">Pomodoros und Erinnerungen</string>
+    <string name="fp_channel_alert_desc">Sagt dir Bescheid, wenn ein Block endet und zu deiner Erinnerungszeit.</string>
+</resources>

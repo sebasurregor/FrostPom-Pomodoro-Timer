@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FrostPom (v5.2.0): textos de respaldo (it). Los de verdad los manda la app, en el idioma elegido en la app. -->
+<resources>
+    <string name="fp_widget_large">Timer FrostPom</string>
+    <string name="fp_widget_small">FrostPom mini</string>
+    <string name="fp_widget_large_desc">Il tuo pomodoro nel paesaggio polare, con i suoi pulsanti</string>
+    <string name="fp_widget_small_desc">Il tempo, la barra e un pulsante per avviare o mettere in pausa</string>
+    <string name="fp_mode_study">Sessione di focus</string>
+    <string name="fp_mode_break">Pausa</string>
+    <string name="fp_mode_long">Pausa lunga</string>
+    <string name="fp_short_study">Focus</string>
+    <string name="fp_short_break">Pausa</string>
+    <string name="fp_short_long">Pausa lunga</string>
+    <string name="fp_paused">In pausa</string>
+    <string name="fp_start">Inizia</string>
+    <string name="fp_pause">Pausa</string>
+    <string name="fp_resume">Riprendi</string>
+    <string name="fp_skip">Salta</string>
+    <string name="fp_finish">Termina e salva</string>
+    <string name="fp_reset">Ricomincia</string>
+    <string name="fp_phrase_study">È ora di concentrarsi</string>
+    <string name="fp_phrase_study_idle">Pronto quando lo sei tu</string>
+    <string name="fp_phrase_break">È ora di riposare</string>
+    <string name="fp_phrase_break_idle">La tua pausa ti aspetta</string>
+    <string name="fp_bubble_study">Studiamo insieme!</string>
+    <string name="fp_bubble_break">Pausa!</string>
+    <string name="fp_done">Apri FrostPom per salvare la sessione.</string>
+    <string name="fp_end_study_title">Sessione completata!</string>
+    <string name="fp_end_study_body">Torna su FrostPom per salvare la sessione e ottenere i tuoi XP.</string>
+    <string name="fp_end_break_title">Pausa finita</string>
+    <string name="fp_end_break_body">Inizia un’altra sessione quando sei pronto.</string>
+    <string name="fp_channel_timer">Pomodoro in corso</string>
+    <string name="fp_channel_timer_desc">Il conto alla rovescia del tuo pomodoro, con i suoi pulsanti.</string>
+    <string name="fp_channel_alert">Pomodori e promemoria</string>
+    <string name="fp_channel_alert_desc">Ti avvisa quando finisce un blocco e all’ora dei tuoi promemoria.</string>
+</resources>

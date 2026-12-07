@@ -1,4 +1,4 @@
-# FrostTimer: la notificación tipo reproductor y los widgets de Android (v4.8.2)
+# FrostTimer: la notificación tipo reproductor y los widgets de Android (v5.1.0)
 
 Este es el código **nativo** (Kotlin) de la notificación en curso, los widgets y el aviso del
 final. La parte web está en `js/native.js` y `js/ui/native-ui.js`. Desde la v4.7.1 viene encendido
@@ -12,7 +12,8 @@ Claude Code, porque en la nube de Claude no se pueden descargar Android ni Gradl
   reproductor se enciende en **Ajustes → Notificación tipo reproductor** (solo en la app de Android).
   Antes era siempre reproductor, y Android pone los reproductores **arriba y abiertos** en el panel:
   por eso al bajar la cortina "se abría sola", incluso con FrostPom cerrada. Además, en pausa la
-  notificación ya **se puede quitar** con el dedo y se va sola a los 30 minutos.
+  notificación ya **se puede quitar** con el dedo y se va sola (v5.1.0: a los 10 minutos de la pausa,
+  y ya no vuelve sola).
 - **Notificación estilo reproductor (opcional, como Spotify)**: en la pantalla de bloqueo y en el
   panel rápido sale con los animales del ártico de fondo, el modo ("Modo enfoque"), la frase, la
   barra que avanza sola y los botones ⏮ volver a empezar · ⏸/▶ · ⏭ saltar · ✓ terminar y guardar.
@@ -216,6 +217,56 @@ manifiesto del módulo base tenga los receivers FrostWidget y TimerActionReceive
 encontraste antes de arreglar nada. No hagas commits.
 ```
 
+## v5.1.0: la notificación de enfoque que volvía sola (sin ningún pomodoro)
+
+**Lo que reportó un tester:** la notificación "Modo enfoque" salía una y otra vez con la app cerrada
+y sin ningún pomodoro en curso.
+
+**Causa raíz:**
+
+1. `TimerStore` (SharedPreferences `frostpom_timer`, clave `state`) guarda la última copia del
+   reloj. Si pausabas y salías de la app (o Android la cerraba), la copia quedaba en `paused` para
+   siempre.
+2. `TimerEngine.refresh()` siempre llamaba a `TimerNotification.show()`, y en pausa `show()`
+   **creaba la notificación desde cero** (`nm.notify`), aunque ya no estuviera en la cortina.
+3. `refresh()` corre sin abrir la app: `FrostWidget.onUpdate()` cada 30 min
+   (`updatePeriodMillis="1800000"`) si hay un widget, y `BootReceiver` al encender el teléfono y en
+   cada actualización de la app (`MY_PACKAGE_REPLACED`).
+4. La tarjeta en pausa se quitaba sola a los 30 min (`setTimeoutAfter`) o con el dedo, pero sin
+   `deleteIntent` ni marca de "ya la quitaron": volvía con el siguiente `refresh()`. Con 30 min de
+   vida y 30 min de widget, el ciclo no terminaba nunca.
+5. Con el reproductor encendido, la sesión multimedia seguía activa en pausa: el botón ▶ de unos
+   audífonos o del carro llegaba a `TimerMedia.Callback.onPlay()` y reanudaba (o empezaba) un
+   pomodoro con la app cerrada.
+
+**Arreglo:**
+
+- `TimerState.cardFor()` (función pura, con pruebas en `TimerStateTest`) decide: solo un pomodoro
+  **corriendo** puede crear la tarjeta; **en pausa** solo se pone al día si ya se ve (el cambio de ⏸
+  a ▶) y como mucho 10 min contados desde la pausa (`pausedAt`, `PAUSED_CARD_MS`); en reposo,
+  terminado o cancelado se quita (`TimerNotification.remove()`: tarjeta y reproductor).
+- `setDeleteIntent(ACTION_DISMISS)` → `TimerEngine.dismissed()`: si la quitas (o se vence), se cierra
+  el reproductor y se guarda cuál era (`TimerStore.hidden`), así no vuelve hasta que empieces o
+  sigas un pomodoro.
+- `TimerMedia`: ▶ solo sigue una pausa (nunca empieza un pomodoro) y `onMediaButtonEvent()` ignora
+  los botones físicos (audífonos, carro, asistente).
+- Widgets con `updatePeriodMillis="0"`: ya no despiertan al teléfono cada 30 min (corriendo, la
+  alarma de 2 min los pone al día).
+- El aviso del final atrasado (teléfono apagado) sale como mucho 1 h después
+  (`TimerState.lateAlertOk`); más tarde, el bloque queda guardado en silencio.
+- Web (`js/ui/native-ui.js`): los recordatorios Premium se quitan solos si Premium termina
+  (`remindersFollowPremium`).
+
+Cómo probarlo (con el teléfono conectado y `adb`):
+
+1. Empieza un pomodoro, pausa y cierra la app. Espera 10 min: la tarjeta en pausa se va sola.
+2. `adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n com.startupprometeus.frostpom/com.startupprometeus.frostpom.timer.FrostWidgetLarge`
+   (con un widget puesto) y reinicia el teléfono: **no** debe aparecer ninguna notificación.
+3. Empieza otro pomodoro y reinicia el teléfono: la tarjeta corriendo **sí** vuelve (es un pomodoro
+   de verdad) y el aviso del final llega a su hora.
+4. `adb shell dumpsys alarm | grep -A3 frostpom`: con el pomodoro en pausa o en reposo no debe
+   haber alarmas `END`, `APPROACH` ni `TICK`.
+
 ## v4.9.0: la notificación que "se abría sola"
 
 Lo que pasaba: con la sesión de reproducción, Android (y más One UI de Samsung) trata a FrostPom
@@ -224,8 +275,9 @@ app esté cerrada (la notificación vive aparte de la app). Arreglo:
 
 - `TimerStore.player` (lo manda la web: `player` en los textos de la notificación) decide el estilo.
   Por defecto `false` → notificación normal **sin** `MediaStyle` ni sesión (`TimerMedia.release()`).
-- Corriendo, sigue fija (`setOngoing(true)`); **en pausa** se puede deslizar y, en el modo normal,
-  tiene `setTimeoutAfter(30 min)` (`PAUSED_TIMEOUT_MS`), así no se queda para siempre si te olvidaste.
+- Corriendo, sigue fija (`setOngoing(true)`); **en pausa** se puede deslizar y tenía
+  `setTimeoutAfter(30 min)`. (v5.1.0: ahora 10 min desde la pausa, con o sin reproductor, y nunca
+  vuelve sola; ver arriba.)
 - Con el reproductor encendido en Ajustes, todo es como en la v4.8 (los widgets no cambian).
 
 Cómo probarlo: inicia un pomodoro, cierra la app (deslízala en Recientes) y baja la cortina: la

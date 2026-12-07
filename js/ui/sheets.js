@@ -6,11 +6,12 @@
  * ventana, con una × para cerrarla (también se cierra con Escape, con el botón atrás de Android y
  * al cambiar de pantalla). En pantallas grandes todo se ve como siempre: no cambia nada.
  *
- *   data-sheet-icon  = emoji del botón
+ *   data-sheet-icon  = el ícono del botón (assets/icons/<nombre>.webp; v5.1.0, antes un emoji)
  *   data-sheet-meta  = selector de un texto de la sección que se copia en el botón ("3 de 18")
  *   data-sheet-style = "bottom" para una ventana pequeña abajo (Duración), si no ocupa la pantalla
  */
 import { h } from './dom.js';
+import { pic } from './pics.js';
 import { tr } from '../i18n.js';
 
 const PHONE = '(max-width: 899px)';
@@ -67,7 +68,7 @@ export function renderSheetTiles() {
       type: 'button', class: 'sheet-tile', 'aria-expanded': String(current === sec), 'aria-haspopup': 'dialog',
       onclick: (e) => openSheet(sec, e.currentTarget),
     },
-    h('span', { class: 'sheet-tile__icon', 'aria-hidden': 'true', text: sec.dataset.sheetIcon || '•' }),
+    h('span', { class: 'sheet-tile__icon', 'aria-hidden': 'true' }, sec.dataset.sheetIcon ? pic(sec.dataset.sheetIcon, 30) : '•'),
     h('span', { class: 'sheet-tile__text' },
       h('b', { text: sec.dataset.sheet }),
       meta ? h('small', { text: meta }) : null));

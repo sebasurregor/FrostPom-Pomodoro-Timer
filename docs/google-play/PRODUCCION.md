@@ -68,7 +68,144 @@ Google suele responder en **7 días o menos**. Mientras tanto, deja a tus tester
 
 ---
 
-## 2. Novedades de la versión 5.0.0
+## 2. Novedades de la versión 5.3.0
+
+> La 5.3.0 trae todo lo de la 5.2.0 y la 5.2.1 (idiomas, banderas para los 219 países, paisaje) más el código para confirmar el correo al crear la cuenta. Tus usuarios vienen de la 5.0.0, así que estas notas cuentan todo eso.
+
+Van en **Producción → Crear versión → Notas de la versión** (máximo 500 caracteres por idioma; ya están medidos). Primero agrega los 13 idiomas nuevos a la ficha (`docs/PASO-A-PASO-FINAL.md`, paso 7): Play Console solo acepta notas en los idiomas que tu ficha ya tiene. Si alguno todavía no está, borra su bloque antes de guardar.
+
+```text
+<es-419>
+• FrostPom ahora habla 15 idiomas.
+• Al crear tu cuenta con correo, te enviamos un código para confirmarlo.
+• Banderas de verdad para cada país en tu perfil y en el ranking.
+• Nueva fábrica, nuevo iglú y basura más detallada en el paisaje del polo.
+• App más rápida y liviana en celulares sencillos.
+</es-419>
+<en-US>
+• FrostPom now speaks 15 languages.
+• When you sign up with email, we send you a code to confirm it.
+• Real flags for every country in your profile and on the leaderboard.
+• A new factory, a new igloo and more detailed trash in the polar scene.
+• A faster, lighter app on simple phones.
+</en-US>
+<de-DE>
+• FrostPom spricht jetzt 15 Sprachen, darunter Deutsch.
+• Bei der Registrierung mit E-Mail schicken wir dir einen Code zur Bestätigung.
+• Echte Flaggen für jedes Land in deinem Profil und in der Rangliste.
+• Neue Fabrik, neues Iglu und detaillierter Müll in der Polarlandschaft.
+• Schnellere und leichtere App auf einfachen Handys.
+</de-DE>
+<fr-FR>
+• FrostPom parle maintenant 15 langues, dont le français.
+• En créant ton compte avec un e-mail, tu reçois un code pour le confirmer.
+• De vrais drapeaux pour chaque pays dans ton profil et le classement.
+• Nouvelle usine, nouvel igloo et déchets détaillés dans le paysage polaire.
+• Une app plus rapide et plus légère sur les téléphones modestes.
+</fr-FR>
+<ja-JP>
+• FrostPom が日本語を含む15か国語に対応しました。
+• メールでアカウントを作成すると、確認用のコードが届きます。
+• プロフィールとランキングに、各国の国旗が表示されるようになりました。
+• 極地の風景に、新しい工場とイグルー、細かく描かれたゴミが登場。
+• 性能の低いスマホでも、より速く軽く動くようになりました。
+</ja-JP>
+<ko-KR>
+• FrostPom이 이제 한국어를 포함한 15개 언어를 지원해요.
+• 이메일로 계정을 만들면 확인 코드를 보내 드려요.
+• 프로필과 랭킹에 나라별 국기가 표시돼요.
+• 극지 풍경에 새 공장, 새 이글루, 더 자세한 쓰레기가 생겼어요.
+• 사양이 낮은 휴대폰에서도 더 빠르고 가볍게 작동해요.
+</ko-KR>
+<pt-BR>
+• O FrostPom agora fala 15 idiomas, incluindo português.
+• Ao criar sua conta com e-mail, enviamos um código para confirmá-lo.
+• Bandeiras de verdade para cada país no seu perfil e no ranking.
+• Nova fábrica, novo iglu e lixo mais detalhado na paisagem polar.
+• App mais rápido e leve em celulares simples.
+</pt-BR>
+<ru-RU>
+• FrostPom теперь говорит на 15 языках, включая русский.
+• При регистрации по почте мы отправим код, чтобы её подтвердить.
+• Настоящие флаги стран в профиле и в рейтинге.
+• Новая фабрика, новое иглу и подробный мусор на полярном пейзаже.
+• Приложение быстрее и легче работает на простых телефонах.
+</ru-RU>
+<it-IT>
+• FrostPom ora parla 15 lingue, tra cui l’italiano.
+• Quando crei l’account con l’email, ti mandiamo un codice per confermarla.
+• Bandiere vere per ogni paese nel tuo profilo e in classifica.
+• Nuova fabbrica, nuovo igloo e rifiuti più dettagliati nel paesaggio polare.
+• App più veloce e leggera sui telefoni semplici.
+</it-IT>
+<id>
+• FrostPom kini tersedia dalam 15 bahasa, termasuk Bahasa Indonesia.
+• Saat membuat akun dengan email, kami mengirim kode untuk mengonfirmasinya.
+• Bendera asli setiap negara di profil dan papan peringkat.
+• Pabrik baru, iglo baru, dan sampah yang lebih detail di pemandangan kutub.
+• Aplikasi lebih cepat dan ringan di ponsel sederhana.
+</id>
+<ar>
+• أصبح FrostPom يتحدث 15 لغة، منها العربية.
+• عند إنشاء حسابك بالبريد، نرسل لك رمزًا لتأكيده.
+• أعلام حقيقية لكل بلد في ملفك الشخصي وفي قائمة المتصدّرين.
+• مصنع جديد وكوخ جليدي جديد ونفايات أكثر تفصيلًا في المشهد القطبي.
+• تطبيق أسرع وأخف على الهواتف البسيطة.
+</ar>
+<tr-TR>
+• FrostPom artık Türkçe dahil 15 dil konuşuyor.
+• E-postayla hesap oluşturduğunda, onaylaman için bir kod gönderiyoruz.
+• Profilinde ve sıralamada her ülke için gerçek bayraklar.
+• Kutup manzarasında yeni fabrika, yeni iglo ve daha ayrıntılı çöpler.
+• Basit telefonlarda daha hızlı ve hafif uygulama.
+</tr-TR>
+<vi>
+• FrostPom giờ có 15 ngôn ngữ, gồm cả tiếng Việt.
+• Khi tạo tài khoản bằng email, chúng tôi gửi mã để xác nhận email.
+• Cờ thật của từng quốc gia trong hồ sơ và bảng xếp hạng.
+• Nhà máy mới, lều tuyết mới và rác chi tiết hơn trên phong cảnh vùng cực.
+• Ứng dụng nhanh và nhẹ hơn trên điện thoại cấu hình thấp.
+</vi>
+<zh-CN>
+• FrostPom 现已支持 15 种语言，包括简体中文。
+• 用邮箱创建账号时，我们会发送验证码来确认邮箱。
+• 个人资料和排行榜中显示各国的国旗。
+• 极地风景中有了新工厂、新冰屋和更精细的垃圾。
+• 在配置较低的手机上运行得更快、更轻巧。
+</zh-CN>
+<zh-TW>
+• FrostPom 現已支援 15 種語言，包括繁體中文。
+• 用郵箱建立帳號時，我們會傳送驗證碼來確認郵箱。
+• 個人檔案和排行榜中顯示各國的國旗。
+• 極地風景中有了新工廠、新冰屋和更精細的垃圾。
+• 在規格較低的手機上執行得更快、更輕巧。
+</zh-TW>
+```
+
+## Novedades de la versión 5.1.0 (la anterior, como referencia)
+
+Van en **Producción → Crear versión → Notas de la versión** (máximo 500 caracteres por idioma).
+
+```text
+<es-419>
+• Íconos nuevos en toda la app, en lugar de emojis.
+• Arreglamos la notificación de enfoque que aparecía sin ningún pomodoro en curso.
+• Más fluida en celulares sencillos: modo liviano automático y nieve más eficiente.
+• Ahorra batería: los widgets ya no despiertan el teléfono cada media hora.
+• Los botones de tus audífonos ya no inician ni reanudan un pomodoro sin querer.
+</es-419>
+<en-US>
+• New icons across the app instead of emojis.
+• Fixed the focus notification that appeared with no pomodoro running.
+• Smoother on budget phones: automatic lite mode and more efficient snow.
+• Saves battery: widgets no longer wake your phone every half hour.
+• Your headphone buttons no longer start or resume a pomodoro by accident.
+</en-US>
+```
+
+Si tu ficha usa otros idiomas (por ejemplo `es-ES` en vez de `es-419`), cambia la etiqueta por la que muestra Play Console.
+
+## Novedades de la versión 5.0.0 (la de lanzamiento, como referencia)
 
 Van en **Producción → Crear versión → Notas de la versión** (máximo 500 caracteres por idioma).
 

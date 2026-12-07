@@ -9,7 +9,7 @@
 import * as U from './util.js';
 import * as G from './game.js';
 import * as C from './catalog.js';
-import { isValidNick, checkUsernameFormat, isCountry, AVATARS } from './identity.js';
+import { isValidNick, checkUsernameFormat, isCountry, currentAvatar } from './identity.js';
 import { MAX_SESSIONS, applyRecord } from './engine.js';
 import { isSeasonId, MAX_ARCHIVE } from './season.js';
 import { isPetId, checkPetName, migrateFromV3 } from './pet.js';
@@ -171,7 +171,8 @@ export function validateState(raw) {
 
   const p = obj(raw.profile);
   out.profile.nick = isValidNick(p.nick) ? p.nick : '';
-  out.profile.avatar = AVATARS.includes(p.avatar) ? p.avatar : out.profile.avatar;
+  // (v5.1.0) Un animal que ya no está (sin ícono) pasa al más parecido: así se ve igual en todas partes
+  out.profile.avatar = typeof p.avatar === 'string' && p.avatar ? currentAvatar(p.avatar) : out.profile.avatar;
   out.profile.onboarded = p.onboarded === true && !!out.profile.nick;
   out.profile.country = isCountry(p.country) ? p.country : '';
   // Foto de perfil: solo imágenes WebP, JPEG o PNG en base64 y de tamaño razonable (nada de SVG ni enlaces).

@@ -101,8 +101,8 @@
   --on-night: #FFFFFF;
   --on-night-muted: #D6E6F8;
   --on-paper-muted: #4D6384;
-  --font-display: "Twemoji Country Flags", "Lilita One", "Nunito", system-ui, sans-serif;
-  --font-body: "Twemoji Country Flags", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Lilita One", "Nunito", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --r-sm: 10px;
   --r-md: 14px;
   --r-lg: 22px;

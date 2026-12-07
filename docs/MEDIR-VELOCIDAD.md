@@ -1,5 +1,13 @@
 # Medir la velocidad de FrostPom en tu Galaxy (v4.9.0)
 
+> **(v5.1.0)** Llegaron el **modo liviano** (automático en celulares de 3 GB o menos, de 4 núcleos o
+> menos, con ahorro de datos o que van a tirones) y la **nieve en otro hilo**. Medido con la CPU 6
+> veces más lenta, de noche y con nevada fuerte (el peor caso), el hilo principal pasó de ~54 % ocupado
+> (5.0.0) a ~27-45 % (5.1.0 normal) y ~2 % (5.1.0 liviano). Para comparar los dos modos en tu Galaxy,
+> en `chrome://inspect` → la consola de la app: `localStorage.st2_perf = 'lite'` (o `'full'`), y
+> recarga; `localStorage.removeItem('st2_perf')` lo deja automático otra vez. Detalle en
+> `docs/CAMBIOS-v3.md`.
+
 La v4.9.0 trae varios arreglos de velocidad (los animales animados, la nieve, el desenfoque de las ventanas y el arranque; detalle en `docs/CAMBIOS-v3.md`). Se midieron en un celular simulado, pero lo que cuenta es **tu teléfono**. Esta guía sirve para medir **antes** (la versión que tienes ahora desde Google Play) y **después** (la 4.9.0), con números, usando Claude Code en tu computador.
 
 ## 1. Prepara el teléfono (una sola vez)

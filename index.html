@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Política de seguridad: solo se ejecuta y carga código de este mismo sitio. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://tcxdmziakgppabwyrydd.supabase.co wss://tcxdmziakgppabwyrydd.supabase.co; manifest-src 'self'; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types st-sw st-captcha">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://tcxdmziakgppabwyrydd.supabase.co wss://tcxdmziakgppabwyrydd.supabase.co; manifest-src 'self'; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types st-sw st-captcha st-snow">
   <meta name="referrer" content="no-referrer">
   <title>FrostPom</title>
   <meta name="description" content="Pomodoro polar con rangos, misiones y compañeros kawaii: cada minuto que estudias mantiene limpio tu polo.">
@@ -61,7 +61,7 @@
     <!-- ============ HUD: quién eres y cómo vas ============ -->
     <header class="hud">
       <a class="hud__me" href="#/perfil" aria-label="Ver tu perfil">
-        <span class="avatar" id="hudAvatar">🦊</span>
+        <span class="avatar" id="hudAvatar"><img class="pic pic--avatar" src="assets/icons/pinguino.webp" width="27" height="27" alt="" aria-hidden="true"></span>
         <span class="hud__who">
           <span class="hud__nick" id="hudNick">Estudiante</span>
           <span class="hud__rank" id="hudRank">Bronce III</span>
@@ -76,14 +76,14 @@
       </div>
       <div class="hud__stats">
         <span class="chip-stat chip-stat--streak" id="hudStreak" title="Días seguidos estudiando">
-          <img class="pic pic--fuego" src="assets/icons/fuego.png" width="22" height="22" alt="" aria-hidden="true">
+          <img class="pic pic--fuego" src="assets/icons/fuego.webp" width="22" height="22" alt="" aria-hidden="true">
           <b id="hudStreakN">0</b><span class="sr-only"> días de racha</span>
         </span>
         <button type="button" class="chip-stat chip-stat--crown" id="hudCrown" aria-label="FrostPom Premium">
-          <img class="pic pic--corona" src="assets/icons/corona.png" width="22" height="22" alt="" aria-hidden="true"><b class="crown-label" id="hudCrownLabel">Premium</b>
+          <img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true"><b class="crown-label" id="hudCrownLabel">Premium</b>
         </button>
         <a class="chip-stat chip-stat--gems" id="hudGems" href="#/tienda" title="Gemas: úsalas en la tienda de Enfocar">
-          <img class="pic pic--gema" src="assets/icons/gema.png" width="22" height="22" alt="" aria-hidden="true">
+          <img class="pic pic--gema" src="assets/icons/gema.webp" width="22" height="22" alt="" aria-hidden="true">
           <b id="hudGemsN">0</b><span class="sr-only"> gemas</span>
         </a>
       </div>
@@ -158,7 +158,7 @@
               <p class="xp-hint" id="xpHint" aria-live="polite"></p>
               <div class="focus-status__row">
                 <!-- v4.3: en el celular, la duración se abre desde aquí (como ventana) -->
-                <button type="button" class="ambient-btn duration-chip" id="durationChip" aria-controls="durationPanel" aria-expanded="false" aria-haspopup="dialog"><span aria-hidden="true">⏱️</span> <span id="durationChipText">25 + 5</span></button>
+                <button type="button" class="ambient-btn duration-chip" id="durationChip" aria-controls="durationPanel" aria-expanded="false" aria-haspopup="dialog"><img class="pic" src="assets/icons/cronometro.webp" width="20" height="20" alt="" aria-hidden="true" decoding="async"> <span id="durationChipText">25 + 5</span></button>
                 <button type="button" class="ambient-btn" id="ambientBtn" aria-pressed="false"></button>
                 <p class="today-line">Hoy llevas <b id="todayMin">0 min</b> en <b id="todaySessions">0 sesiones</b>.</p>
               </div>
@@ -189,7 +189,7 @@
               <span id="trayBellyLbl">Barriguita</span>
               <div class="meter meter--belly" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="trayBellyLbl" id="trayMeter"><span class="meter__fill" id="trayFill"></span></div>
               <b id="trayPct">60 %</b>
-              <span class="tray-gems" title="Tus gemas"><img class="pic pic--gema" src="assets/icons/gema.png" width="18" height="18" alt="" aria-hidden="true"> <b id="trayGems">0</b><span class="sr-only"> gemas</span></span>
+              <span class="tray-gems" title="Tus gemas"><img class="pic pic--gema" src="assets/icons/gema.webp" width="18" height="18" alt="" aria-hidden="true"> <b id="trayGems">0</b><span class="sr-only"> gemas</span></span>
             </div>
             <p class="food-tray__hint" id="trayHint"></p>
             <!-- v4.5.3: ganar gemas viendo un anuncio (solo en la app de Android, 13+; js/ui/ads-ui.js) -->
@@ -200,7 +200,7 @@
             <div class="tray-revive" id="trayRevive" hidden>
               <img class="tray-revive__art" src="assets/sprites/tumba.webp" width="88" height="88" alt="" aria-hidden="true" decoding="async">
               <div class="tray-revive__body">
-                <button type="button" class="btn btn--gold" id="reviveBtn">Revivir por <b id="reviveCost">30</b> <img class="pic pic--gema" src="assets/icons/gema.png" width="18" height="18" alt="gemas"></button>
+                <button type="button" class="btn btn--gold" id="reviveBtn">Revivir por <b id="reviveCost">30</b> <img class="pic pic--gema" src="assets/icons/gema.webp" width="18" height="18" alt="gemas"></button>
                 <!-- v4.5.3: o viendo 3 anuncios (el avance se guarda) -->
                 <button type="button" class="btn btn--mint" id="reviveAdBtn" hidden><svg class="ad-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span id="reviveAdLbl">Revivir con anuncios</span></button>
                 <p class="tray-revive__note" id="reviveNote"></p>
@@ -255,7 +255,7 @@
             <!-- v4.3: en el celular, "Tu estudio" y "Historial" se abren desde estos botones -->
             <div class="sheet-tiles" id="progTiles"></div>
 
-            <section class="prog__block" aria-labelledby="h-semana" data-sheet="Tu estudio" data-sheet-icon="📅" data-sheet-in="#progTiles">
+            <section class="prog__block" aria-labelledby="h-semana" data-sheet="Tu estudio" data-sheet-icon="calendario" data-sheet-in="#progTiles">
               <div class="prog__head">
                 <h2 class="prog__title" id="h-semana">Tu estudio</h2>
                 <div class="mini-seg" role="tablist" aria-label="Ver tu estudio por">
@@ -294,7 +294,7 @@
               <ul class="missions prog__card" id="missionList"></ul>
             </section>
 
-            <section class="prog__block" aria-labelledby="h-historial" data-sheet="Historial" data-sheet-icon="🕑" data-sheet-in="#progTiles">
+            <section class="prog__block" aria-labelledby="h-historial" data-sheet="Historial" data-sheet-icon="reloj-pared" data-sheet-in="#progTiles">
               <div class="prog__head">
                 <h2 class="prog__title" id="h-historial">Historial</h2>
                 <span class="prog__meta" id="historyMeta"></span>
@@ -333,7 +333,7 @@
           <div class="col">
           <section class="profile-card ord-1" id="profileCard" aria-label="Tu personaje"></section>
 
-          <section class="panel ord-3" aria-labelledby="h-companeros" data-sheet="Compañeros" data-sheet-icon="🐧" data-sheet-meta="#compMeta" data-sheet-in="#profileTiles">
+          <section class="panel ord-3" aria-labelledby="h-companeros" data-sheet="Compañeros" data-sheet-icon="pinguino" data-sheet-meta="#compMeta" data-sheet-in="#profileTiles">
             <div class="panel__head">
               <h2 class="panel__title" id="h-companeros">Compañeros</h2>
               <span class="panel__meta" id="compMeta"></span>
@@ -341,17 +341,17 @@
             <ul class="companions" id="companionGrid"></ul>
           </section>
 
-          <section class="panel ord-5" aria-labelledby="h-temporadas" data-sheet="Temporadas" data-sheet-icon="🏆" data-sheet-meta="#seasonMeta" data-sheet-in="#profileTiles">
+          <section class="panel ord-5" aria-labelledby="h-temporadas" data-sheet="Temporadas" data-sheet-icon="trofeo" data-sheet-meta="#seasonMeta" data-sheet-in="#profileTiles">
             <div class="panel__head">
               <h2 class="panel__title" id="h-temporadas">Temporadas
-                <button type="button" class="info-btn" id="seasonInfoBtn" aria-expanded="false" aria-controls="seasonInfo" aria-label="Cómo funcionan las temporadas"><img class="pic pic--info" src="assets/icons/info.png" width="24" height="24" alt="" aria-hidden="true"></button>
+                <button type="button" class="info-btn" id="seasonInfoBtn" aria-expanded="false" aria-controls="seasonInfo" aria-label="Cómo funcionan las temporadas"><img class="pic pic--info" src="assets/icons/info.webp" width="24" height="24" alt="" aria-hidden="true"></button>
               </h2>
               <span class="panel__meta" id="seasonMeta"></span>
             </div>
             <div class="season-bar">
               <p class="season-bar__top"><b id="seasonName"></b><span id="seasonLeft"></span></p>
               <div class="meter meter--season meter--lg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="seasonName" id="seasonMeter"><span class="meter__fill" id="seasonFill"></span></div>
-              <p class="season-bar__ends" aria-hidden="true"><span id="seasonStart"></span><span>🏁 <span id="seasonEnd"></span></span></p>
+              <p class="season-bar__ends" aria-hidden="true"><span id="seasonStart"></span><span class="season-bar__end"><img class="pic" src="assets/icons/trofeo.webp" width="16" height="16" alt="" loading="lazy" decoding="async"> <span id="seasonEnd"></span></span></p>
             </div>
             <div class="info-pop" id="seasonInfo" hidden>
               <p id="seasonNow"></p>
@@ -367,7 +367,7 @@
             <dl class="stats" id="statsGrid"></dl>
           </section>
 
-          <section class="panel ord-4" aria-labelledby="h-tienda" data-sheet="Temas" data-sheet-icon="🎨" data-sheet-meta="#shopMeta" data-sheet-in="#profileTiles">
+          <section class="panel ord-4" aria-labelledby="h-tienda" data-sheet="Temas" data-sheet-icon="paleta" data-sheet-meta="#shopMeta" data-sheet-in="#profileTiles">
             <div class="panel__head">
               <h2 class="panel__title" id="h-tienda">Temas del temporizador</h2>
               <span class="panel__meta" id="shopMeta"></span>
@@ -379,7 +379,7 @@
           <!-- v4.3: en el celular, compañeros, temas, temporadas y logros se abren desde estos botones -->
           <div class="sheet-tiles ord-3" id="profileTiles"></div>
 
-          <section class="panel panel--wide ord-9" aria-labelledby="h-logros" data-sheet="Logros" data-sheet-icon="🏅" data-sheet-meta="#achMeta" data-sheet-in="#profileTiles">
+          <section class="panel panel--wide ord-9" aria-labelledby="h-logros" data-sheet="Logros" data-sheet-icon="medalla" data-sheet-meta="#achMeta" data-sheet-in="#profileTiles">
             <div class="panel__head">
               <h2 class="panel__title" id="h-logros">Logros</h2>
               <span class="panel__meta" id="achMeta"></span>
@@ -402,7 +402,7 @@
             <h2 class="panel__title" id="h-cuenta">Tu cuenta</h2>
             <p class="panel__text" id="accStatus"></p>
             <div class="btn-row">
-              <button class="btn btn--gold btn--sm" type="button" id="accPassBtn"><img class="pic pic--llave" src="assets/icons/llave.png" width="20" height="20" alt="" aria-hidden="true"><span id="accPassLabel">Cambiar contraseña</span></button>
+              <button class="btn btn--gold btn--sm" type="button" id="accPassBtn"><img class="pic pic--llave" src="assets/icons/llave.webp" width="20" height="20" alt="" aria-hidden="true"><span id="accPassLabel">Cambiar contraseña</span></button>
               <button class="btn btn--paper btn--sm" type="button" id="accLogoutBtn">Cerrar sesión</button>
             </div>
             <div class="acc-cloud" id="accCloudRow" hidden>
@@ -422,7 +422,7 @@
             </div>
             <div class="field field--spaced">
               <label for="setLang">Idioma · Language</label>
-              <select id="setLang" translate="no"><option value="es">Español</option><option value="en">English</option></select>
+              <select id="setLang" translate="no"><option value="es">Español</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="pt-BR">Português (BR)</option><option value="ru">Русский</option><option value="it">Italiano</option><option value="id">Indonesia</option><option value="ar">عربي</option><option value="tr">Türkçe</option><option value="vi">Tiếng Việt</option><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option></select>
             </div>
             <div class="field field--spaced">
               <label for="setTheme">Apariencia</label>
@@ -433,7 +433,7 @@
           </section>
 
           <section class="panel ord-3" aria-labelledby="h-sonido">
-            <h2 class="panel__title panel__title--pic" id="h-sonido"><img class="pic pic--musica" src="assets/icons/musica.png" width="26" height="26" alt="" aria-hidden="true">Sonido</h2>
+            <h2 class="panel__title panel__title--pic" id="h-sonido"><img class="pic pic--musica" src="assets/icons/musica.webp" width="26" height="26" alt="" aria-hidden="true">Sonido</h2>
             <h3 class="panel__sub">Sonido de concentración</h3>
             <div class="sound-grid" id="ambientGrid" role="radiogroup" aria-label="Sonido de concentración"></div>
             <div class="volume">
@@ -457,7 +457,7 @@
             <p class="panel__text" id="adPrivacyRow" hidden><button class="link-btn" type="button" id="adPrivacyBtn">Opciones de privacidad de los anuncios</button></p>
             <!-- v4.8.2: solo en la app de Android, para saber por qué algo no aparece -->
             <p class="panel__text" id="diagRow" hidden><small id="diagText"></small></p>
-            <p class="panel__text credits">Banderas: Twemoji (CC BY 4.0), mediante la fuente Twemoji Country Flags. Íconos: <a class="link-btn" href="https://icons8.com" target="_blank" rel="noopener">Icons8</a>. Sonidos de concentración: <a class="link-btn" href="https://pixabay.com/sound-effects/" target="_blank" rel="noopener">Pixabay</a>. Fuentes: Lilita One, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.</p>
+            <p class="panel__text credits">Íconos: <a class="link-btn" href="https://icons8.com" target="_blank" rel="noopener">Icons8</a>. Sonidos de concentración: <a class="link-btn" href="https://pixabay.com/sound-effects/" target="_blank" rel="noopener">Pixabay</a>. Fuentes: Lilita One, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.</p>
             <!-- v5.0.0: quién ofrece la app (términos y política de privacidad) -->
             <p class="panel__text credits">Startup Prometeus · Medellín, Colombia · startupprometeus@gmail.com</p>
           </section>
@@ -465,13 +465,13 @@
 
           <div class="col">
           <section class="panel ord-2 panel--premium" aria-labelledby="h-premium">
-            <h2 class="panel__title" id="h-premium"><span class="crown-inline"><img class="pic pic--corona" src="assets/icons/corona.png" width="22" height="22" alt="" aria-hidden="true"></span> FrostPom Premium</h2>
+            <h2 class="panel__title" id="h-premium"><span class="crown-inline"><img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true"></span> FrostPom Premium</h2>
             <p class="panel__text" id="premiumStatus"></p>
             <div class="btn-row" id="premiumActions"></div>
           </section>
 
           <section class="panel ord-4" aria-labelledby="h-recordatorios">
-            <h2 class="panel__title" id="h-recordatorios"><span class="crown-inline"><img class="pic pic--corona" src="assets/icons/corona.png" width="22" height="22" alt="" aria-hidden="true"></span> Recordatorios de enfoque</h2>
+            <h2 class="panel__title" id="h-recordatorios"><span class="crown-inline"><img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true"></span> Recordatorios de enfoque</h2>
             <label class="switch"><input type="checkbox" id="remOn"><span class="switch__ui" aria-hidden="true"></span><span class="switch__text"><b>Recordarme estudiar</b><small id="remNote">Funciona mientras la app está abierta o instalada.</small></span></label>
             <div class="rem-row">
               <label for="remTime">Hora</label>

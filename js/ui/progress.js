@@ -77,7 +77,7 @@ function renderMissions() {
     else if (prog.done) action = h('button', { type: 'button', class: 'btn btn--gold btn--sm mission__claim', onclick: (e) => claimMission(m.id, e.currentTarget) }, 'Reclamar');
     else action = h('span', { class: 'mission__count', text: `${prog.current}/${prog.target}` });
     return h('li', { class: `mission${claimed ? ' is-claimed' : prog.done ? ' is-ready' : ''}` },
-      h('span', { class: 'mission__icon', 'aria-hidden': 'true' }, m.icon === '⏱️' ? pic('reloj', 30) : m.icon),
+      h('span', { class: 'mission__icon', 'aria-hidden': 'true' }, pic(m.icon, 30)),
       h('div', { class: 'mission__body' },
         h('p', { class: 'mission__text', text: m.text }),
         h('div', { class: 'meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(prog.target), 'aria-valuenow': String(prog.current), 'aria-label': m.text },

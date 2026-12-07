@@ -7,7 +7,7 @@
  *  - Solo se guarda en caché lo de este mismo sitio y respuestas correctas. Nunca respuestas de APIs
  *    ni de otros dominios (podrían contener datos personales).
  */
-const VERSION = '5.0.0';
+const VERSION = '5.3.0';
 const CACHE = `frostpom-${VERSION}`;
 const PRECACHE = [
   './',
@@ -75,22 +75,38 @@ const PRECACHE = [
   './js/ui/native-ui.js',
   './js/ui/dom.js',
   './js/ui/pics.js',
-  './assets/icons/fuego.png',
-  './assets/icons/copo.png',
-  './assets/icons/congelada.png', // (v4.5.2) el día congelado del calendario
-  './assets/icons/fuego-congelado.png', // (v4.5.2) la racha apagada
+  './js/ui/perf.js', // (v5.1.0) el modo liviano
+  './js/ui/snow-worker.js', // (v5.1.0) la nieve en otro hilo
+  './assets/icons/fuego.webp',
+  './assets/icons/copo.webp',
+  './assets/icons/congelada.webp', // (v4.5.2) el día congelado del calendario
+  './assets/icons/fuego-congelado.webp', // (v4.5.2) la racha apagada
   './assets/icons/fuego-congelado-lg.webp',
-  './assets/icons/corona.png',
-  './assets/icons/cofre.png',
-  './assets/icons/candado.png',
-  './assets/icons/check.png',
-  './assets/icons/info.png',
-  './assets/icons/reloj.png',
-  './assets/icons/musica.png',
-  './assets/icons/llave.png',
-  './assets/icons/quitar.png',
-  './assets/icons/gema.png',
-  './assets/icons/foto.png',
+  './assets/icons/corona.webp',
+  './assets/icons/cofre.webp',
+  './assets/icons/candado.webp',
+  './assets/icons/check.webp',
+  './assets/icons/info.webp',
+  './assets/icons/reloj.webp',
+  './assets/icons/musica.webp',
+  './assets/icons/llave.webp',
+  './assets/icons/quitar.webp',
+  './assets/icons/gema.webp',
+  './assets/icons/foto.webp',
+  // (v5.1.0) los íconos que reemplazaron a los emojis (logros, misiones, clima, avisos y avatares)
+  './assets/icons/calendario.webp', './assets/icons/reloj-pared.webp', './assets/icons/pinguino.webp', './assets/icons/trofeo.webp',
+  './assets/icons/paleta.webp', './assets/icons/medalla.webp', './assets/icons/cronometro.webp', './assets/icons/diana.webp',
+  './assets/icons/coco.webp', './assets/icons/tumbona.webp', './assets/icons/planta.webp', './assets/icons/llave-inglesa.webp',
+  './assets/icons/destellos.webp', './assets/icons/bici.webp', './assets/icons/llama.webp', './assets/icons/correr.webp',
+  './assets/icons/reloj-arena.webp', './assets/icons/cohete.webp', './assets/icons/escarapela.webp', './assets/icons/libros.webp',
+  './assets/icons/iceberg.webp', './assets/icons/templo.webp', './assets/icons/clima-sol.webp', './assets/icons/clima-luna.webp',
+  './assets/icons/clima-nieve.webp', './assets/icons/clima-nevando.webp', './assets/icons/clima-ventisca.webp', './assets/icons/despertador.webp',
+  './assets/icons/prohibido.webp', './assets/icons/anuncio.webp', './assets/icons/pantalla.webp', './assets/icons/alerta.webp',
+  './assets/icons/corazon.webp', './assets/icons/placa.webp', './assets/icons/lupa.webp', './assets/icons/mundo.webp',
+  './assets/icons/nota.webp', './assets/icons/plato.webp', './assets/icons/oso.webp', './assets/icons/ballena.webp',
+  './assets/icons/tiburon.webp', './assets/icons/delfin.webp', './assets/icons/pulpo.webp', './assets/icons/cangrejo.webp',
+  './assets/icons/pez.webp', './assets/icons/buho.webp', './assets/icons/lobo.webp', './assets/icons/liebre.webp',
+  './assets/icons/pato.webp',
   './assets/scenes/artico-amigos.webp',
   './assets/scenes/artico-amigos-celular.webp',
   './assets/scenes/fogata-llama.webp',
@@ -122,7 +138,6 @@ const PRECACHE = [
   './js/ui/photo.js',
   './assets/fonts/lilita-one-latin.woff2',
   './assets/fonts/nunito-latin-wght.woff2',
-  './assets/fonts/twemoji-country-flags.woff2',
   './assets/fonts/pixelify-sans-latin.woff2',
   './assets/fonts/pixelify-sans-latin-ext.woff2',
   './assets/icons/icon.svg',
@@ -154,6 +169,20 @@ const PRECACHE = [
   './assets/sprites/zorro-camina.webp',
   './assets/sprites/zorro-malvavisco.webp',
   './assets/sprites/tumba.webp',
+  './assets/sprites/fabrica.webp', // (v5.2.0) la fábrica, el iglú y la basura dibujados
+  './assets/sprites/iglu.webp',
+  './assets/sprites/basura-solo-cup.webp',
+  './assets/sprites/basura-broken-bottle.webp',
+  './assets/sprites/basura-paper-waste.webp',
+  './assets/sprites/basura-plastic-food-container.webp',
+  './assets/sprites/basura-bad-banana.webp',
+  './assets/sprites/basura-beer-bottle.webp',
+  './assets/sprites/basura-rotten-cheese.webp',
+  './assets/sprites/basura-tube.webp',
+  './assets/sprites/basura-bad-apple.webp',
+  './assets/sprites/basura-rotten-bread.webp',
+  './assets/sprites/basura-vodka.webp',
+  './assets/sprites/basura-rotten-meat.webp',
   './assets/food/pescado.webp',
   './assets/food/camaron.webp',
   './assets/food/arandanos.webp',

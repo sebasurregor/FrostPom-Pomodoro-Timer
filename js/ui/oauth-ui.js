@@ -62,6 +62,9 @@ export function failText(r) {
   if (r.reason === 'offline') return tr('Sin conexión. Revisa tu internet e inténtalo de nuevo.');
   if (r.reason === 'expired') return tr('El inicio de sesión tardó demasiado. Inténtalo otra vez.');
   if (r.reason === 'open') return tr('No pudimos abrir la página para entrar. Inténtalo otra vez.');
+  // (v5.3.0) Con "Confirm email" encendido, Supabase no deja entrar con una cuenta (por ejemplo, de
+  // Discord) cuyo correo no está verificado allá
+  if (r.reason === 'unverified') return tr('El correo de esa cuenta todavía no está verificado. Verifícalo allá (por ejemplo, en Discord) o crea tu cuenta con tu correo y una contraseña.');
   return tr('No pudimos entrar con esa cuenta. Inténtalo otra vez o usa tu correo y tu contraseña.');
 }
 
@@ -69,7 +72,10 @@ export function failText(r) {
 async function exchange(ret, pending) {
   O.clearPending(store());
   if (!ret) return { ok: false, reason: 'error' };
-  if (ret.error) return { ok: false, reason: /denied|cancel/i.test(ret.error) ? 'denied' : 'error', detail: ret.description };
+  if (ret.error) {
+    const why = /denied|cancel/i.test(ret.error) ? 'denied' : /unverified email|needs_verification|verify the email/i.test(`${ret.error} ${ret.description}`) ? 'unverified' : 'error';
+    return { ok: false, reason: why, detail: ret.description };
+  }
   try {
     const session = await CLOUD.exchangeCode(ret.code, pending.verifier);
     return { ok: true, session, pending };

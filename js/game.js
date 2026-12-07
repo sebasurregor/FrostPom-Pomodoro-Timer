@@ -221,11 +221,12 @@ export function emptyDay() {
 // =========================================================
 // Misiones diarias (3 por día, iguales para todos ese día)
 // =========================================================
+// (v5.1.0) icon = el archivo en assets/icons (<nombre>.webp): ya no son emojis
 const MISSION_TYPES = {
-  sessions: { core: true, icon: '🎯', pick: [1, 2], text: (n) => (n === 1 ? tr('Completa 1 sesión de estudio') : t('Completa {n} sesiones de estudio', { n })), progress: (d) => d.sessions, reward: (n) => ({ xp: 10 + 5 * n, gems: 5 + 2 * n }) },
-  minutes:  { core: true, icon: '⏱️', pick: [20, 30, 45], text: (n) => t('Estudia {n} minutos', { n }), progress: (d) => Math.floor(d.studySec / 60), reward: (n) => ({ xp: Math.round(n / 3) + 5, gems: n >= 45 ? 9 : 6 }) },
-  breaks:   { icon: '🧃', pick: [1, 2], text: (n) => (n === 1 ? tr('Toma 1 descanso completo') : t('Toma {n} descansos completos', { n })), progress: (d) => d.breaks, reward: (n) => ({ xp: 6 * n, gems: 3 + 2 * n }) },
-  nopause:  { icon: '🧘', pick: [1], text: () => tr('Completa una sesión sin pausar'), progress: (d) => d.noPauseSessions, reward: () => ({ xp: 12, gems: 6 }) },
+  sessions: { core: true, icon: 'diana', pick: [1, 2], text: (n) => (n === 1 ? tr('Completa 1 sesión de estudio') : t('Completa {n} sesiones de estudio', { n })), progress: (d) => d.sessions, reward: (n) => ({ xp: 10 + 5 * n, gems: 5 + 2 * n }) },
+  minutes:  { core: true, icon: 'cronometro', pick: [20, 30, 45], text: (n) => t('Estudia {n} minutos', { n }), progress: (d) => Math.floor(d.studySec / 60), reward: (n) => ({ xp: Math.round(n / 3) + 5, gems: n >= 45 ? 9 : 6 }) },
+  breaks:   { icon: 'coco', pick: [1, 2], text: (n) => (n === 1 ? tr('Toma 1 descanso completo') : t('Toma {n} descansos completos', { n })), progress: (d) => d.breaks, reward: (n) => ({ xp: 6 * n, gems: 3 + 2 * n }) },
+  nopause:  { icon: 'reloj-arena', pick: [1], text: () => tr('Completa una sesión sin pausar'), progress: (d) => d.noPauseSessions, reward: () => ({ xp: 12, gems: 6 }) },
 };
 
 export function dailyMissions(dayKey) {
@@ -261,25 +262,26 @@ export const RARITY = {
   legendario: { label: tr('Legendario'), gems: 80 },
 };
 
+// (v5.1.0) icon = el archivo en assets/icons (<nombre>.webp)
 export const ACHIEVEMENTS = [
-  { id: 'primer-paso',     icon: '🌱', name: tr('Primer paso'),    desc: tr('Completa tu primera sesión de estudio.'), rarity: 'comun', test: (c) => c.sessions >= 1 },
-  { id: 'a-tu-medida',     icon: '🛠️', name: tr('A tu medida'),    desc: tr('Ajusta la duración de tu temporizador.'), rarity: 'comun', test: (c) => c.customized },
-  { id: 'madrugador',      icon: '🧃', name: tr('Pausa activa'),   desc: tr('Toma 5 descansos completos.'), rarity: 'comun', test: (c) => c.breaks >= 5 },
-  { id: 'descanso-pro',    icon: '🧘', name: tr('Descanso pro'),   desc: tr('Completa 10 descansos.'), rarity: 'comun', test: (c) => c.breaks >= 10 },
-  { id: 'chispa',          icon: '✨', name: tr('Chispa'),         desc: tr('Estudia 3 días seguidos.'), rarity: 'comun', test: (c) => c.bestStreak >= 3 },
-  { id: 'en-marcha',       icon: '🚲', name: tr('En marcha'),      desc: tr('Completa 10 sesiones.'), rarity: 'comun', test: (c) => c.sessions >= 10 },
-  { id: 'en-llamas',       icon: '🔥', name: tr('En llamas'),      desc: tr('Estudia 7 días seguidos.'), rarity: 'raro', test: (c) => c.bestStreak >= 7 },
-  { id: 'combo',           icon: '🎯', name: tr('Combo x4'),       desc: tr('Completa 4 sesiones seguidas sin saltar ni terminar antes.'), rarity: 'raro', test: (c) => c.bestCombo >= 4 },
-  { id: 'semana-constante', icon: '📅', name: tr('Semana constante'), desc: tr('Estudia al menos 10 minutos en 5 días de una misma semana.'), rarity: 'raro', test: (c) => c.maxActiveDaysInWeek >= 5 },
-  { id: 'maraton',         icon: '🏃', name: tr('Maratón'),        desc: tr('Completa una sesión de 90 minutos o más.'), rarity: 'raro', test: (c) => c.longestSessionSec >= 5400 },
-  { id: 'veinticinco',     icon: '🏅', name: tr('Veinticinco'),    desc: tr('Completa 25 sesiones.'), rarity: 'raro', test: (c) => c.sessions >= 25 },
-  { id: 'diez-horas',      icon: '⏳', name: tr('10 horas'),       desc: tr('Acumula 10 horas de estudio.'), rarity: 'raro', test: (c) => c.studySec >= 36000 },
-  { id: 'imparable',       icon: '🚀', name: tr('Imparable'),      desc: tr('Completa 50 sesiones.'), rarity: 'epico', test: (c) => c.sessions >= 50 },
-  { id: 'cazamisiones',    icon: '🎖️', name: tr('Cazamisiones'),   desc: tr('Reclama 15 misiones diarias.'), rarity: 'epico', test: (c) => c.missionsClaimed >= 15 },
-  { id: 'toque-dorado',    icon: '🥇', name: tr('Toque dorado'),   desc: tr('Llega al rango Oro.'), rarity: 'epico', test: (c) => c.tierIndex >= 2 },
-  { id: 'cincuenta-horas', icon: '📚', name: tr('50 horas'),       desc: tr('Acumula 50 horas de estudio.'), rarity: 'epico', test: (c) => c.studySec >= 180000 },
-  { id: 'inquebrantable',  icon: '💎', name: tr('Inquebrantable'), desc: tr('Estudia 30 días seguidos.'), rarity: 'legendario', test: (c) => c.bestStreak >= 30 },
-  { id: 'centenario',      icon: '🏛️', name: tr('Centenario'),     desc: tr('Acumula 100 horas de estudio.'), rarity: 'legendario', test: (c) => c.studySec >= 360000 },
+  { id: 'primer-paso',     icon: 'planta', name: tr('Primer paso'),    desc: tr('Completa tu primera sesión de estudio.'), rarity: 'comun', test: (c) => c.sessions >= 1 },
+  { id: 'a-tu-medida',     icon: 'llave-inglesa', name: tr('A tu medida'),    desc: tr('Ajusta la duración de tu temporizador.'), rarity: 'comun', test: (c) => c.customized },
+  { id: 'madrugador',      icon: 'coco', name: tr('Pausa activa'),   desc: tr('Toma 5 descansos completos.'), rarity: 'comun', test: (c) => c.breaks >= 5 },
+  { id: 'descanso-pro',    icon: 'tumbona', name: tr('Descanso pro'),   desc: tr('Completa 10 descansos.'), rarity: 'comun', test: (c) => c.breaks >= 10 },
+  { id: 'chispa',          icon: 'destellos', name: tr('Chispa'),         desc: tr('Estudia 3 días seguidos.'), rarity: 'comun', test: (c) => c.bestStreak >= 3 },
+  { id: 'en-marcha',       icon: 'bici', name: tr('En marcha'),      desc: tr('Completa 10 sesiones.'), rarity: 'comun', test: (c) => c.sessions >= 10 },
+  { id: 'en-llamas',       icon: 'llama', name: tr('En llamas'),      desc: tr('Estudia 7 días seguidos.'), rarity: 'raro', test: (c) => c.bestStreak >= 7 },
+  { id: 'combo',           icon: 'diana', name: tr('Combo x4'),       desc: tr('Completa 4 sesiones seguidas sin saltar ni terminar antes.'), rarity: 'raro', test: (c) => c.bestCombo >= 4 },
+  { id: 'semana-constante', icon: 'calendario', name: tr('Semana constante'), desc: tr('Estudia al menos 10 minutos en 5 días de una misma semana.'), rarity: 'raro', test: (c) => c.maxActiveDaysInWeek >= 5 },
+  { id: 'maraton',         icon: 'correr', name: tr('Maratón'),        desc: tr('Completa una sesión de 90 minutos o más.'), rarity: 'raro', test: (c) => c.longestSessionSec >= 5400 },
+  { id: 'veinticinco',     icon: 'medalla', name: tr('Veinticinco'),    desc: tr('Completa 25 sesiones.'), rarity: 'raro', test: (c) => c.sessions >= 25 },
+  { id: 'diez-horas',      icon: 'reloj-arena', name: tr('10 horas'),       desc: tr('Acumula 10 horas de estudio.'), rarity: 'raro', test: (c) => c.studySec >= 36000 },
+  { id: 'imparable',       icon: 'cohete', name: tr('Imparable'),      desc: tr('Completa 50 sesiones.'), rarity: 'epico', test: (c) => c.sessions >= 50 },
+  { id: 'cazamisiones',    icon: 'escarapela', name: tr('Cazamisiones'),   desc: tr('Reclama 15 misiones diarias.'), rarity: 'epico', test: (c) => c.missionsClaimed >= 15 },
+  { id: 'toque-dorado',    icon: 'trofeo', name: tr('Toque dorado'),   desc: tr('Llega al rango Oro.'), rarity: 'epico', test: (c) => c.tierIndex >= 2 },
+  { id: 'cincuenta-horas', icon: 'libros', name: tr('50 horas'),       desc: tr('Acumula 50 horas de estudio.'), rarity: 'epico', test: (c) => c.studySec >= 180000 },
+  { id: 'inquebrantable',  icon: 'iceberg', name: tr('Inquebrantable'), desc: tr('Estudia 30 días seguidos.'), rarity: 'legendario', test: (c) => c.bestStreak >= 30 },
+  { id: 'centenario',      icon: 'templo', name: tr('Centenario'),     desc: tr('Acumula 100 horas de estudio.'), rarity: 'legendario', test: (c) => c.studySec >= 360000 },
 ];
 export const ACHIEVEMENT_BY_ID = U.byId(ACHIEVEMENTS);
 

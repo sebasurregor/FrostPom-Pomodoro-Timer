@@ -15,6 +15,7 @@ object TimerStore {
     private const val KEY_STATE = "state"
     private const val KEY_TEXTS = "texts"
     private const val KEY_PENDING = "pending"
+    private const val KEY_HIDDEN = "hidden" // (v5.1.0) la tarjeta de enfoque que quitaste
     private const val MAX_PENDING = 50
     private val lock = Any()
 
@@ -51,6 +52,13 @@ object TimerStore {
             null
         }
         return Texts(ctx, json)
+    }
+
+    /** (v5.1.0) La tarjeta de enfoque que quitaste de la cortina (TimerState.cardKey), o "". */
+    fun hidden(ctx: Context): String = synchronized(lock) { prefs(ctx).getString(KEY_HIDDEN, "") ?: "" }
+
+    fun setHidden(ctx: Context, key: String) {
+        synchronized(lock) { prefs(ctx).edit().putString(KEY_HIDDEN, key).apply() }
     }
 
     fun addPending(ctx: Context, a: PendingAction) {

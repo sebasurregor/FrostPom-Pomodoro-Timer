@@ -23,6 +23,7 @@ class TimerActionReceiver : BroadcastReceiver() {
                 ACTION_RESET -> TimerEngine.act(context, "reset", now)
                 ACTION_END -> TimerEngine.ended(context, now)
                 ACTION_TICK, ACTION_APPROACH -> TimerEngine.refresh(context, now)
+                ACTION_DISMISS -> TimerEngine.dismissed(context)
             }
         } catch (e: Exception) {
             Log.w("FrostTimer", "onReceive ${intent.action}", e)
@@ -38,6 +39,7 @@ class TimerActionReceiver : BroadcastReceiver() {
         const val ACTION_END = PREFIX + "END"
         const val ACTION_TICK = PREFIX + "TICK"
         const val ACTION_APPROACH = PREFIX + "APPROACH" // (v4.7.3) acercar el aviso sin alarmas exactas
+        const val ACTION_DISMISS = PREFIX + "DISMISS" // (v5.1.0) quitaste la tarjeta de enfoque (o se venció)
 
         private val CODES = mapOf(
             ACTION_TOGGLE to 4401,
@@ -47,6 +49,7 @@ class TimerActionReceiver : BroadcastReceiver() {
             ACTION_END to 4405,
             ACTION_TICK to 4406,
             ACTION_APPROACH to 4407,
+            ACTION_DISMISS to 4408,
         )
 
         /** El PendingIntent de cada acción (uno distinto por acción, inmutable). */
@@ -58,8 +61,9 @@ class TimerActionReceiver : BroadcastReceiver() {
 }
 
 /**
- * Al reiniciar el teléfono (o al actualizar la app) vuelven la notificación y el aviso del final.
- * Si el bloque terminó mientras el teléfono estaba apagado, llega el aviso.
+ * Al reiniciar el teléfono (o al actualizar la app) vuelven las alarmas y, SOLO si hay un pomodoro
+ * corriendo, su notificación. Si el bloque terminó con el teléfono apagado, llega el aviso (hasta 1 h
+ * después). (v5.1.0) En pausa, en reposo o terminado no aparece nada (TimerState.cardFor).
  */
 class BootReceiver : BroadcastReceiver() {
     companion object {

@@ -142,9 +142,9 @@ No hay reseñas, testimonios ni estrellas en la app, la web ni la ficha. **Regla
 ## 18. Derechos de las imágenes
 
 - **Bien:** los créditos están en **Ajustes → Acerca de**:
-  - Icons8, con su enlace, como pide su licencia gratuita;
+  - Icons8, con su enlace, como pide su licencia gratuita (v5.1.0: también los íconos que reemplazaron a los emojis);
   - Pixabay, para los sonidos;
-  - Twemoji (CC BY 4.0), para las banderas;
+  - (v5.1.0) ya no hay banderas de Twemoji: el país se muestra con su código (CO, MX…);
   - las fuentes con licencia SIL OFL (sus licencias van en `assets/fonts/`);
   - y ahora "Google, Microsoft y Discord son marcas de sus dueños".
 - **Tu arte hecho con Gemini:** guarda los prompts y una copia de los términos de Google para el contenido generado, por si alguien pregunta.

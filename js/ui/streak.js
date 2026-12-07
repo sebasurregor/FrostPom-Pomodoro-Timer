@@ -67,7 +67,7 @@ const nextGoal = (days) => G.STREAK_MILESTONES.find((m) => m > days) || 0;
 export async function showStreakLit(e) {
   if (!e.first && !e.milestone) {
     FX.sfx.claim();
-    toast(t('+1 día de racha: llevas {n} días seguidos.', { n: e.days }), 'good streak-toast', { icon: '🔥', ms: 4200 });
+    toast(t('+1 día de racha: llevas {n} días seguidos.', { n: e.days }), 'good streak-toast', { icon: 'fuego', ms: 4200 });
     return wait(200);
   }
   FX.sfx.rankUp();
@@ -98,7 +98,7 @@ export function showStreakRevived(e) {
   FX.confetti({ count: 60, colors: [ORANGE.a, ORANGE.b, '#FFD45C', '#45C6EE'] });
   toast(e.gems
     ? t('¡Tu racha volvió! Llevas {n} días. Gastaste {g} gemas: estudia hoy para que siga ardiendo.', { n: e.days, g: fmtInt(e.gems) })
-    : t('¡Tu racha volvió! Llevas {n} días: estudia hoy para que siga ardiendo.', { n: e.days }), 'good', { icon: '🔥', ms: 6000 });
+    : t('¡Tu racha volvió! Llevas {n} días: estudia hoy para que siga ardiendo.', { n: e.days }), 'good', { icon: 'fuego', ms: 6000 });
   return wait(200);
 }
 

@@ -65,6 +65,7 @@ function timerTexts() {
 export async function onAppActive(active) {
   if (active) {
     applyNativeActions(); // (v4.6) lo que tocaste en la notificación o el widget mientras no estabas
+    remindersFollowPremium(); // (v5.1.0) por si Premium terminó mientras no estabas
     return N.cancelTimerEnd();
   }
   // (v4.6) Con el complemento, el aviso del final lo lleva él (y lo mueve si pausas desde la notificación)
@@ -206,16 +207,27 @@ export async function enableFromSettings() {
 // ---------------------------------------------------------------------
 // Recordatorios (Premium)
 // ---------------------------------------------------------------------
+let remindersPremium = null; // (v5.1.0) con qué Premium se programaron los recordatorios
 export function syncReminders() {
   if (!N.isNative()) return Promise.resolve(false);
   const r = state.settings.reminders;
+  remindersPremium = isPremium();
   return N.scheduleReminders({
-    on: isPremium() && r.on,
+    on: remindersPremium && r.on,
     time: r.time,
     days: r.days,
     title: tr('Hora de enfocarte'),
     body: tr('Tu sesión de estudio te espera. ¡Vamos, el polo cuenta contigo!'),
   });
+}
+
+/**
+ * (v5.1.0) Los recordatorios son de Premium: si Premium empieza o termina (se venció, se reembolsó,
+ * cerraste sesión), se ponen o se quitan solos. Antes seguían sonando hasta tocar Ajustes.
+ */
+export function remindersFollowPremium() {
+  if (!N.isNative() || remindersPremium === null) return;
+  if (isPremium() !== remindersPremium) syncReminders();
 }
 
 // ---------------------------------------------------------------------
@@ -231,6 +243,7 @@ export function initNative() {
   N.onBackButton(handleBack);
   N.onAppState(onAppActive);
   syncReminders();
+  document.addEventListener('frostpom:saved', remindersFollowPremium);
   // (v4.6) ¿Trae la app la notificación en curso y el widget?
   N.hasTimerPlugin().then(async (has) => {
     plugin = has;

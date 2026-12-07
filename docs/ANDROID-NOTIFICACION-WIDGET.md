@@ -43,6 +43,7 @@ native/frostpom-timer/
 **Cómo se comporta:**
 - Desaparece sola al llegar a cero (`setTimeoutAfter`); en ese momento suena el aviso del final, como hoy.
 - En pausa muestra "En pausa · 12:34", con el tiempo quieto.
+  (v5.1.0) La notificación solo existe con un pomodoro corriendo: en pausa solo se pone al día si ya se veía, se quita sola a los 10 min de la pausa y nunca vuelve sola; en reposo o al terminar no queda nada (ver `native/frostpom-timer/LEEME.md`).
 - Canal propio "Pomodoro en curso", de importancia baja (sin sonido ni vibración, para no molestar cada vez que cambia).
 
 **v4.7.2, estilo reproductor:** la notificación usa una "sesión de reproducción" de Android (`TimerMedia.kt`). En la pantalla de bloqueo y en el panel rápido sale como el reproductor de Spotify: los animales del ártico de fondo, el modo, la frase, la **barra que avanza sola** (Android la mueve con la hora de inicio y la velocidad, sin gastar batería) y ⏮ ⏸ ⏭ ✓. No reproduce audio. Si Android cierra la app para liberar memoria, el reproductor vuelve con la siguiente actualización (cada 5 min o al tocar un botón); plan B de una línea: `TimerNotification.MEDIA_SESSION = false`.

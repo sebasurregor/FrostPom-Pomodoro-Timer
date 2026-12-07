@@ -85,9 +85,12 @@ export function load() {
     return { uid: '', refresh: '', anon: true, joined: false, name: '', asked: false, noticed: false, active: null, pending: [], email: '', relink: false, from: '', issue: null };
   }
 }
+const boardCache = new Map(); // (v5.1.0) tablas del ranking: `${period}|${limit}|${sesión}` → { at, rows } o { promise }
 function save(patch) {
   const next = { ...load(), ...patch };
   try { backend() && backend().setItem(KEY, JSON.stringify(next)); } catch { /* sin almacenamiento */ }
+  // (v5.1.0) Te uniste, saliste, cambiaste el nombre o se reportó un pomodoro: la tabla guardada ya no sirve
+  if (['joined', 'name', 'uid', 'pending', 'refresh'].some((k) => Object.hasOwn(patch, k))) boardCache.clear();
   return next;
 }
 export const isJoined = () => load().joined;
@@ -359,18 +362,40 @@ export function flush() {
  * Filas del ranking: [{ position, nick, country, avatar, minutes, xp, isYou }].
  * Sin sesión también funciona (isYou siempre false). Lanza el error si no se pudo.
  */
-export async function fetchBoard(period = 'week', limit = 30) {
+// (v5.1.0) Sin pedidos repetidos: la misma tabla se reutiliza 30 s (al volver a la pestaña, al
+// cambiar de semana a temporada y de vuelta, o cuando la pantalla se vuelve a pintar), y dos pedidos
+// a la vez comparten la misma respuesta. Se olvida al reportar un pomodoro o al cambiar tu nombre.
+export const BOARD_TTL_MS = 30_000;
+/** Olvida las tablas guardadas (la próxima vez se piden de nuevo). */
+export function forgetBoard() { boardCache.clear(); }
+
+export async function fetchBoard(period = 'week', limit = 30, { fresh = false } = {}) {
   const st = load();
-  const rows = await call('get_leaderboard', { p_period: period === 'season' ? 'season' : 'week', p_limit: limit }, { auth: !!st.refresh });
-  return (Array.isArray(rows) ? rows : []).map((r) => ({
-    position: Number(r.pos) || 0,
-    nick: String(r.username || ''),
-    country: typeof r.country === 'string' ? r.country : '',
-    avatar: typeof r.avatar === 'string' ? r.avatar : '🐧',
-    minutes: Number(r.minutes) || 0,
-    xp: Number(r.xp) || 0,
-    isYou: r.is_me === true,
-  }));
+  const key = `${period === 'season' ? 'season' : 'week'}|${limit}|${st.refresh ? st.uid || 'yo' : ''}`;
+  const hit = boardCache.get(key);
+  if (!fresh && hit) {
+    if (hit.promise) return hit.promise;
+    if (Date.now() - hit.at < BOARD_TTL_MS) return hit.rows;
+  }
+  const promise = call('get_leaderboard', { p_period: period === 'season' ? 'season' : 'week', p_limit: limit }, { auth: !!st.refresh })
+    .then((rows) => (Array.isArray(rows) ? rows : []).map((r) => ({
+      position: Number(r.pos) || 0,
+      nick: String(r.username || ''),
+      country: typeof r.country === 'string' ? r.country : '',
+      avatar: typeof r.avatar === 'string' ? r.avatar : '🐧',
+      minutes: Number(r.minutes) || 0,
+      xp: Number(r.xp) || 0,
+      isYou: r.is_me === true,
+    })));
+  boardCache.set(key, { promise });
+  try {
+    const rows = await promise;
+    if (boardCache.get(key)?.promise === promise) boardCache.set(key, { at: Date.now(), rows });
+    return rows;
+  } catch (e) {
+    if (boardCache.get(key)?.promise === promise) boardCache.delete(key);
+    throw e;
+  }
 }
 
 /** Cuándo se reinicia la semana del ranking: el próximo lunes a las 00:00 UTC. */

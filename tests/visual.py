@@ -215,7 +215,9 @@ class Fotos:
         pg.on('pageerror', lambda e: self.errores.append(str(e)))
         pg.clock.set_fixed_time(AHORA)
         pg.goto(self.url + 'manifest.webmanifest')  # una página cualquiera del sitio, para poder guardar los datos
-        mas = {'local': {'st2_lang': self.idioma, 'st2_paywall_day': HOY, 'st2_last_day': HOY, **(local or {})}, 'sesion': sesion or {}}
+        # (v5.1.0) st2_perf = 'full': las fotos son las mismas en cualquier computador (sin el modo liviano, que
+        # se enciende solo en equipos de 4 núcleos o menos)
+        mas = {'local': {'st2_lang': self.idioma, 'st2_paywall_day': HOY, 'st2_last_day': HOY, 'st2_perf': 'full', **(local or {})}, 'sesion': sesion or {}}
         if datos is None:
             pg.evaluate('() => { localStorage.clear(); sessionStorage.clear(); }')
         else:

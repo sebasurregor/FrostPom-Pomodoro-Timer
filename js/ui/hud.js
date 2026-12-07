@@ -7,6 +7,7 @@ import { weatherFor, weatherLabel } from '../weather.js';
 import { emblem } from './emblems.js';
 import * as scenery from './scenery.js';
 import { avatarContent } from './widgets.js';
+import { pic } from './pics.js';
 import { state, today, poleNow } from './context.js';
 import { t, tr } from '../i18n.js';
 
@@ -33,7 +34,7 @@ export function renderHUD() {
   $('#hudStreak').classList.toggle('is-hot', streak.activeToday);
   // (v4.5.2) Mientras hoy no cuenta, el fuego está congelado
   const fire = $('#hudStreak .pic');
-  const src = `assets/icons/${streak.activeToday ? 'fuego' : 'fuego-congelado'}.png`;
+  const src = `assets/icons/${streak.activeToday ? 'fuego' : 'fuego-congelado'}.webp`;
   if (fire && fire.getAttribute('src') !== src) fire.setAttribute('src', src);
   $('#hudStreak').title = t(streak.activeToday ? 'Racha de {n} días. Hoy ya cuenta.' : 'Racha de {n} días. Estudia 10 minutos hoy para mantenerla.', { n: streak.current });
   $('#hudGemsN').textContent = fmtInt(state.progress.gems);
@@ -60,7 +61,7 @@ function renderWeather(levelId = G.poleLevel(poleNow()).id) {
   scenery.setWeather(id);
   const lab = weatherLabel(id, { night: scenery.phaseFor(now, tz) === 'night', dirty: levelId === 'contaminado' || levelId === 'critico' });
   const line = $('#weatherLine');
-  if (line) line.replaceChildren(h('span', { class: 'weather-line__icon', 'aria-hidden': 'true', text: lab.icon }), ` ${t('Clima en tu polo: {w}', { w: lab.text })}`);
+  if (line) line.replaceChildren(h('span', { class: 'weather-line__icon', 'aria-hidden': 'true' }, pic(lab.icon, 20)), ` ${t('Clima en tu polo: {w}', { w: lab.text })}`);
 }
 
 

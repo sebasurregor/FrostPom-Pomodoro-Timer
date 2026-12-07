@@ -125,9 +125,9 @@ object TimerMedia {
             }
         }
 
+        // (v5.1.0) ▶ solo sigue un pomodoro en pausa: nunca empieza uno desde cero
         override fun onPlay() {
-            val s = status()
-            if (s == TimerState.PAUSED || s == TimerState.IDLE) press("toggle")
+            if (status() == TimerState.PAUSED) press("toggle")
         }
 
         override fun onPause() {
@@ -140,6 +140,16 @@ object TimerMedia {
 
         override fun onCustomAction(action: String, extras: android.os.Bundle?) {
             if (action == ACTION_FINISH) press("finish")
+        }
+
+        /**
+         * (v5.1.0) Los botones físicos (audífonos Bluetooth, el carro, el control del asistente) NO
+         * mueven el temporizador: Android los manda a la última sesión multimedia y reanudaban (o
+         * empezaban) un pomodoro con la app cerrada. Los botones de la notificación siguen igual.
+         */
+        override fun onMediaButtonEvent(mediaButtonIntent: android.content.Intent): Boolean {
+            Log.i(TAG, "media: botón físico ignorado")
+            return true
         }
     }
 }

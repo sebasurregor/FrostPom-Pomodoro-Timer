@@ -42,8 +42,9 @@ open class FrostWidget : AppWidgetProvider() {
     open val large: Boolean = true
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        // También llega al encender el teléfono y cada 30 min: de paso, vuelven la notificación y
-        // el aviso del final si se habían perdido (TimerEngine.refresh pone al día los widgets).
+        // Llega al poner el widget, al encender el teléfono y al actualizar la app. (v5.1.0) Ya no cada
+        // 30 min (updatePeriodMillis = 0): mientras corre, TimerAlarm lo pone al día cada 2 min. Y
+        // TimerEngine.refresh nunca crea la notificación sin un pomodoro corriendo (TimerState.cardFor).
         try {
             TimerEngine.refresh(context)
         } catch (e: Exception) {

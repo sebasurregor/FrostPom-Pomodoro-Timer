@@ -41,8 +41,6 @@ object TimerNotification {
      */
     const val MEDIA_SESSION = true
 
-    /** (v4.9.0) Una pausa larga deja de ocupar la cortina: la notificación se quita sola. */
-    const val PAUSED_TIMEOUT_MS = 30 * 60_000L
     private var companionCache: Pair<String, Bitmap?>? = null
 
     private fun canNotify(ctx: Context): Boolean =
@@ -76,15 +74,23 @@ object TimerNotification {
     /**
      * Muestra, cambia o quita la notificación en curso según el reloj (v4.7.2: estilo reproductor).
      * Los botones van en este orden: ⏮ volver a empezar · ⏸/▶ · ⏭ saltar · ✓ terminar y guardar.
+     *
+     * (v5.1.0) Solo un pomodoro CORRIENDO puede crearla (TimerState.cardFor). En pausa solo se pone
+     * al día si ya se ve, y se quita sola a los 10 min de la pausa. Antes, el widget (cada 30 min),
+     * el encendido y cada actualización de la app la volvían a crear con un reloj en pausa viejo:
+     * aparecía una y otra vez sin ningún pomodoro en curso.
      */
     fun show(ctx: Context, st: TimerState, now: Long) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        if (st.status != TimerState.RUNNING && st.status != TimerState.PAUSED) {
-            nm.cancel(ID_ONGOING)
+        val card = TimerState.cardFor(st, now, isShowing(nm), TimerStore.hidden(ctx))
+        if (card == TimerState.CARD_REMOVE) {
+            remove(ctx, nm)
+            return
+        }
+        if (!canNotify(ctx)) {
             TimerMedia.release()
             return
         }
-        if (!canNotify(ctx)) return
         val t = TimerStore.texts(ctx)
         ensureChannels(ctx, t)
         val running = st.status == TimerState.RUNNING
@@ -100,6 +106,8 @@ object TimerNotification {
             .setCategory(Notification.CATEGORY_TRANSPORT)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setColor(NAVY)
+            // (v5.1.0) Si la quitas (o se vence), se cierra el reproductor y no vuelve sola
+            .setDeleteIntent(TimerActionReceiver.pending(ctx, TimerActionReceiver.ACTION_DISMISS))
         TimerMedia.art(ctx)?.let { b.setLargeIcon(it) }
         if (running) {
             b.setContentText(t.phrase(st))
@@ -112,7 +120,8 @@ object TimerNotification {
             b.setContentText(t.paused + " · " + clock(st.remainingMs))
                 .setShowWhen(false)
                 .setUsesChronometer(false)
-            if (Build.VERSION.SDK_INT >= 26 && !player) b.setTimeoutAfter(PAUSED_TIMEOUT_MS)
+            // (v5.1.0) Con o sin reproductor: se quita sola a los 10 min de la pausa (contados desde la pausa)
+            if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(max(1000L, st.pausedAt + TimerState.PAUSED_CARD_MS - now))
         }
         // Los botones de la notificación (Android 12 o anterior, y de respaldo si la sesión se cerró)
         b.addAction(action(ctx, R.drawable.fp_ic_prev, t.reset, TimerActionReceiver.ACTION_RESET))
@@ -132,6 +141,23 @@ object TimerNotification {
         // (v4.9.0) Sin reproductor: notificación normal (la cuenta regresiva y, al expandirla, los
         // botones), sin el panel de música que Android abre arriba al bajar la cortina.
         nm.notify(ID_ONGOING, b.build())
+    }
+
+    /** (v5.1.0) ¿La tarjeta de enfoque está en la cortina ahora mismo? */
+    private fun isShowing(nm: NotificationManager): Boolean = try {
+        nm.activeNotifications.any { it.id == ID_ONGOING }
+    } catch (e: Exception) {
+        false
+    }
+
+    /** (v5.1.0) Sin pomodoro corriendo no queda nada: ni la tarjeta ni el reproductor. */
+    fun remove(ctx: Context, nm: NotificationManager? = ctx.getSystemService(NotificationManager::class.java)) {
+        try {
+            nm?.cancel(ID_ONGOING)
+        } catch (e: Exception) {
+            Log.w("FrostTimer", "remove", e)
+        }
+        TimerMedia.release()
     }
 
     /** El aviso del final (con la app cerrada o en segundo plano). */

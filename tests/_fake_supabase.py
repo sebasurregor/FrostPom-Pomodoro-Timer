@@ -64,6 +64,12 @@ class FakeSupabase:
         self.entitlements = {}         # (v4.7.0) uid -> Premium según el servidor (lo que devuelve get_entitlements)
         self.rc = {}                   # (v4.7.0) uid -> lo que "RevenueCat" sabe (premium-sync lo copia al servidor)
         self.sync_status = None        # (v4.7.0) forzar una respuesta de premium-sync (404 = no desplegada, 429…)
+        # (v5.3.0) Como "Confirm email" en Supabase: crear una cuenta con correo no da sesión, envía un
+        # código (siempre 123456 aquí) y entrar con contraseña falla hasta escribirlo
+        self.confirm_email = False
+        self.obfuscate_existing = True # con "Confirm email" encendido, un correo ya confirmado responde un usuario de mentira
+        self.email_wait_s = 60         # Supabase no envía otro correo a la misma dirección antes de 60 s
+        self.mails = []                # (tipo, correo) de cada código "enviado"
         seeds = [('Zorro.lector', 'MX', '🦊', 180, None), ('Luna_K', 'ES', '🦉', 95, 'luna@example.com'),
                  ('pingu.sabio', 'CL', '🐧', 60, None), ('Ana_23', 'AR', '🦭', 30, None)]
         for i, (name, country, av, mins, email) in enumerate(seeds):
@@ -145,7 +151,7 @@ class FakeSupabase:
             route.fulfill(status=status, content_type='application/json', body=json.dumps(data))
 
         # CAPTCHA: crear cuentas, entrar con contraseña y pedir códigos (no renovar ni /verify)
-        guarded = path in ('/auth/v1/signup', '/auth/v1/recover') or (path == '/auth/v1/token' and 'grant_type=password' in req.url)
+        guarded = path in ('/auth/v1/signup', '/auth/v1/recover', '/auth/v1/resend') or (path == '/auth/v1/token' and 'grant_type=password' in req.url)
         if guarded and req.method == 'POST':
             tok = (body.get('gotrue_meta_security') or {}).get('captcha_token')
             self.captcha_tokens.append((path, tok))
@@ -184,6 +190,24 @@ class FakeSupabase:
         if path == '/auth/v1/signup':
             if 'signup' in self.abort:
                 return route.abort()
+            if body.get('email') and self.confirm_email:
+                # (v5.3.0) Como GoTrue con "Confirm email" encendido (signup.go)
+                email = body['email']
+                u = self.uid_of(email)
+                if u and self.users[u].get('confirmed', True):
+                    self.calls.append(('signup_repeated', {'email': email}, u))
+                    if self.obfuscate_existing:
+                        return ok({'id': 'fake-' + str(self.n), 'email': email, 'identities': [], 'confirmation_sent_at': iso(self.now_ms())})
+                    return ok({'code': 422, 'error_code': 'user_already_exists', 'msg': 'User already registered'}, 422)
+                if u:  # sin confirmar: no se cambia nada ("no sabemos si es su dueño"), solo se reenvía el código
+                    if time.time() - self.users[u].get('sent_at', 0) < self.email_wait_s:
+                        return ok({'code': 429, 'error_code': 'over_email_send_rate_limit', 'msg': 'For security purposes, you can only request this after 42 seconds.'}, 429)
+                else:
+                    u = self.new_uid(); self.users[u] = {'anon': False, 'email': email, 'password': body.get('password'), 'confirmed': False}
+                self.users[u]['sent_at'] = time.time()
+                self.mails.append(('signup', email))
+                self.calls.append(('email_signup', {'email': email, 'confirm': True}, u))
+                return ok({'id': u, 'email': email, 'identities': [{'provider': 'email'}], 'confirmation_sent_at': iso(self.now_ms())})
             if body.get('email'):
                 email = body['email']
                 if any(u.get('email') == email for u in self.users.values()):
@@ -200,6 +224,8 @@ class FakeSupabase:
             u = self.uid_of(body.get('email'))
             if not u or self.users[u].get('password') != body.get('password'):
                 return ok({'code': 400, 'error_code': 'invalid_credentials', 'msg': 'Invalid login credentials'}, 400)
+            if self.users[u].get('confirmed') is False:  # (v5.3.0) como GoTrue (token.go)
+                return ok({'code': 400, 'error_code': 'email_not_confirmed', 'msg': 'Email not confirmed'}, 400)
             self.calls.append(('password_login', {'email': body.get('email')}, u))
             return ok(self.session(u))
         if path == '/auth/v1/user' and req.method == 'PUT':
@@ -222,12 +248,31 @@ class FakeSupabase:
             return ok(self.session(u))
         if path == '/auth/v1/recover':
             return ok({})
+        if path == '/auth/v1/resend':
+            # (v5.3.0) Volver a enviar el código de una cuenta sin confirmar
+            u = self.uid_of(body.get('email'))
+            self.calls.append(('resend', {'email': body.get('email'), 'type': body.get('type')}, u))
+            if u and self.users[u].get('confirmed') is False:
+                if time.time() - self.users[u].get('sent_at', 0) < self.email_wait_s:
+                    return ok({'code': 429, 'error_code': 'over_email_send_rate_limit', 'msg': 'For security purposes, you can only request this after 42 seconds.'}, 429)
+                self.users[u]['sent_at'] = time.time()
+                self.mails.append(('signup', body.get('email')))
+            return ok({})
         if path == '/auth/v1/verify':
             if body.get('token') != '123456':
                 return ok({'error_code': 'otp_expired', 'msg': 'Token has expired or is invalid'}, 403)
+            if body.get('type') == 'signup':
+                # (v5.3.0) Confirmar el correo de una cuenta nueva: queda confirmada y entrega la sesión
+                u = self.uid_of(body.get('email'))
+                if not u:
+                    return ok({'error_code': 'otp_expired', 'msg': 'Token has expired or is invalid'}, 403)
+                self.users[u]['confirmed'] = True
+                self.calls.append(('verify_signup', {'email': body.get('email')}, u))
+                return ok(self.session(u))
             u = next((k for k, v in self.users.items() if v.get('email') == body.get('email')), None)
             if not u:
                 u = self.new_uid(); self.users[u] = {'anon': False, 'email': body.get('email')}
+            self.users[u]['confirmed'] = True  # (v5.3.0) como Supabase: recuperar con el código también confirma el correo
             return ok(self.session(u))
         if path == '/auth/v1/logout':
             # Como Supabase: sin ?scope=local cierra la sesión en TODOS los equipos de esa cuenta

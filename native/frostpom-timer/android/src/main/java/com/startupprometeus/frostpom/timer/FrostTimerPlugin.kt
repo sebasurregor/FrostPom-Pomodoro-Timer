@@ -51,12 +51,13 @@ class FrostTimerPlugin : Plugin() {
             val ctx = context
             val now = System.currentTimeMillis()
             val prev = TimerStore.load(ctx)
-            val next = TimerState.fromJson(call.data)
+            // (v5.1.0) Con la hora de la pausa (la app web no la manda): la tarjeta en pausa dura poco
+            val next = TimerState.withPauseTime(prev, TimerState.fromJson(call.data), now)
             val texts = call.getObject("texts")?.toString()
             // (v4.7.2) Con la app en segundo plano (por ejemplo, con el ahorro de batería), a veces
             // la app llega a cero y pasa al descanso ANTES de que suene la alarma del teléfono: la
             // alarma se cancelaba y no llegaba ningún aviso. Ahora el aviso sale aquí.
-            if (TimerState.endedWhileAway(prev, next, now, inForeground)) {
+            if (TimerState.endedWhileAway(prev, next, now, inForeground) && TimerState.lateAlertOk(prev.endAt, now)) {
                 Log.i(TAG, "update: el bloque terminó en segundo plano, aviso del final")
                 TimerNotification.showEnd(ctx, prev)
             }

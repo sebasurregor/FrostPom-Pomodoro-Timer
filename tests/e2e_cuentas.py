@@ -51,6 +51,19 @@ def tick(pg, ms=600):
     pg.clock.run_for(ms)
 
 
+def saved_xp(pg, fake, uid, xp, tries=6):
+    """(v5.2.0) El progreso se sube unos segundos después y la app nunca guarda más de una vez cada
+    5 s (sync.js: MIN_GAP_MS). En un equipo lento (o con el service worker guardando sus archivos)
+    puede tardar un poco más: se espera hasta ~18 s más antes de dar la prueba por fallida."""
+    for _ in range(tries):
+        sv = fake.saves.get(uid)
+        if sv and sv['data']['progress']['xp'] == xp:
+            return True
+        tick(pg, 3000)
+    sv = fake.saves.get(uid)
+    return bool(sv and sv['data']['progress']['xp'] == xp)
+
+
 def state(pg):
     return pg.evaluate("JSON.parse(localStorage.getItem('st2_state'))")
 
@@ -89,12 +102,26 @@ def dismiss(pg):
         btn.click(); pg.wait_for_timeout(300); tick(pg, 700)
 
 
+def state_timer(pg):
+    return pg.evaluate("JSON.parse(localStorage.getItem('st2_timer') || 'null')")
+
+
 def pomodoro(pg):
     pg.goto(URL + '#/enfocar'); tick(pg, 500)
     if pg.get_attribute('#ring', 'data-mode') != 'study':
         pg.click('#skipBtn'); tick(pg, 300)
     if pg.get_attribute('#ring', 'data-status') != 'running':
         pg.click('#mainBtn'); tick(pg, 800)
+    # (v5.2.0) Con cuenta en línea, "Empezar" primero avisa a tus otros aparatos (live.js) y el reloj
+    # arranca cuando el servidor contesta. Esa respuesta tarda tiempo REAL (el reloj de mentira no la
+    # adelanta): si se adelantan los 25 min antes, al llegar la respuesta el bloque vuelve a empezar.
+    # Se espera a que el servidor confirme el inicio (hasta ~6 s reales).
+    for _ in range(30):
+        live = pg.evaluate("JSON.parse(localStorage.getItem('st2_live') || 'null')") or {}
+        last = live.get('last') or {}
+        if (state_timer(pg) or {}).get('runStartMs') and not live.get('pending') and last.get('act') in ('start', 'resume') and last.get('sat'):
+            break
+        pg.wait_for_timeout(200); tick(pg, 100)
     pg.clock.fast_forward('25:00'); tick(pg, 2500)
     dismiss(pg)
     if pg.get_attribute('#ring', 'data-status') == 'running':
@@ -105,6 +132,7 @@ def pomodoro(pg):
 # Foto de prueba (PNG pequeño) para comprobar que nunca sube
 from PIL import Image
 Image.new('RGB', (300, 300), (40, 120, 200)).save(FOTO)
+
 
 with sync_playwright() as p:
     browser = p.chromium.launch(**({'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}))
@@ -140,7 +168,10 @@ with sync_playwright() as p:
     check(not fake.fn_calls('anon_signup'), 'con cuenta en línea no se crea una cuenta anónima')
     pomodoro(pg1)
     xp1 = state(pg1)['progress']['xp']
-    check(xp1 > 0 and fake.saves[uid]['data']['progress']['xp'] == xp1, 'después de un pomodoro, el progreso se sube solo')
+    ok1 = xp1 > 0 and saved_xp(pg1, fake, uid, xp1)
+    if not ok1:
+        print('  detalle: xp1', xp1, 'ahora', state(pg1)['progress']['xp'], 'subidas', [(c[1].get('p_base_version'), c[1]['p_data']['progress']['xp']) for c in fake.calls if c[0] == 'save_progress'], 'sync', pg1.evaluate("localStorage.getItem('st2_sync')"))
+    check(ok1, 'después de un pomodoro, el progreso se sube solo')
     pg1.goto(URL + '#/ajustes'); tick(pg1, 800)
     check('Cuenta en línea' in pg1.inner_text('#accCloudText') and not pg1.is_visible('#accCloudBtn') and pg1.is_visible('#accLogoutBtn'),
           'Ajustes muestra la cuenta en línea; para salir está "Cerrar sesión" (sin botón aparte)')
@@ -166,7 +197,7 @@ with sync_playwright() as p:
     check(not title(pg2) or 'ranking' not in title(pg2).lower(), 'no vuelve a preguntar la fecha de nacimiento para el ranking')
     pomodoro(pg2)
     xp2 = state(pg2)['progress']['xp']
-    check(xp2 > xp1 and fake.saves[uid]['data']['progress']['xp'] == xp2, 'el equipo 2 sube su progreso nuevo')
+    check(xp2 > xp1 and saved_xp(pg2, fake, uid, xp2), 'el equipo 2 sube su progreso nuevo')
     # El equipo 1 trae lo nuevo al abrir
     pg1.reload(); pg1.wait_for_timeout(1500); tick(pg1, 2500)
     check(state(pg1)['progress']['xp'] == xp2, 'al abrir el equipo 1, llega el progreso más nuevo del equipo 2')

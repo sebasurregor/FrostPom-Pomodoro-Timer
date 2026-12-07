@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FrostPom (v5.2.0): textos de respaldo (ko). Los de verdad los manda la app, en el idioma elegido en la app. -->
+<resources>
+    <string name="fp_widget_large">FrostPom 타이머</string>
+    <string name="fp_widget_small">FrostPom 미니</string>
+    <string name="fp_widget_large_desc">극지 풍경 위의 뽀모도로, 버튼 포함</string>
+    <string name="fp_widget_small_desc">시간, 진행 바, 시작/일시정지 버튼</string>
+    <string name="fp_mode_study">집중 세션</string>
+    <string name="fp_mode_break">휴식</string>
+    <string name="fp_mode_long">긴 휴식</string>
+    <string name="fp_short_study">집중</string>
+    <string name="fp_short_break">휴식</string>
+    <string name="fp_short_long">긴 휴식</string>
+    <string name="fp_paused">일시정지됨</string>
+    <string name="fp_start">시작</string>
+    <string name="fp_pause">일시정지</string>
+    <string name="fp_resume">계속</string>
+    <string name="fp_skip">건너뛰기</string>
+    <string name="fp_finish">끝내고 저장</string>
+    <string name="fp_reset">처음부터</string>
+    <string name="fp_phrase_study">집중할 시간이에요</string>
+    <string name="fp_phrase_study_idle">준비되면 시작해요</string>
+    <string name="fp_phrase_break">쉴 시간이에요</string>
+    <string name="fp_phrase_break_idle">휴식이 기다리고 있어요</string>
+    <string name="fp_bubble_study">같이 공부 중!</string>
+    <string name="fp_bubble_break">휴식 시간!</string>
+    <string name="fp_done">세션을 저장하려면 FrostPom을 여세요.</string>
+    <string name="fp_end_study_title">세션 완료!</string>
+    <string name="fp_end_study_body">FrostPom으로 돌아와 세션을 저장하고 XP를 받으세요.</string>
+    <string name="fp_end_break_title">휴식 끝</string>
+    <string name="fp_end_break_body">준비되면 언제든 다음 세션을 시작하세요.</string>
+    <string name="fp_channel_timer">뽀모도로 진행 중</string>
+    <string name="fp_channel_timer_desc">버튼이 있는 뽀모도로 카운트다운.</string>
+    <string name="fp_channel_alert">뽀모도로와 알림</string>
+    <string name="fp_channel_alert_desc">블록이 끝날 때와 알림 시간에 알려 줘요.</string>
+</resources>

@@ -196,7 +196,7 @@ function announce(row) {
   if (Number.isFinite(at) && Date.now() + (TS.offset() || 0) - at > NEWS_MS) return;
   let text = NEWS[sh.act];
   if (sh.act === 'complete') text = sh.done === 'study' ? 'Sesión completa: se guardó desde tu otro aparato.' : 'Descanso terminado.';
-  if (text) toast(text, 'info', { icon: '📲' });
+  if (text) toast(text, 'info', { icon: 'pantalla' });
 }
 
 /** Vuelve a preguntar en ms (una sola espera a la vez). */

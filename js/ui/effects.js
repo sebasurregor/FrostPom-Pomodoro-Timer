@@ -4,6 +4,7 @@
  * Todo respeta las preferencias: sonido apagado, vibración apagada y "reducir movimiento".
  */
 import { isNative, vibrate } from '../native.js';
+import { isLite } from './perf.js';
 
 let prefs = { sound: true, vibrate: true, reduceMotion: false, tonePack: 'clasico' };
 // El movimiento lo controla "Menos animaciones" en Ajustes (main.js avisa si el sistema lo pide).
@@ -285,9 +286,13 @@ function ensureCanvas() {
   fit();
   globalThis.addEventListener('resize', fit);
 }
+const MAX_CONFETTI = 140; // (v5.1.0) nunca más papelitos que esto en pantalla a la vez
 function confetti({ x = innerWidth / 2, y = innerHeight / 3, count = 90, colors = ['#FFC531', '#93c0ed', '#2ED8A3', '#FF5E7E', '#ffffff'], spread = 1 } = {}) {
   if (motionOff()) return;
   ensureCanvas();
+  // (v5.1.0) 30 % menos papelitos (y con el modo liviano, 60 % menos): se ve igual de alegre
+  count = Math.max(8, Math.round(count * (isLite() ? 0.4 : 0.7)));
+  count = Math.min(count, MAX_CONFETTI - particles.length);
   for (let i = 0; i < count; i++) {
     const ang = Math.random() * Math.PI * 2;
     const speed = (3 + Math.random() * 7) * spread;

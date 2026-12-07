@@ -1,5 +1,167 @@
 # Cambios de la v2 a la v3
 
+## v5.3.0: código para confirmar el correo al crear la cuenta
+
+**Por qué.** Con "Confirm email" apagado en Supabase, cualquiera podía crear una cuenta con un correo
+que no era suyo (pasó con dos Gmail). Ahora, al crear una cuenta con correo y contraseña llega un
+código de 6 dígitos a ese correo, y la cuenta solo se termina de crear cuando la persona lo escribe.
+Junto con el CAPTCHA, también frena a los bots: cada cuenta necesita un buzón real.
+
+- `js/cloud.js`:
+  - `signUp()` sin sesión responde `'confirm'` (llegó un código). Responde `'exists'` cuando el correo
+    ya tenía una cuenta confirmada; Supabase devuelve un usuario de mentira, sin identidades, para no
+    revelar qué correos existen.
+  - Nuevas: `resendSignupCode()` (`/resend`, con CAPTCHA) y `verifySignupCode()` (`/verify` con
+    `type: 'signup'`).
+  - Entrar con una cuenta sin confirmar es `'unconfirmed'`.
+- `js/ui/cloud-ui.js`, ventana **"Revisa tu correo"** (`verifyEmailFlow`):
+  - pide el código y avisa si está incompleto o equivocado;
+  - "Reenviar el código" espera los 60 s de Supabase con cuenta regresiva;
+  - "¿Escribiste mal el correo? Corrígelo" vuelve al formulario con todo lo escrito.
+  - Al confirmar, la app pone la contraseña que la persona eligió. Si alguien había empezado una
+    cuenta con ese correo sin confirmarla, la que queda es la de quien demostró que el correo es suyo.
+- La cuenta **no se guarda en el equipo** hasta escribir el código (registro y bienvenida, en
+  `js/ui/account.js`).
+- "Inicia sesión" con una cuenta que nunca se confirmó envía un código y entra con él. "Conectar"
+  (Ajustes) también pide el código cuando la cuenta en línea es nueva.
+- Entrar con Discord (u otro) cuyo correo no está verificado allá: se explica qué hacer.
+- La app funciona **igual con "Confirm email" apagado o encendido**. Se enciende en Supabase después de
+  publicar la 5.3.0 en la web y en Google Play: `docs/VERIFICAR-CORREO.md`, que trae también la
+  plantilla del correo con `{{ .Token }}`, los límites y cómo borrar las cuentas con correos ajenos.
+- 11 frases nuevas en los 15 idiomas. Notas de Google Play con una línea nueva en los 15 idiomas.
+- Pruebas: `tests/verificar.test.js` (5, con un fetch de mentira; 148 en total) y
+  `tests/e2e_verificar.py` (38 revisiones). El Supabase simulado (`tests/_fake_supabase.py`) ahora
+  puede portarse como "Confirm email" encendido.
+
+## v5.2.1: banderas para todos los países
+
+**Banderas.** Los 65 países que se veían con su código (VA, TW, PY…) ya tienen bandera:
+
+- 61 dibujadas con Gemini en el estilo de las de Icons8 (4 imágenes con 15 o 16 banderas cada una).
+  Un script recorta cada bandera de la cuadrícula, toma solo el interior (sin el marco de Gemini), acerca
+  sus colores a la paleta de Icons8 (rojo coral, verde oliva, amarillo ámbar, negro azulado) y vuelve a
+  dibujar la pegatina con la misma geometría exacta de las de Icons8 a 64 px: margen blanco, marco
+  marino y sombra abajo a la derecha. Así las 215 se ven del mismo tamaño y en el mismo lugar. WebP de
+  ~1 KB cada una; igual que las demás, no van en la instalación: se guardan la primera vez que se ven.
+- Guayana Francesa, Guadalupe, Martinica y Reunión usan la bandera de Francia, que es su bandera
+  oficial (`FLAG_ALIAS` y `flagFile()` en `js/identity.js`). El nombre que se ve sigue siendo el del
+  territorio.
+- `flagEl()` (`js/ui/widgets.js`) pide el archivo con `flagFile()`. La placa con el código queda solo
+  como respaldo para un código que no exista.
+- Prueba nueva: todos los países de la lista tienen bandera y los territorios franceses usan la de
+  Francia (143 pruebas). La foto aprobada del selector de país cambió solo en el Vaticano, que ya no
+  sale como "VA".
+- `docs/PASO-A-PASO-FINAL.md`: versión 5.2.1, la ruta correcta del proyecto y un paso 0.4 para quien ya
+  había aplicado la 5.2.0.
+
+## v5.2.0: 15 idiomas, banderas de verdad y el paisaje dibujado
+
+**Idiomas.** FrostPom pasa de 2 a 15 idiomas: Deutsch, Français, 日本語, 한국어, Português (BR),
+Русский, Italiano, Indonesia, عربي, Türkçe, Tiếng Việt, 简体中文 y 繁體中文, además de español e inglés.
+
+- `js/i18n.js`: `LANGS` con los 15 (nombre en su idioma, `locale` y `dir`), `matchLang()` reconoce el
+  idioma del sistema (`pt-PT` → Portugués de Brasil, `zh-HK` → Chino tradicional, `in` → Indonesio) y
+  un idioma que la app no habla se ve en inglés. Solo se descarga el diccionario del idioma activo
+  (`js/i18n/<idioma>.js`, ~100 KB sin comprimir); si una frase faltara, sale en inglés.
+- Plurales de verdad: en ruso y árabe una palabra puede traer sus formas
+  (`one:день|few:дня|many:дней|other:дня`) y `U.plural()` elige con `Intl.PluralRules`. En japonés,
+  chino y coreano el número va pegado a la palabra ("3日", "5次", "3일").
+- Fechas, días de la semana y meses de los idiomas nuevos salen de `Intl` (el sistema), igual que los
+  nombres de los países.
+- Árabe: la app se voltea de derecha a izquierda (`<html dir="rtl">`).
+- Letras: Nunito ahora trae también sus partes para turco (latin-ext), ruso (cirílico) y vietnamita,
+  y solo se descargan si la pantalla usa esas letras (`unicode-range`). Japonés, coreano, chino y
+  árabe usan la letra del teléfono.
+- Android: los textos de respaldo del widget y de las notificaciones también están en los 13 idiomas
+  (`native/frostpom-timer/android/src/main/res/values-xx`).
+- Ajustes → Idioma muestra los 15. Turnstile (el captcha) habla el mismo idioma que la app.
+
+**Banderas.** El país ya no es un código (CO, MX…): es la bandera dibujada del paquete de Icons8 que
+elegiste (154 países, WebP de ~1 KB cada una, guardadas para usar sin internet). Si un país no tiene
+dibujo, se sigue viendo su código.
+
+**Paisaje.** La fábrica (con su humo de siempre), el iglú y la basura son ahora tus dibujos, en WebP y
+sin el borde blanco tipo sticker. La basura aparece en dos tandas: un poco cuando el polo empieza a
+ensuciarse y más cuando la contaminación es fuerte. De noche, la puerta del iglú se sigue iluminando.
+
+**Pruebas nuevas** (`tests/logic.test.js`): cada diccionario tiene las 1161 frases y conserva sus
+`{datos}`; el selector de idiomas coincide con `LANGS`; cada bandera es de un país real y está en el
+service worker; la fábrica, el iglú y la basura existen y están guardados.
+
+## v5.1.0: íconos en vez de emojis, la notificación de enfoque arreglada y el modo liviano
+
+**La notificación de enfoque que volvía sola** (la reportó un tester): salía una y otra vez "Modo
+enfoque · En pausa" con la app cerrada y sin ningún pomodoro. La causa raíz, el arreglo y cómo
+probarlo con `adb` están en `native/frostpom-timer/LEEME.md` (sección v5.1.0). En resumen:
+
+- La copia del reloj del teléfono (`TimerStore`) se quedaba en pausa para siempre, y cada
+  `TimerEngine.refresh()` en segundo plano (el widget cada 30 min, el encendido del teléfono y cada
+  actualización de la app) volvía a **crear** la notificación, aunque ya la hubieras quitado o se
+  hubiera vencido.
+- Ahora solo un pomodoro **corriendo** puede crearla (`TimerState.cardFor`, con pruebas en
+  `TimerStateTest`); en pausa solo se pone al día si ya se ve, y se quita sola a los 10 min de la
+  pausa. Si la quitas, no vuelve (`deleteIntent` → `TimerEngine.dismissed`). Sin pomodoro en curso
+  no quedan notificación, alarmas (`END`, `APPROACH`, `TICK`) ni reproductor.
+- Los botones físicos (audífonos Bluetooth, el carro) ya no mueven el temporizador, y ▶ nunca
+  empieza un pomodoro desde cero (`TimerMedia`).
+- Los widgets ya no despiertan al teléfono cada 30 min (`updatePeriodMillis="0"`), y un aviso del
+  final atrasado sale como mucho 1 h después.
+- Los recordatorios (Premium) se quitan solos si Premium termina (`remindersFollowPremium`).
+
+**Íconos en vez de emojis** (paquete de Icons8 que mandó el autor; licencia gratuita con el enlace
+que ya está en Ajustes → Acerca de):
+
+- 49 íconos nuevos en `assets/icons/` (WebP sin pérdida, 100 × 100): las secciones del celular, los
+  18 logros, las misiones, el clima, la barriguita de la mascota, Premium, los avisos y los avatares.
+  `pic(nombre)` los dibuja; `toast(texto, tono, { icon: 'nombre' })` también acepta el nombre.
+- Los íconos que ya tenía la app pasaron de PNG a WebP sin pérdida (los mismos píxeles, 35 % menos).
+- **Avatares:** quedan los 12 animales que tienen ícono (pingüino, oso, ballena, tiburón, delfín,
+  pulpo, cangrejo, pez, búho, lobo, liebre y pato). El código guardado sigue siendo el de antes (el
+  emoji), así que cuentas, progreso y ranking no cambian; quien tenía un animal que ya no está queda
+  con el más parecido (cachalote → ballena, calamar → pulpo, langosta y krill → cangrejo) o con el
+  pingüino (`identity.currentAvatar`). El servidor acepta los 20 de siempre (`SERVER_AVATARS`).
+- **Países:** en vez de la bandera (emoji), su código (CO, MX, ES…) en una placa, con el nombre al
+  pasar el dedo o el mouse. Se quitó la fuente de banderas de Twemoji (78 KB) y su crédito.
+- Sin emojis en los textos (también en inglés): "Silencio" lleva la nota gris, el aviso de
+  almacenamiento lleva el ícono de alerta, el ranking lleva el ✓ de la app.
+- Quedan solo símbolos de texto que no son emojis: las estrellas de los rangos (★), la marca de
+  comida favorita (★) y las flechas.
+
+**Rendimiento: el modo liviano y la nieve en otro hilo.** Medido con la CPU 6 veces más lenta
+(Chrome, celular de 412 × 915), de noche, con nevada fuerte y contaminación (el peor caso), con la
+app quieta en Enfocar. Hilo principal ocupado (menos es mejor):
+
+| Versión | Hilo principal ocupado |
+|---|---|
+| v5.0.0 | ~54 % |
+| v5.1.0 (normal) | ~27-45 % |
+| v5.1.0 (modo liviano) | ~2 % |
+
+- **Modo liviano** (`js/ui/perf.js`, clase `.perf-lite`): se enciende solo en teléfonos de 3 GB o
+  menos o de 4 núcleos o menos, con el ahorro de datos, o si los primeros segundos van a tirones
+  (menos de ~35 cuadros por segundo; se vuelve a medir a los 7 días). Deja el dibujo del paisaje
+  quieto (fogata, humo, petróleo, luz del iglú), 2 animales caminando sin saltitos, 40 % de los copos
+  a 18 cuadros por segundo y menos confeti. "Menos animaciones" sigue quitándolo todo. Para pruebas:
+  `localStorage.st2_perf = 'lite'` o `'full'`.
+- **La nieve la dibuja un worker** (`js/ui/snow-worker.js`, con OffscreenCanvas): el hilo principal
+  queda libre para los toques y el teclado. Donde el navegador no puede, se dibuja como antes.
+  La CSP suma la política de Trusted Types `st-snow` (index.html y `_headers`).
+- Para todos: 30 % menos copos (máximo 170), 30 % menos confeti, 4 animales caminando (antes 6:
+  salieron el segundo pingüino y la foca), 2 chispas y 2 bocanadas de humo en la fogata, 2 en la
+  fábrica, 3 ráfagas (antes 5) y solo con viento o con esmog.
+- Llamadas al servidor con tiempo límite (25 s): con la red caída a medias ya no se quedan colgadas.
+- Ranking: la misma tabla se reutiliza 30 s y dos pedidos a la vez comparten la respuesta (se
+  olvida al reportar un pomodoro o al cambiar de nombre).
+- Buscador de países: la lista se arma cuando paras de escribir (90 ms) y las flechas ya no la
+  vuelven a armar entera.
+
+**Versión:** 5.1.0, `versionCode 50100`. Como siempre, el zip sale con `captcha.siteKey` y
+`premium.play.revenueCatKey` vacías: vuelve a pegar tus claves antes de `git push` y de compilar.
+
+**Pruebas:** 138 unitarias (`npm test`), 12 de Kotlin (`TimerStateTest`), 21 de punta a punta
+(accesibilidad: 81 pantallas, 0 problemas) y 315 fotos visuales (290 nuevas por los íconos; las pruebas
+visuales ahora fijan `st2_perf = 'full'` para que salgan iguales en cualquier computador).
+
 ## v5.0.0: versión de lanzamiento (producción en Google Play)
 
 Fin de la prueba cerrada. Es la misma app de la 4.9.3, lista para producción:

@@ -26,7 +26,10 @@ export function syncAmbient() {
 export function renderAmbientBtn() {
   const a = prefs().ambient;
   const btn = $('#ambientBtn');
-  btn.textContent = a ? `🔊 ${a.name}` : tr('🔇 Silencio');
+  // (v5.1.0) La nota (ícono) en vez de los emojis de parlante; apagada, se ve gris
+  const note = pic('nota', 20);
+  if (!a) note.classList.add('is-off');
+  btn.replaceChildren(note, ` ${a ? a.name : tr('Silencio')}`);
   btn.setAttribute('aria-pressed', String(!!a));
   btn.setAttribute('aria-label', a ? t('Sonido de concentración: {name}. Toca para silenciar.', { name: a.name }) : tr('Sonido de concentración apagado. Toca para activarlo.'));
 }

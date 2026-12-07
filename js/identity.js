@@ -8,22 +8,36 @@ import { lang, tr } from './i18n.js';
 // =========================================================
 // Apodos y avatares
 // =========================================================
-// Animales polares y marinos (deben coincidir con server/supabase/schema.sql).
+// Animales polares y marinos. (v5.1.0) Ya no se dibujan con emojis: cada uno tiene su ícono
+// (assets/icons/<ícono>.webp). Solo quedan los animales con ícono; el código del animal (el emoji)
+// se guarda igual que antes, así las cuentas, el progreso y el ranking no cambian.
+// [nombre, código guardado, ícono]
 export const ANIMALS = [
-  ['Pingüino', '🐧'], ['Oso', '🐻‍❄️'], ['Foca', '🦭'], ['Ballena', '🐳'], ['Cachalote', '🐋'],
-  ['Tiburón', '🦈'], ['Delfín', '🐬'], ['Pulpo', '🐙'], ['Calamar', '🦑'], ['Cangrejo', '🦀'],
-  ['Pez', '🐟'], ['Nutria', '🦦'], ['Zorro', '🦊'], ['Búho', '🦉'], ['Lobo', '🐺'],
-  ['Liebre', '🐇'], ['Reno', '🦌'], ['Langosta', '🦞'], ['Pato', '🦆'], ['Krill', '🦐'],
+  ['Pingüino', '🐧', 'pinguino'], ['Oso', '🐻‍❄️', 'oso'], ['Ballena', '🐳', 'ballena'], ['Tiburón', '🦈', 'tiburon'],
+  ['Delfín', '🐬', 'delfin'], ['Pulpo', '🐙', 'pulpo'], ['Cangrejo', '🦀', 'cangrejo'], ['Pez', '🐟', 'pez'],
+  ['Búho', '🦉', 'buho'], ['Lobo', '🐺', 'lobo'], ['Liebre', '🐇', 'liebre'], ['Pato', '🦆', 'pato'],
 ];
+/**
+ * Los códigos que acepta el servidor (server/supabase/schema.sql: private.avatars()). Incluye los
+ * animales de antes de la v5.1.0 (sin ícono): las cuentas viejas y otras versiones de la app los mandan.
+ */
+export const SERVER_AVATARS = ['🐧', '🐻‍❄️', '🦭', '🐳', '🐋', '🦈', '🐬', '🐙', '🦑', '🦀', '🐟', '🦦', '🦊', '🦉', '🐺', '🐇', '🦌', '🦞', '🦆', '🦐'];
+/** (v5.1.0) Los animales que ya no están: se cambian por el más parecido con ícono (o el pingüino). */
+const RETIRED = new Map([['🐋', '🐳'], ['🦑', '🐙'], ['🦞', '🦀'], ['🦐', '🦀'], ['🦭', '🐧'], ['🦦', '🐧'], ['🦊', '🐧'], ['🦌', '🐧']]);
 // Adjetivos que no cambian con el género, para que siempre suene bien.
 const ADJECTIVES = [
   'Veloz', 'Brillante', 'Valiente', 'Tenaz', 'Ágil', 'Feliz', 'Audaz', 'Genial', 'Fugaz', 'Estelar',
   'Lunar', 'Solar', 'Imparable', 'Increíble', 'Alegre', 'Leal', 'Capaz', 'Gentil', 'Paciente', 'Constante',
 ];
 export const AVATARS = ANIMALS.map((a) => a[1]);
-const ANIMAL_NAME = new Map(ANIMALS.map(([name, emoji]) => [emoji, name]));
+const ANIMAL_NAME = new Map(ANIMALS.map(([name, code]) => [code, name]));
+const ANIMAL_ICON = new Map(ANIMALS.map(([, code, icon]) => [code, icon]));
+/** (v5.1.0) Un código guardado (también uno viejo o desconocido) → uno de la lista de ahora. */
+export const currentAvatar = (avatar) => (ANIMAL_ICON.has(avatar) ? avatar : RETIRED.get(avatar) || '🐧');
 /** "🐧" → "Pingüino". */
-export const animalName = (avatar) => ANIMAL_NAME.get(avatar) || '';
+export const animalName = (avatar) => ANIMAL_NAME.get(currentAvatar(avatar)) || '';
+/** (v5.1.0) "🐧" → "pinguino" (el archivo del ícono). Con cualquier otro código, el más parecido. */
+export const avatarIcon = (avatar) => ANIMAL_ICON.get(currentAvatar(avatar));
 const NICK_RE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{4,24}\d{2}$/u;
 
 export function makeNickname(rnd = Math.random) {
@@ -170,16 +184,23 @@ export function isValidNick(value) {
 }
 
 // =========================================================
-// Países (ISO 3166-1 alfa-2) y su bandera en emoji
+// Países (ISO 3166-1 alfa-2) y sus banderas
 // =========================================================
 const COUNTRY_CODES = ('AD AE AF AG AI AL AM AO AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GF GH GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MQ MR MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NZ OM PA PE PF PG PH PK PL PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WS XK YE ZA ZM ZW').split(' ');
 const COUNTRY_SET = new Set(COUNTRY_CODES);
+// (v5.2.0) Los países con bandera dibujada (assets/flags/<código>.webp): 154 del paquete de Icons8 y
+// (v5.2.1) 61 dibujadas con Gemini en el mismo estilo (mismo tamaño, marco y sombra).
+export const FLAGS = new Set('AD AE AF AG AI AL AM AO AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GH GL GM GN GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NZ OM PA PE PF PG PH PK PL PR PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WS XK YE ZA ZM ZW'.split(' '));
+// (v5.2.1) Territorios que usan oficialmente la bandera de otro país: Guayana Francesa, Guadalupe,
+// Martinica y Reunión llevan la de Francia. El nombre que se ve sigue siendo el del territorio.
+const FLAG_ALIAS = Object.freeze({ GF: 'FR', GP: 'FR', MQ: 'FR', RE: 'FR' });
+/** (v5.2.1) El archivo de bandera de un país ('FR' para Reunión) o null si no tiene dibujo. */
+export function flagFile(code) {
+  const f = FLAG_ALIAS[code] || code;
+  return FLAGS.has(f) ? f : null;
+}
 export function isCountry(code) {
   return typeof code === 'string' && COUNTRY_SET.has(code);
-}
-export function flagEmoji(code) {
-  if (!isCountry(code)) return '';
-  return String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
 }
 let countryNames = null;
 export function countryName(code) {
@@ -192,6 +213,7 @@ export function countryName(code) {
 }
 export function countryList() {
   const order = new Intl.Collator(lang); // (v4.9.0) uno solo para todo el orden (más rápido que localeCompare)
-  return COUNTRY_CODES.map((code) => ({ code, name: countryName(code), flag: flagEmoji(code) }))
+  // (v5.2.0) Sin emojis: la bandera es un dibujo (widgets.js: flagEl). (v5.2.1) Ya todos los países tienen una.
+  return COUNTRY_CODES.map((code) => ({ code, name: countryName(code) }))
     .sort((a, b) => order.compare(a.name, b.name));
 }

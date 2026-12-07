@@ -94,12 +94,13 @@ export const isDead = (state, petId, now = new Date()) => petStatus(state, petId
 
 /** Cómo se siente según su barriguita (lo que dice la bandeja de comida). */
 export function mood(value, status = null) {
-  if (status && status.dead) return { id: 'muerto', label: tr('Se murió de hambre'), emoji: '🪦' };
-  if (value >= 80) return { id: 'lleno', label: tr('¡Lleno y feliz!'), emoji: '😊' };
-  if (value >= 50) return { id: 'contento', label: tr('Contento'), emoji: '🙂' };
-  if (value >= 25) return { id: 'hambre', label: tr('Con hambre'), emoji: '😟' };
-  if (value > 0) return { id: 'mucha-hambre', label: tr('¡Tiene mucha hambre!'), emoji: '🥺' };
-  return { id: 'muriendo', label: tr('¡Se muere de hambre!'), emoji: '😭' };
+  // (v5.1.0) icon = el archivo en assets/icons (antes, un emoji de cara)
+  if (status && status.dead) return { id: 'muerto', label: tr('Se murió de hambre'), icon: 'alerta' };
+  if (value >= 80) return { id: 'lleno', label: tr('¡Lleno y feliz!'), icon: 'corazon' };
+  if (value >= 50) return { id: 'contento', label: tr('Contento'), icon: 'corazon' };
+  if (value >= 25) return { id: 'hambre', label: tr('Con hambre'), icon: 'plato' };
+  if (value > 0) return { id: 'mucha-hambre', label: tr('¡Tiene mucha hambre!'), icon: 'plato' };
+  return { id: 'muriendo', label: tr('¡Se muere de hambre!'), icon: 'alerta' };
 }
 
 /**

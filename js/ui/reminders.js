@@ -8,10 +8,11 @@ import { $, h } from './dom.js';
 import { toast, notify } from './feedback.js';
 import { state, store, mutate, today, session, isPremium } from './context.js';
 import { premiumDialog } from './premium.js';
-import { t, tr, isEnglish } from '../i18n.js';
+import { t, tr, isEnglish, isSpanish } from '../i18n.js';
 import { isNative, enableFromSettings, syncReminders } from './native-ui.js';
 
-const DAYS = isEnglish
+// (v5.2.0) En los idiomas nuevos, las letras y los nombres de los días los da el sistema (Intl)
+const DAYS = !isEnglish && !isSpanish ? [1, 2, 3, 4, 5, 6, 0].map((d) => [U.WEEKDAY_NARROW[d], d, U.WEEKDAY_LONG[d]]) : isEnglish
   ? [['M', 1, 'Monday'], ['T', 2, 'Tuesday'], ['W', 3, 'Wednesday'], ['T', 4, 'Thursday'], ['F', 5, 'Friday'], ['S', 6, 'Saturday'], ['S', 0, 'Sunday']]
   : [['L', 1, 'lunes'], ['M', 2, 'martes'], ['X', 3, 'miércoles'], ['J', 4, 'jueves'], ['V', 5, 'viernes'], ['S', 6, 'sábado'], ['D', 0, 'domingo']];
 
@@ -46,7 +47,7 @@ async function toggleReminders(e) {
   }
   mutate((st) => { st.settings.reminders.on = want; });
   syncReminders();
-  if (want) toast(t('Te recordaremos a las {time}.', { time: state.settings.reminders.time }), 'good', { icon: '⏰' });
+  if (want) toast(t('Te recordaremos a las {time}.', { time: state.settings.reminders.time }), 'good', { icon: 'despertador' });
 }
 
 /** Se llama cada 20 s: avisa una sola vez en el minuto elegido (aunque haya varias pestañas). */

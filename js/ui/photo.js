@@ -14,6 +14,7 @@
  *    está abierto (el paso de la foto del registro). Un diálogo no puede abrir otro encima.
  */
 import { h } from './dom.js';
+import { pic } from './pics.js';
 import { openDialog, toast } from './feedback.js';
 
 const OUT = 256; // tamaño final en píxeles
@@ -100,7 +101,7 @@ export function photoCropper(bmp, { id = 'photoZoom' } = {}) {
 
   const el = h('div', { class: 'photo-cropper' },
     h('div', { class: 'photo-crop' }, canvas),
-    h('label', { class: 'photo-crop__zoom', for: id }, h('span', { 'aria-hidden': 'true', text: '🔍' }), ' Zoom', zoom));
+    h('label', { class: 'photo-crop__zoom', for: id }, pic('lupa', 20), ' Zoom', zoom));
   return {
     el,
     focus: () => zoom.focus(),

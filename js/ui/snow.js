@@ -10,6 +10,7 @@
  * Se ve igual: tres profundidades (lejos: pequeños y lentos; cerca: grandes, desenfocados y
  * rápidos), cada copo se balancea de lado y el viento los inclina según el clima.
  */
+import { isLite, onLiteChange } from './perf.js';
 
 // radio (px), opacidad, velocidad de caída (px/s), balanceo (px), borde difuminado
 const LAYERS = {
@@ -28,16 +29,18 @@ const LAYERS = {
 };
 
 // Copos por cada 100.000 px² de pantalla en cada profundidad, viento (px/s) y rapidez.
-// En un celular (≈ 380.000 px²) la nieve ligera da unos 30 copos, la media 80 y la fuerte 150.
+// (v5.1.0) 30 % menos copos que antes: en un celular (≈ 380.000 px²) la nieve ligera da unos 20
+// copos, la media 55 y la fuerte 100 (y con el modo liviano, menos de la mitad: ver perf.js).
 // size = qué tan grandes (como antes: la nieve media ×1,3 y la fuerte ×1,8).
 export const WEATHER = Object.freeze({
   clear: { n: [0, 0, 0], wind: 0, speed: 1, size: 1 },
-  light: { n: [4, 2.5, 1.5], wind: 6, speed: 1, size: 1 },
-  medium: { n: [9, 7, 5], wind: 14, speed: 1.1, size: 1.3 },
-  heavy: { n: [15, 13, 11], wind: 46, speed: 1.6, size: 1.8 },
-  gate: { n: [5.3, 3.7, 1.6], wind: 4, speed: 0.72, size: 1 }, // la nevada suave de la entrada
+  light: { n: [2.8, 1.8, 1.1], wind: 6, speed: 1, size: 1 },
+  medium: { n: [6.3, 4.9, 3.5], wind: 14, speed: 1.1, size: 1.3 },
+  heavy: { n: [10.5, 9, 7.7], wind: 46, speed: 1.6, size: 1.8 },
+  gate: { n: [3.7, 2.6, 1.1], wind: 4, speed: 0.72, size: 1 }, // la nevada suave de la entrada
 });
-const MAX_FLAKES = 260; // en pantallas muy grandes no se dibujan más
+// En pantallas muy grandes no se dibujan más (v5.1.0: antes 260; con el modo liviano, 70)
+const maxFlakes = () => (isLite() ? 70 : 170);
 /**
  * (v4.9.0) Medido con la CPU de un celular medio (Chrome, 6 veces más lento): con la app quieta en
  * Enfocar, la nieve tenía ocupado el hilo principal ~75 % del tiempo, y eso hacía que todo (tocar,
@@ -45,14 +48,12 @@ const MAX_FLAKES = 260; // en pantallas muy grandes no se dibujan más
  *  - el dibujo se pide solo cuando toca (un temporizador), no 60 veces por segundo;
  *  - en celulares, 24 cuadros por segundo y a la resolución de la pantalla (los copos son borrosos);
  *  - en celulares modestos (4 núcleos o menos, o 2 GB o menos), menos copos.
+ * (v5.1.0) El "modo liviano" (perf.js) decide eso para toda la app: 40 % de los copos y 18 cuadros
+ * por segundo; y si la app nota que el celular va a tirones, lo enciende sola.
  */
 const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-const modest = () => {
-  const n = typeof navigator !== 'undefined' ? navigator : {};
-  return (n.hardwareConcurrency && n.hardwareConcurrency <= 4) || (n.deviceMemory && n.deviceMemory <= 2);
-};
-const FPS = coarse() ? 24 : 30;
-const DENSITY = modest() ? 0.6 : 1;
+const fps = () => (isLite() ? 18 : coarse() ? 24 : 30);
+const density = () => (isLite() ? 0.4 : 1);
 
 /** Copo pre-dibujado (borde nítido o difuminado), para no calcular el degradado en cada cuadro. */
 function dot(color, soft) {
@@ -80,16 +81,132 @@ function seeded(seed) {
 }
 
 /**
+ * (v5.1.0) Cuántos copos hay en cada profundidad (n) y, si pasan del máximo, cada cuántos se deja
+ * uno (keep). total = los que quedan. Lo usan el dibujo de aquí y el del worker (snow-worker.js).
+ */
+export function plan(current, W, H, { dens = current === 'gate' && isLite() ? 0.6 : density(), max = maxFlakes() } = {}) {
+  // (la nevada de la entrada, que se ve poco rato, conserva un poco más de copos en el modo liviano)
+  const w = WEATHER[current] || WEATHER.light;
+  const area = (W * H) / 100000;
+  const n = w.n.map((x) => Math.round(x * area * dens));
+  const all = n[0] + n[1] + n[2];
+  const keep = all > max ? Math.ceil(all / max) : 1;
+  return { n, keep, total: keep > 1 ? Math.ceil(all / keep) : all };
+}
+
+// (v5.1.0) La nieve en otro hilo (snow-worker.js), si el navegador puede. Con Trusted Types (la CSP
+// de la app) solo se permite esta URL exacta, igual que el service worker en main.js.
+const WORKER_URL = './js/ui/snow-worker.js';
+let workerPolicy = null;
+function workerUrl() {
+  if (typeof window !== 'undefined' && window.trustedTypes && window.trustedTypes.createPolicy) {
+    workerPolicy = workerPolicy || window.trustedTypes.createPolicy('st-snow', {
+      createScriptURL: (u) => {
+        if (u === WORKER_URL) return u;
+        throw new TypeError('URL de worker no permitida');
+      },
+    });
+    return workerPolicy.createScriptURL(WORKER_URL);
+  }
+  return WORKER_URL;
+}
+const canUseWorker = () => typeof Worker === 'function' && typeof OffscreenCanvas === 'function'
+  && typeof HTMLCanvasElement !== 'undefined' && typeof HTMLCanvasElement.prototype.transferControlToOffscreen === 'function';
+
+/**
  * Crea la nieve dentro de `host` (ocupa todo su tamaño).
  *   weather: 'clear' | 'light' | 'medium' | 'heavy' | 'gate'
  *   active(): ¿se debe animar ahora? (por ejemplo, solo si se ve la pantalla de entrada)
  * Devuelve { setWeather, setDirty, refresh, flakes, canvas }.
+ * (v5.1.0) Si el navegador puede, la dibuja un worker (otro hilo): ver snow-worker.js.
  */
-export function createSnow(host, { weather = 'light', className = 'snow', active = () => true, seed = 2026 } = {}) {
+export function createSnow(host, opts = {}) {
   const canvas = document.createElement('canvas');
-  canvas.className = className;
+  canvas.className = opts.className || 'snow';
   canvas.setAttribute('aria-hidden', 'true');
   host.append(canvas);
+  if (canUseWorker()) {
+    try {
+      return workerSnow(host, canvas, opts);
+    } catch {
+      // Sin worker (bloqueado o sin soporte): se dibuja aquí, como antes. El lienzo pudo quedar
+      // transferido: se cambia por uno nuevo.
+      const fresh = document.createElement('canvas');
+      fresh.className = canvas.className;
+      fresh.setAttribute('aria-hidden', 'true');
+      canvas.replaceWith(fresh);
+      return mainSnow(host, fresh, opts);
+    }
+  }
+  return mainSnow(host, canvas, opts);
+}
+
+/** (v5.1.0) La nieve dibujada por snow-worker.js: aquí solo se mide, se decide y se avisa. */
+function workerSnow(host, canvas, { weather = 'light', active = () => true, seed = 2026 } = {}) {
+  const worker = new Worker(workerUrl());
+  const off = canvas.transferControlToOffscreen();
+  let current = WEATHER[weather] ? weather : 'light';
+  let W = 0;
+  let H = 0;
+  let scale = 1;
+  let p = { n: [0, 0, 0], keep: 1, total: 0 };
+  let lastRun = null;
+  worker.onmessage = (e) => { if (e.data && e.data.type === 'drawn') canvas.dataset.drawn = '1'; };
+  worker.postMessage({ type: 'init', canvas: off, seed, layers: LAYERS, weather: WEATHER, current, tint: 'white', fps: fps() }, [off]);
+
+  const reduce = () => document.documentElement.classList.contains('reduce-motion');
+  const running = () => !document.hidden && !reduce() && current !== 'clear' && W > 0 && active();
+  function count() {
+    p = plan(current, W, H);
+    canvas.dataset.flakes = String(p.total);
+    return p;
+  }
+  function resize() {
+    const rect = host.getBoundingClientRect();
+    const nw = Math.round(rect.width);
+    const nh = Math.round(rect.height);
+    if (!nw || !nh) return false;
+    const ns = coarse() ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+    if (nw !== W || nh !== H || ns !== scale) {
+      W = nw; H = nh; scale = ns;
+      count();
+      worker.postMessage({ type: 'size', W, H, scale, n: p.n, keep: p.keep });
+    }
+    return true;
+  }
+  let measuring = 0;
+  function refresh() {
+    if (!W || !H) {
+      if (!measuring) measuring = requestAnimationFrame(() => { measuring = 0; if (resize()) refresh(); });
+      return;
+    }
+    const on = running();
+    if (on === lastRun) return;
+    lastRun = on;
+    worker.postMessage({ type: 'run', on });
+  }
+  window.addEventListener('resize', () => { resize(); refresh(); });
+  onLiteChange(() => { if (W) { count(); worker.postMessage({ type: 'fps', fps: fps(), n: p.n, keep: p.keep }); } });
+  document.addEventListener('visibilitychange', refresh);
+  new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-typing'] });
+
+  return {
+    canvas,
+    get flakes() { return p.total; },
+    setWeather(next) {
+      if (!WEATHER[next] || next === current) return;
+      current = next;
+      if (W) { count(); worker.postMessage({ type: 'weather', current, n: p.n, keep: p.keep }); }
+      lastRun = null;
+      refresh();
+    },
+    setDirty(dirty) { worker.postMessage({ type: 'tint', tint: dirty ? 'ash' : 'white' }); },
+    refresh,
+  };
+}
+
+/** La nieve dibujada aquí mismo (navegadores sin OffscreenCanvas). */
+function mainSnow(host, canvas, { weather = 'light', active = () => true, seed = 2026 } = {}) {
   const ctx = canvas.getContext('2d');
   const sprites = { white: [dot('#ffffff', false), dot('#ffffff', true)], ash: [dot('#7D7666', false), dot('#8B8472', true)] };
   let tint = 'white';
@@ -107,10 +224,10 @@ export function createSnow(host, { weather = 'light', className = 'snow', active
     const rnd = seeded(seed);
     const pick = ([a, b]) => a + (b - a) * rnd();
     const w = WEATHER[current];
-    const area = (W * H) / 100000;
+    const p = plan(current, W, H);
     list = [];
     LAYERS[current === 'gate' ? 'gate' : 'scene'].forEach((L, layer) => {
-      const n = Math.round(w.n[layer] * area * DENSITY);
+      const n = p.n[layer];
       for (let i = 0; i < n; i++) {
         list.push({
           layer, soft: L.soft,
@@ -121,7 +238,7 @@ export function createSnow(host, { weather = 'light', className = 'snow', active
         });
       }
     });
-    if (list.length > MAX_FLAKES) list = list.filter((_, i) => i % Math.ceil(list.length / MAX_FLAKES) === 0);
+    if (p.keep > 1) list = list.filter((_, i) => i % p.keep === 0);
     canvas.dataset.flakes = String(list.length);
   }
 
@@ -164,7 +281,7 @@ export function createSnow(host, { weather = 'light', className = 'snow', active
   function frame(now) {
     raf = 0;
     if (!running()) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / FPS;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / fps();
     last = now;
     draw(dt, now / 1000);
     schedule();
@@ -172,7 +289,7 @@ export function createSnow(host, { weather = 'light', className = 'snow', active
   // (v4.9.0) El próximo cuadro se pide justo cuando toca (y se dibuja al ritmo de la pantalla)
   function schedule() {
     clearTimeout(wait);
-    wait = setTimeout(() => { wait = 0; if (!raf) raf = requestAnimationFrame(frame); }, Math.max(0, 1000 / FPS - 8));
+    wait = setTimeout(() => { wait = 0; if (!raf) raf = requestAnimationFrame(frame); }, Math.max(0, 1000 / fps() - 8));
   }
 
   const running = () => !document.hidden && !reduce() && current !== 'clear' && W > 0 && active();
@@ -192,6 +309,7 @@ export function createSnow(host, { weather = 'light', className = 'snow', active
   }
 
   window.addEventListener('resize', () => { resize(); refresh(); });
+  onLiteChange(() => { if (W) build(); }); // (v5.1.0) el modo liviano se encendió: menos copos
   document.addEventListener('visibilitychange', refresh);
   // (v4.9.1) también data-typing: mientras escribes en el celular se queda quieta (ver main.js)
   new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-typing'] });

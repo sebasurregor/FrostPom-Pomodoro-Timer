@@ -158,14 +158,14 @@ export const TONE_PACKS = [
 ];
 export const TONE_BY_ID = U.byId(TONE_PACKS);
 export const AMBIENTS = [
-  { id: 'blanco', name: tr('Ruido blanco'), icon: '🌫️' },
-  { id: 'lluvia', name: tr('Lluvia'),       icon: '🌧️' },
-  { id: 'viento', name: tr('Viento polar'), icon: '🌬️' },
-  { id: 'marron', name: tr('Ruido marrón'), icon: '🟤', premium: true },
-  { id: 'rosa',   name: tr('Ruido rosa'),   icon: '🌸', premium: true },
-  { id: 'olas',   name: tr('Olas del mar'), icon: '🌊', premium: true },
-  { id: 'fogata', name: tr('Fogata'),       icon: '🔥', premium: true },
-  { id: 'pajaros', name: tr('Lluvia y pájaros'), icon: '🐦', premium: true }, // v4.0.2
+  { id: 'blanco', name: tr('Ruido blanco') },
+  { id: 'lluvia', name: tr('Lluvia') },
+  { id: 'viento', name: tr('Viento polar') },
+  { id: 'marron', name: tr('Ruido marrón'), premium: true },
+  { id: 'rosa',   name: tr('Ruido rosa'), premium: true },
+  { id: 'olas',   name: tr('Olas del mar'), premium: true },
+  { id: 'fogata', name: tr('Fogata'), premium: true },
+  { id: 'pajaros', name: tr('Lluvia y pájaros'), premium: true }, // v4.0.2
 ];
 export const AMBIENT_BY_ID = U.byId(AMBIENTS);
 export const DEFAULT_AMBIENT = 'lluvia';

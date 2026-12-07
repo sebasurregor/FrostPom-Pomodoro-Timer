@@ -84,6 +84,9 @@ def open_app(browser, st, locale='es-CO', route='#/enfocar', width=412, height=9
     pg.on('response', lambda r: missing.append(r.url) if r.status >= 400 and r.url.startswith(URL) else None)
     pg.goto(URL + route)
     pg.evaluate(SEED, st)
+    # (v5.1.0) Sin el modo liviano (se enciende solo en equipos de 4 núcleos o menos): aquí se prueban
+    # las animaciones del paisaje, como en cualquier celular normal
+    pg.evaluate("localStorage.setItem('st2_perf', 'full')")
     pg.reload()
     pg.wait_for_timeout(900)
     return ctx, pg, errs, missing

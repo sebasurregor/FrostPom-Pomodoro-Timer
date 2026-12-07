@@ -136,7 +136,7 @@ export function renderTray() {
   renderTrayAds(st); // (v4.5.3) "+10 gemas" y "revivir con anuncios" (solo en Android, 13+)
   if (st.dead) {
     const missing = P.REVIVE_COST - state.progress.gems;
-    $('#trayHint').textContent = `${m.emoji} ${t('{pet} se murió porque pasó 3 días sin comer.', { pet: capital(label) })}`;
+    $('#trayHint').replaceChildren(pic(m.icon, 20), ` ${t('{pet} se murió porque pasó 3 días sin comer.', { pet: capital(label) })}`);
     $('#reviveCost').textContent = String(P.REVIVE_COST);
     $('#reviveBtn').disabled = missing > 0;
     $('#reviveNote').textContent = missing > 0
@@ -145,11 +145,12 @@ export function renderTray() {
     $('#trayFoods').replaceChildren();
     return;
   }
-  $('#trayHint').textContent = isFull
-    ? `${m.emoji} ${tr('¡Está lleno!')}`
+  // (v5.1.0) El ícono de cómo se siente (antes, un emoji de cara)
+  $('#trayHint').replaceChildren(...(isFull
+    ? [pic(m.icon, 20), ` ${tr('¡Está lleno!')}`]
     : st.hoursLeft !== undefined
-      ? `${m.emoji} ${t('¡Su barriguita está vacía! Si no come en {time}, se muere.', { time: timeLeft(st.hoursLeft) })}`
-      : tr('Arrástrala hasta tu compañero. ★ = favorita.');
+      ? [pic(m.icon, 20), ` ${t('¡Su barriguita está vacía! Si no come en {time}, se muere.', { time: timeLeft(st.hoursLeft) })}`]
+      : [tr('Arrástrala hasta tu compañero. ★ = favorita.')]));
   $('#trayFoods').replaceChildren(...P.FOODS.map((f) => {
     const fav = P.isFavorite(petId, f.id);
     const missing = f.cost - state.progress.gems;
@@ -337,7 +338,7 @@ export async function nameFlow() {
   if (res !== 'ok' && res !== 'clear') return;
   const r = mutate((s) => E.namePet(s, res === 'clear' ? '' : value));
   if (r.ok && r.name) {
-    toast(t('¡Ahora se llama {name}!', { name: r.name }), 'good', { icon: '🏷️' });
+    toast(t('¡Ahora se llama {name}!', { name: r.name }), 'good', { icon: 'placa' });
     buddySays();
   }
 }

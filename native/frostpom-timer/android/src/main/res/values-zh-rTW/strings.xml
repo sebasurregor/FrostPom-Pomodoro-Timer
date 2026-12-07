@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FrostPom (v5.2.0): textos de respaldo (zh-TW). Los de verdad los manda la app, en el idioma elegido en la app. -->
+<resources>
+    <string name="fp_widget_large">FrostPom 計時器</string>
+    <string name="fp_widget_small">FrostPom 迷你</string>
+    <string name="fp_widget_large_desc">極地風景中的番茄鐘，附控制按鈕</string>
+    <string name="fp_widget_small_desc">時間、進度條和開始／暫停按鈕</string>
+    <string name="fp_mode_study">專注時段</string>
+    <string name="fp_mode_break">休息</string>
+    <string name="fp_mode_long">長休息</string>
+    <string name="fp_short_study">專注</string>
+    <string name="fp_short_break">休息</string>
+    <string name="fp_short_long">長休息</string>
+    <string name="fp_paused">已暫停</string>
+    <string name="fp_start">開始</string>
+    <string name="fp_pause">暫停</string>
+    <string name="fp_resume">繼續</string>
+    <string name="fp_skip">跳過</string>
+    <string name="fp_finish">結束並儲存</string>
+    <string name="fp_reset">重新開始</string>
+    <string name="fp_phrase_study">專注時間到了</string>
+    <string name="fp_phrase_study_idle">你準備好就開始</string>
+    <string name="fp_phrase_break">該休息了</string>
+    <string name="fp_phrase_break_idle">你的休息在等你</string>
+    <string name="fp_bubble_study">一起學習中！</string>
+    <string name="fp_bubble_break">休息時間！</string>
+    <string name="fp_done">開啟 FrostPom 儲存這一輪。</string>
+    <string name="fp_end_study_title">完成一輪！</string>
+    <string name="fp_end_study_body">回到 FrostPom 儲存這一輪並領取 XP。</string>
+    <string name="fp_end_break_title">休息結束</string>
+    <string name="fp_end_break_body">準備好了就開始下一輪吧。</string>
+    <string name="fp_channel_timer">番茄鍾進行中</string>
+    <string name="fp_channel_timer_desc">你的番茄鍾倒計時，帶控制按鈕。</string>
+    <string name="fp_channel_alert">番茄鍾和提醒</string>
+    <string name="fp_channel_alert_desc">在每個時段結束時和提醒時間通知你。</string>
+</resources>

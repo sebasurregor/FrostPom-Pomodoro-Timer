@@ -406,8 +406,8 @@ test('premium: límites de duración, temas y sonidos', () => {
   assert.equal(G.longBreakFor(5), 15);
 });
 
-test('países: banderas y validación', () => {
-  assert.equal(G.flagEmoji('CO'), '\u{1F1E8}\u{1F1F4}');
+test('países: validación (v5.1.0: sin banderas en emoji)', () => {
+  assert.equal(G.flagEmoji, undefined, 'el país se muestra con su código, no con un emoji');
   assert.equal(G.isCountry('CO'), true);
   assert.equal(G.isCountry('XX'), false);
   assert.ok(G.countryList().length > 200);
@@ -652,7 +652,7 @@ test('clima: nieva casi siempre, cambia cada 3 horas y es igual para todos', () 
   assert.ok(count.light > 0 && count.medium > 0 && count.heavy > 0, 'hay nieve poca, media y mucha');
   assert.equal(W.weatherAt('2026-11-03', 15), W.weatherAt('2026-11-03', 17.9)); // mismo bloque
   assert.ok(W.WEATHER_IDS.includes(W.weatherFor(new Date(2026, 10, 3, 16), 'America/Bogota')));
-  assert.deepEqual(W.weatherLabel('clear', { night: true }), { icon: '🌙', text: 'Noche despejada' });
+  assert.deepEqual(W.weatherLabel('clear', { night: true }), { icon: 'clima-luna', text: 'Noche despejada' });
   assert.equal(W.weatherLabel('heavy', { dirty: true }).text, 'Nevada fuerte (gris por el esmog)');
 });
 
@@ -968,7 +968,8 @@ test('ranking global: el servidor usa las mismas reglas de nombres y avatares qu
   };
   assert.deepEqual(arr('blocked_patterns'), identity.BLOCKED_PATTERNS, 'private.blocked_patterns() debe coincidir con identity.BLOCKED_PATTERNS');
   assert.deepEqual(arr('blocked_sounds'), identity.BLOCKED_SOUNDS, 'private.blocked_sounds() debe coincidir con identity.BLOCKED_SOUNDS (node tools/nombres-sql.mjs)');
-  assert.deepEqual(arr('avatars'), identity.AVATARS, 'private.avatars() debe coincidir con identity.AVATARS');
+  assert.deepEqual(arr('avatars'), identity.SERVER_AVATARS, 'private.avatars() debe coincidir con identity.SERVER_AVATARS');
+  for (const a of identity.AVATARS) assert.ok(identity.SERVER_AVATARS.includes(a), `el servidor acepta el avatar ${a}`);
   assert.ok(sql.includes(`'${identity.ALLOWED_PARTS.join('|')}'`), 'las palabras permitidas deben coincidir');
   assert.ok(sql.includes(identity.LOOKALIKES[0]) && sql.includes(identity.LOOKALIKES[1]), 'las letras parecidas deben coincidir (node tools/nombres-sql.mjs)');
   assert.ok(sql.includes('select 4 * 60 * 60'), 'el tope diario del servidor es 4 h');
@@ -1435,7 +1436,9 @@ test('sin conexión (v4.5): cada módulo de la app queda guardado en el service 
   const walk = (dir) => readdirSync(new URL(`../${dir}/`, import.meta.url), { withFileTypes: true })
     .flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
   // capacitor-core solo se usa dentro de la app de Android (ahí los archivos ya están en el teléfono)
-  const mods = walk('js').filter((f) => f.endsWith('.js') && f !== 'js/vendor/capacitor-core.js');
+  // (v5.2.0) Los diccionarios de idiomas (js/i18n/) no: cada uno pesa ~100 KB y cada persona usa uno.
+  // Se guardan solos la primera vez que se usan (el service worker guarda todo lo que pasa por él).
+  const mods = walk('js').filter((f) => f.endsWith('.js') && f !== 'js/vendor/capacitor-core.js' && !f.startsWith('js/i18n/'));
   for (const f of mods) assert.ok(sw.includes(`'./${f}'`), `${f} está en el PRECACHE de service-worker.js`);
 });
 
@@ -1671,4 +1674,166 @@ test('(v4.9.1) escribir en el celular: la pausa de animaciones no recalcula toda
   for (const css of ['css/base.css', 'css/components.css', 'css/layout.css', 'css/scenery.css', 'css/utilities.css']) {
     assert.ok(!read(css).includes('data-typing'), `${css}: ninguna regla usa data-typing (así cambiarlo no cuesta nada)`);
   }
+});
+
+test('avatares (v5.1.0): cada animal tiene su ícono y los que ya no están pasan al más parecido', () => {
+  assert.equal(identity.AVATARS.length, 12);
+  for (const [name, code, icon] of identity.ANIMALS) {
+    assert.ok(existsSync(new URL(`../assets/icons/${icon}.webp`, import.meta.url)), `falta el ícono de ${name}`);
+    assert.equal(identity.avatarIcon(code), icon);
+    assert.equal(identity.currentAvatar(code), code);
+  }
+  assert.equal(identity.currentAvatar('🐋'), '🐳', 'el cachalote se ve como la ballena');
+  assert.equal(identity.currentAvatar('🦑'), '🐙');
+  assert.equal(identity.currentAvatar('🦊'), '🐧', 'sin parecido: el pingüino');
+  assert.equal(identity.currentAvatar('<script>'), '🐧');
+  assert.equal(identity.avatarIcon(undefined), 'pinguino');
+  assert.equal(identity.animalName('🦞'), 'Cangrejo');
+  for (let i = 0; i < 50; i++) assert.ok(identity.AVATARS.includes(identity.makeNickname().avatar));
+  // Una cuenta guardada con un animal de antes no se pierde: queda con el más parecido
+  const st = S.defaultState();
+  st.profile.avatar = '🦐';
+  assert.equal(S.validateState(JSON.parse(JSON.stringify(st))).profile.avatar, '🦀');
+});
+
+
+test('modo liviano (v5.1.0): celulares modestos y cuadros lentos', async () => {
+  const P = await import('../js/ui/perf.js');
+  const mm = (on) => () => ({ matches: on });
+  assert.equal(P.modestDevice({ deviceMemory: 8, hardwareConcurrency: 8 }, mm(false)), false);
+  assert.equal(P.modestDevice({ deviceMemory: 2, hardwareConcurrency: 8 }, mm(false)), true, '3 GB o menos (el navegador dice 2)');
+  assert.equal(P.modestDevice({ deviceMemory: 4, hardwareConcurrency: 4 }, mm(false)), true, '4 núcleos o menos');
+  assert.equal(P.modestDevice({ deviceMemory: 8, hardwareConcurrency: 8, connection: { saveData: true } }, mm(false)), true, 'ahorro de datos');
+  assert.equal(P.modestDevice({ deviceMemory: 8, hardwareConcurrency: 8 }, mm(true)), true, 'prefers-reduced-data');
+  assert.equal(P.modestDevice({}, null), false, 'sin datos del aparato: modo normal');
+  const frames = (ms, n = 120) => Array.from({ length: n }, () => ms);
+  assert.equal(P.slowFrames(frames(16.7)), false, '60 cuadros por segundo');
+  assert.equal(P.slowFrames(frames(11)), false, '90 Hz');
+  assert.equal(P.slowFrames(frames(33)), true, '30 cuadros por segundo: liviano');
+  assert.equal(P.slowFrames([...frames(16.7, 90), ...frames(70, 30)]), true, 'muchos tirones');
+  assert.equal(P.slowFrames([...frames(16.7, 110), ...frames(70, 10)]), false, 'un tirón de vez en cuando no cuenta');
+  assert.equal(P.slowFrames(frames(40, 10)), false, 'con pocos cuadros no se decide');
+  assert.equal(P.isLite(), false, 'en Node no hay modo liviano');
+});
+
+test('nieve (v5.1.0): 30 % menos copos y un máximo, igual en el worker y aquí', async () => {
+  const SN = await import('../js/ui/snow.js');
+  const phone = SN.plan('heavy', 412, 915); // un celular de pie con nevada fuerte
+  assert.ok(phone.total > 80 && phone.total <= 120, `nevada fuerte en el celular: ${phone.total} copos`);
+  assert.equal(phone.keep, 1);
+  assert.equal(SN.plan('clear', 412, 915).total, 0, 'despejado: sin copos');
+  const big = SN.plan('heavy', 2560, 1440); // pantalla enorme: se deja uno de cada `keep`
+  assert.ok(big.keep > 1 && big.total <= 170, `pantalla grande: máximo 170 (salen ${big.total})`);
+  const lite = SN.plan('heavy', 412, 915, { dens: 0.4, max: 70 });
+  assert.ok(lite.total <= 45, `modo liviano: ${lite.total} copos`);
+  assert.equal(SN.plan('light', 412, 915).n.length, 3, 'tres profundidades');
+});
+
+// ---------------------------------------------------------------------------------------------
+// (v5.2.0) 15 idiomas, banderas dibujadas, fábrica, iglú y basura dibujados
+// ---------------------------------------------------------------------------------------------
+test('idiomas (v5.2.0): cada diccionario traduce todas las frases y respeta los {datos}', async () => {
+  const { LANGS, matchLang } = await import('../js/i18n.js');
+  const { default: EN } = await import('../js/i18n-en.js');
+  const ids = LANGS.map((l) => l.id);
+  assert.deepEqual(ids, ['es', 'en', 'de', 'fr', 'ja', 'ko', 'pt-BR', 'ru', 'it', 'id', 'ar', 'tr', 'vi', 'zh-CN', 'zh-TW']);
+  const keys = Object.keys(EN);
+  const ph = (t) => (t.match(/\{\w+\}/g) || []).sort().join(',');
+  const FORMS = /^(zero|one|two|few|many|other):/;
+  for (const id of ids.slice(2)) {
+    const file = new URL(`../js/i18n/${id}.js`, import.meta.url);
+    assert.ok(existsSync(file), `existe js/i18n/${id}.js`);
+    const { default: D } = await import(file);
+    assert.deepEqual(Object.keys(D).sort(), [...keys].sort(), `${id}: las mismas frases que el inglés, ni una más ni una menos`);
+    for (const k of keys) {
+      const v = D[k];
+      assert.equal(typeof v, 'string', `${id}: "${k}" es texto`);
+      assert.ok(v.trim().length > 0, `${id}: "${k}" no está vacía`);
+      if (FORMS.test(v)) {
+        assert.ok(v.split('|').every((f) => FORMS.test(f)) && v.includes('other:'), `${id}: "${k}" trae sus formas de plural con "other"`);
+      } else {
+        assert.equal(ph(v), ph(k), `${id}: "${k}" conserva sus {datos}`);
+      }
+    }
+  }
+  // El idioma del sistema se reconoce
+  assert.equal(matchLang('de-AT'), 'de');
+  assert.equal(matchLang('pt-PT'), 'pt-BR');
+  assert.equal(matchLang('zh-HK'), 'zh-TW');
+  assert.equal(matchLang('zh-Hans-CN'), 'zh-CN');
+  assert.equal(matchLang('in-ID'), 'id');
+  assert.equal(matchLang('ar-EG'), 'ar');
+  assert.equal(matchLang('sv-SE'), null, 'un idioma que FrostPom no habla → inglés (lo decide detect())');
+  // El selector de Ajustes tiene los 15, en el mismo orden
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const sel = html.match(/<select id="setLang"[^>]*>([\s\S]*?)<\/select>/)[1];
+  assert.deepEqual([...sel.matchAll(/value="([^"]+)"/g)].map((m) => m[1]), ids);
+  assert.equal(LANGS.find((l) => l.id === 'ar').dir, 'rtl', 'el árabe se lee de derecha a izquierda');
+});
+
+test('plural (v5.2.0): ruso y árabe eligen la forma correcta; japonés no separa el número', () => {
+  const ru = 'one:день|few:дня|many:дней|other:дня';
+  const ruRules = new Intl.PluralRules('ru-RU');
+  const pick = (n, forms, rules) => Object.fromEntries(forms.split('|').map((f) => f.split(':')))[rules.select(n)];
+  assert.equal(pick(1, ru, ruRules), 'день');
+  assert.equal(pick(3, ru, ruRules), 'дня');
+  assert.equal(pick(5, ru, ruRules), 'дней');
+  assert.equal(pick(21, ru, ruRules), 'день');
+  assert.equal(U.pluralForm(5, 'one:a|other:b'), 'b', 'sin idioma raro, la forma general');
+});
+
+test('banderas (v5.2.0): cada archivo es de un país real (se guardan al verlas, no al instalar)', async () => {
+  const { FLAGS, countryList } = await import('../js/identity.js');
+  const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+  const files = readdirSync(new URL('../assets/flags/', import.meta.url)).filter((f) => f.endsWith('.webp'));
+  assert.ok(files.length >= 150, 'están las banderas del paquete de Icons8');
+  const codes = new Set(countryList().map((c) => c.code));
+  for (const f of files) {
+    const code = f.replace('.webp', '');
+    assert.ok(codes.has(code), `${f} es de un país de la lista`);
+    assert.ok(FLAGS.has(code), `${code} está en FLAGS`);
+    // 215 archivos: no van en el PRECACHE (la instalación sería más pesada en celulares sencillos);
+    // el service worker guarda cada bandera la primera vez que se ve.
+    assert.ok(!sw.includes(`'./assets/flags/${f}'`), `${f} no está en el PRECACHE`);
+  }
+  assert.equal(FLAGS.size, files.length, 'FLAGS no promete banderas que no existen');
+});
+
+test('banderas (v5.2.1): todos los países tienen bandera; los territorios franceses usan la de Francia', async () => {
+  const { flagFile, countryList } = await import('../js/identity.js');
+  const sin = countryList().filter((c) => !flagFile(c.code)).map((c) => c.code);
+  assert.deepEqual(sin, [], 'ningún país se queda con la placa del código');
+  for (const c of countryList()) {
+    assert.ok(existsSync(new URL(`../assets/flags/${flagFile(c.code)}.webp`, import.meta.url)), `existe la bandera de ${c.code}`);
+  }
+  for (const code of ['GF', 'GP', 'MQ', 'RE']) assert.equal(flagFile(code), 'FR', `${code} usa la bandera de Francia`);
+  assert.equal(flagFile('VA'), 'VA', 'el Vaticano ya tiene la suya');
+  assert.equal(flagFile('ZZ'), null, 'un código inventado no tiene bandera');
+  // widgets.js necesita el navegador: se revisa que pida el archivo con flagFile() y el nombre con el código real
+  const w = readFileSync(new URL('../js/ui/widgets.js', import.meta.url), 'utf8');
+  assert.ok(w.includes('const file = flagFile(code);') && w.includes('src: `assets/flags/${file}.webp`'), 'flagEl usa flagFile');
+  assert.ok(w.includes('title: countryName(code)'), 'el nombre que se ve es el del territorio, no el de Francia');
+  // mismo formato que las de Icons8: WebP con transparencia y pequeñas (se guardan al verlas)
+  for (const f of ['AG', 'VA', 'TW', 'WS']) {
+    const b = readFileSync(new URL(`../assets/flags/${f}.webp`, import.meta.url));
+    assert.equal(b.toString('latin1', 0, 4), 'RIFF'); assert.equal(b.toString('latin1', 8, 12), 'WEBP');
+    assert.ok(b.length < 3000, `${f}.webp pesa ${b.length} bytes`);
+  }
+});
+
+test('paisaje (v5.2.0): la fábrica, el iglú y la basura son los dibujos del autor (WebP) y están guardados', () => {
+  const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+  const sc = readFileSync(new URL('../js/ui/scenery.js', import.meta.url), 'utf8');
+  for (const f of ['fabrica', 'iglu']) {
+    assert.ok(existsSync(new URL(`../assets/sprites/${f}.webp`, import.meta.url)), `existe ${f}.webp`);
+    assert.ok(sw.includes(`'./assets/sprites/${f}.webp'`), `${f}.webp está en el PRECACHE`);
+    assert.ok(sc.includes(`assets/sprites/${f}.webp`), `scenery.js usa ${f}.webp`);
+  }
+  const trash = [...sc.matchAll(/\['([a-z-]+)', \d+, \d+, \d+, -?\d+\]/g)].map((m) => m[1]);
+  assert.ok(trash.length >= 10, 'hay varias basuras en el suelo');
+  for (const n of trash) {
+    assert.ok(existsSync(new URL(`../assets/sprites/basura-${n}.webp`, import.meta.url)), `existe basura-${n}.webp`);
+    assert.ok(sw.includes(`'./assets/sprites/basura-${n}.webp'`), `basura-${n}.webp está en el PRECACHE`);
+  }
+  assert.ok(sc.includes("class: `sc-puff sc-puff--${i}`"), 'la fábrica sigue echando su humo');
 });

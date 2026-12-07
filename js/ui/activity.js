@@ -6,7 +6,7 @@ import * as G from '../game.js';
 import { $, $$, h } from './dom.js';
 import { state, store, today } from './context.js';
 import { pic } from './pics.js';
-import { t, tr, isEnglish } from '../i18n.js';
+import { t, tr, isSpanish } from '../i18n.js';
 
 let tab = store.pref.get('activity_tab') === 'week' ? 'week' : 'cal'; // el calendario va primero; recuerda la última pestaña vista
 let calView = null; // { y, m } del mes que se está viendo; null = el mes actual
@@ -122,7 +122,7 @@ function renderCalendar(focusKey) {
 function calendarDetail(key, sum) {
   if (!key) {
     if (!sum.best) return tr('Este mes no hay sesiones guardadas.');
-    return t('Tu mejor día fue el {day}, con {time}. Cumpliste la meta del polo {days}.', { day: isEnglish ? U.formatDayLong(sum.best.key) : U.formatDayLong(sum.best.key).toLowerCase(), time: U.formatMinutes(sum.best.min), days: U.plural(sum.goalDays, 'día', 'días') });
+    return t('Tu mejor día fue el {day}, con {time}. Cumpliste la meta del polo {days}.', { day: isSpanish ? U.formatDayLong(sum.best.key).toLowerCase() : U.formatDayLong(sum.best.key), time: U.formatMinutes(sum.best.min), days: U.plural(sum.goalDays, 'día', 'días') });
   }
   const d = state.daily[key] || G.emptyDay();
   const min = dayMinutes(key);
@@ -165,7 +165,8 @@ function calendarKeys(e) {
 
 export function bindActivity() {
   // Iniciales de los días (el calendario empieza el lunes)
-  if (isEnglish) $('.cal__week').replaceChildren(...['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => h('span', { text: d })));
+  // (v5.2.0) En otros idiomas, las letras de los días (de lunes a domingo) en ese idioma
+  if (!isSpanish) $('.cal__week').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((i) => h('span', { text: U.WEEKDAY_NARROW[i] })));
   $('#tabWeek').addEventListener('click', () => setTab('week'));
   $('#tabCal').addEventListener('click', () => setTab('cal'));
   for (const id of ['#tabWeek', '#tabCal']) {

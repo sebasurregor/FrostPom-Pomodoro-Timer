@@ -25,11 +25,11 @@ Este documento explica qué protege la app hoy, cuáles son sus límites honesto
 - Conflictos entre dos equipos: cada guardado lleva una versión; si no coincide, el servidor responde `save_conflict` y (v4.5) la app junta los cambios de los dos con la mezcla de tres copias (`js/merge.js`); lo que se sube siempre pasa por `validateState` y el servidor sigue quitando la cuenta local y la foto.
 - (v4.5) Reloj en vivo: `get_timer`, `set_timer` y `claim_block` son solo para cuentas con correo (`private.require_account`), validan el estado (objeto de máximo 2 KB, modo, estado y duración válidos), corrigen horas en el futuro o de hace más de 1 día y tienen límite de uso (30 cambios por minuto, 500 bloques anotados). No guardan identificadores del aparato.
 - "Eliminar mi cuenta" llama a `delete_my_cloud_account()`, que borra el progreso, el ranking y el usuario de `auth.users` (todo con `on delete cascade`).
-- Límite honesto: como "Confirm email" está apagado, alguien podría crear una cuenta con un correo que no es suyo. El dueño real la recupera con el código que llega a su correo ("¿Olvidaste la contraseña?"). Para cerrarlo del todo habría que encender "Confirm email" y agregar ese paso a la app.
+- (v5.3.0) **El correo se confirma con un código.** Con "Confirm email" encendido en Supabase, una cuenta con correo solo se termina de crear cuando la persona escribe el código que llegó a ese correo: nadie puede usar un correo ajeno. Si alguien había empezado una cuenta con tu correo sin confirmarla, al confirmar tú queda **tu** contraseña. Las cuentas que se crearon antes con correos ajenos se borran a mano (`docs/VERIFICAR-CORREO.md`, sección 4).
 
 ## 1e. CAPTCHA (v4.0.3)
 
-- **Cloudflare Turnstile** protege crear cuentas (con correo y anónimas), entrar con contraseña y pedir códigos (`js/captcha.js`, `js/cloud.js`). Supabase verifica cada token con la clave secreta, que vive solo en Supabase.
+- **Cloudflare Turnstile** protege crear cuentas (con correo y anónimas), entrar con contraseña y pedir códigos, también volver a pedir el de confirmar el correo (`/resend`, v5.3.0) (`js/captcha.js`, `js/cloud.js`). Supabase verifica cada token con la clave secreta, que vive solo en Supabase.
 - Se carga solo cuando hace falta y solo desde `https://challenges.cloudflare.com` (CSP: `script-src` y `frame-src`; Trusted Types: la regla `st-captcha` acepta únicamente esa dirección).
 - Cada token sirve una vez: la app pide uno nuevo por llamada. Renovar la sesión y `/verify` no lo necesitan.
 - Las cuentas de menores de 13 nunca cargan Turnstile.

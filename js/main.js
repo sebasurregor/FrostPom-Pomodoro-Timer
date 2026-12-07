@@ -33,7 +33,7 @@ import { needsSettle, currentPetId, petStatus } from './pet.js';
 import { renderSettings, bindSettings } from './ui/settings.js';
 import { onboarding, loginGate, createAccountFlow, renameIfBlocked, oauthReturn } from './ui/account.js';
 import { resumeOAuth } from './ui/oauth-ui.js';
-import { t, translateDom, isEnglish } from './i18n.js';
+import { t, translateDom, isSpanish } from './i18n.js';
 import { applyTheme } from './ui/theme.js';
 import { mountGateSnow } from './ui/gate-snow.js';
 import { initSheets, renderSheetTiles } from './ui/sheets.js';
@@ -42,6 +42,7 @@ import { bootBoard } from './ui/board-ui.js';
 import { bootCloud } from './ui/cloud-ui.js';
 import { bootLive } from './ui/live.js';
 import { initNative, isNative } from './ui/native-ui.js';
+import { initPerf } from './ui/perf.js';
 
 // =====================================================================
 // Pintar
@@ -172,7 +173,7 @@ function checkNewDay() {
   store.pref.set('last_day', now);
   const d = last && U.isDateKey(last) ? state.daily[last] : null;
   if (d && d.studySec >= 60) {
-    toast(t('Guardado automático: el {day} estudiaste {time}. Ya está en tu calendario.', { day: isEnglish ? U.formatDayLong(last) : U.formatDayLong(last).toLowerCase(), time: U.formatMinutes(d.studySec / 60) }), 'good', { icon: '📒', ms: 6500 });
+    toast(t('Guardado automático: el {day} estudiaste {time}. Ya está en tu calendario.', { day: isSpanish ? U.formatDayLong(last).toLowerCase() : U.formatDayLong(last), time: U.formatMinutes(d.studySec / 60) }), 'good', { icon: 'calendario', ms: 6500 });
   }
 }
 
@@ -229,7 +230,7 @@ function checkPet() {
   if (store.pref.get('pet_rip') === mark) return;
   store.pref.set('pet_rip', mark);
   const who = petLabel(petId);
-  toast(t('{pet} se murió de hambre. Tócalo para revivirlo con gemas.', { pet: who[0].toLocaleUpperCase() + who.slice(1) }), 'warn', { icon: '🪦', ms: 8000 });
+  toast(t('{pet} se murió de hambre. Tócalo para revivirlo con gemas.', { pet: who[0].toLocaleUpperCase() + who.slice(1) }), 'warn', { icon: 'alerta', ms: 8000 });
 }
 
 /**
@@ -242,7 +243,7 @@ function hintReducedMotion() {
   const asks = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!asks || state.settings.reduceMotion || store.pref.get('motion_hint')) return;
   store.pref.set('motion_hint', '1');
-  setTimeout(() => toast('Tu dispositivo pide menos movimiento. Si los animales y la nieve te molestan, activa "Menos animaciones" en Ajustes.', 'info', { icon: '🐧', ms: 8000 }), 2500);
+  setTimeout(() => toast('Tu dispositivo pide menos movimiento. Si los animales y la nieve te molestan, activa "Menos animaciones" en Ajustes.', 'info', { icon: 'pinguino', ms: 8000 }), 2500);
 }
 
 /** Bienvenida, inicio de sesión u oferta de crear cuenta, según el caso. */
@@ -258,6 +259,7 @@ async function greet() {
 }
 
 function boot() {
+  initPerf(); // (v5.1.0) modo liviano en celulares modestos (antes de armar el paisaje y la nieve)
   translateDom(); // textos fijos del HTML en el idioma elegido (antes de pintar)
   mountGateSnow(); // nevada suave de la pantalla de entrada
   watchTyping(); // en el celular, el paisaje se queda quieto mientras escribes

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FrostPom (v5.2.0): textos de respaldo (tr). Los de verdad los manda la app, en el idioma elegido en la app. -->
+<resources>
+    <string name="fp_widget_large">FrostPom sayacı</string>
+    <string name="fp_widget_small">FrostPom mini</string>
+    <string name="fp_widget_large_desc">Kutup manzarasında pomodoron, düğmeleriyle</string>
+    <string name="fp_widget_small_desc">Süre, çubuk ve başlatma/duraklatma düğmesi</string>
+    <string name="fp_mode_study">Odak oturumu</string>
+    <string name="fp_mode_break">Mola</string>
+    <string name="fp_mode_long">Uzun mola</string>
+    <string name="fp_short_study">Odak</string>
+    <string name="fp_short_break">Mola</string>
+    <string name="fp_short_long">Uzun mola</string>
+    <string name="fp_paused">Duraklatıldı</string>
+    <string name="fp_start">Başla</string>
+    <string name="fp_pause">Duraklat</string>
+    <string name="fp_resume">Devam et</string>
+    <string name="fp_skip">Geç</string>
+    <string name="fp_finish">Bitir ve kaydet</string>
+    <string name="fp_reset">Baştan başla</string>
+    <string name="fp_phrase_study">Odaklanma zamanı</string>
+    <string name="fp_phrase_study_idle">Sen hazır olunca</string>
+    <string name="fp_phrase_break">Dinlenme zamanı</string>
+    <string name="fp_phrase_break_idle">Molan seni bekliyor</string>
+    <string name="fp_bubble_study">Birlikte çalışıyoruz!</string>
+    <string name="fp_bubble_break">Mola zamanı!</string>
+    <string name="fp_done">Oturumunu kaydetmek için FrostPom’u aç.</string>
+    <string name="fp_end_study_title">Oturum tamamlandı!</string>
+    <string name="fp_end_study_body">Oturumunu kaydetmek ve XP’ni almak için FrostPom’a geri dön.</string>
+    <string name="fp_end_break_title">Mola bitti</string>
+    <string name="fp_end_break_body">Hazır olduğunda başka bir oturum başlat.</string>
+    <string name="fp_channel_timer">Pomodoro devam ediyor</string>
+    <string name="fp_channel_timer_desc">Düğmeleriyle birlikte pomodoro geri sayımın.</string>
+    <string name="fp_channel_alert">Pomodorolar ve hatırlatıcılar</string>
+    <string name="fp_channel_alert_desc">Bir blok bittiğinde ve hatırlatma saatinde haber verir.</string>
+</resources>

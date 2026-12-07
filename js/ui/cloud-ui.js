@@ -9,6 +9,8 @@
  *  - "Cerrar sesión": el progreso queda en tu cuenta y vuelves a "Inicia sesión" (no hace falta
  *    borrar nada). La foto se queda guardada en este equipo para cuando vuelvas.
  *  - Las cuentas de menores de 13 años viven solo en su dispositivo.
+ *  - (v5.3.0) Con "Confirm email" encendido en Supabase, al crear o conectar una cuenta con correo
+ *    llega un código: la cuenta queda lista cuando la persona lo escribe (verifyEmailFlow).
  */
 import * as SEC from '../security.js';
 import * as CLOUD from '../cloud.js';
@@ -54,8 +56,105 @@ export async function createOnline(email, password) {
     return { ok: true, session: await CLOUD.signUp(email, password) };
   } catch (e) {
     triedNow = true;
+    if (e.kind === 'confirm') markCodeSent(email); // (v5.3.0) llegó un código al correo
+    // (v5.3.0) Volvió del código para corregir algo y tocó "Crear cuenta" otra vez antes de 60 s:
+    // Supabase no envía otro correo todavía, pero el código de hace un momento sigue sirviendo.
+    if (e.kind === 'rate' && codeSentRecently(email)) return { ok: false, kind: 'confirm' };
     return { ok: false, kind: e.kind || 'server' };
   }
+}
+
+// ---------------------------------------------------------------------
+// (v5.3.0) Confirmar el correo con el código que llega al crear la cuenta
+// ---------------------------------------------------------------------
+const RESEND_WAIT_MS = 60_000; // Supabase no envía otro correo a la misma dirección antes de 60 s
+const codeSentAt = new Map();  // correo → cuándo se envió su último código (en esta pestaña)
+export function markCodeSent(email) { codeSentAt.set(CLOUD.cleanEmail(email), Date.now()); }
+/** ¿Se envió un código a este correo hace poco (sigue sirviendo)? */
+export function codeSentRecently(email) {
+  return Date.now() - (codeSentAt.get(CLOUD.cleanEmail(email)) || 0) < 10 * 60_000;
+}
+
+/**
+ * La ventana "Revisa tu correo": pide el código de 6 dígitos que Supabase envió a `email` y con él
+ * confirma la cuenta. Después deja `password` como contraseña en línea: si alguien había empezado
+ * a crear una cuenta con ese correo (sin confirmarla), Supabase conserva la contraseña de ese
+ * primer intento, y la que vale es la de quien demostró que el correo es suyo.
+ * Devuelve la sesión, o null si la persona tocó volver (por ejemplo, para corregir el correo).
+ */
+export async function verifyEmailFlow(email, password, { intro = '' } = {}) {
+  const code = h('input', { type: 'text', class: 'acc-input acc-input--code', id: 'veCode', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10', spellcheck: 'false', placeholder: '123456' });
+  const err = h('p', { class: 'form-error', role: 'alert' });
+  const resend = h('button', { type: 'button', class: 'link-btn', id: 'veResend' }, 'Reenviar el código');
+  const key = CLOUD.cleanEmail(email);
+  let session = null;
+  let timer = 0;
+  // El botón de reenviar espera los 60 s de Supabase y dice cuántos faltan
+  const tick = () => {
+    const left = Math.ceil((RESEND_WAIT_MS - (Date.now() - (codeSentAt.get(key) || 0))) / 1000);
+    if (left > 0) {
+      resend.disabled = true;
+      resend.textContent = t('Reenviar el código en {n} s', { n: left });
+    } else {
+      resend.disabled = false;
+      resend.textContent = tr('Reenviar el código');
+      clearInterval(timer);
+      timer = 0;
+    }
+  };
+  const startTick = () => { clearInterval(timer); tick(); timer = setInterval(tick, 1000); };
+  resend.addEventListener('click', async () => {
+    if (resend.disabled) return;
+    resend.disabled = true;
+    err.textContent = tr('Enviando…');
+    try {
+      await CLOUD.resendSignupCode(email);
+      markCodeSent(email);
+      err.textContent = tr('Te enviamos un código nuevo. Usa el del último correo.');
+    } catch (x) {
+      err.textContent = errText(x);
+      if (x.kind === 'rate') markCodeSent(email); // Supabase pide esperar: el contador vuelve a empezar
+    }
+    startTick();
+  });
+  const res = await openDialog({
+    className: 'dlg--onb dlg--gate dlg--verify',
+    dismissable: false,
+    back: 'back',
+    title: 'Revisa tu correo',
+    body: [
+      h('div', { class: 'onb__mascot' }, penguin('saludo', { size: 88 })),
+      h('p', { class: 'dlg__text', text: intro || t('Enviamos un código de 6 dígitos a {mail}. Escríbelo aquí para terminar de crear tu cuenta.', { mail: CLOUD.maskEmail(email) }) }),
+      h('p', { class: 'acc-hint', text: 'Si no aparece en unos minutos, mira en spam o en promociones.' }),
+      h('form', { class: 'pin-form', onsubmit: (e) => { e.preventDefault(); $('[data-primary]', dlg).click(); } },
+        h('label', { class: 'pin-label', for: 'veCode', text: 'Código' }), code, err,
+        h('button', { type: 'submit', hidden: true, tabindex: '-1' })),
+      h('p', { class: 'dlg__note' }, resend),
+      h('p', { class: 'dlg__note' }, h('button', { type: 'button', class: 'link-btn', id: 'veBack', onclick: () => dlg.close('back') }, '¿Escribiste mal el correo? Corrígelo')),
+    ],
+    actions: [{
+      label: 'Confirmar', value: 'ok', variant: 'btn--gold btn--xl', primary: true,
+      validate: async () => {
+        if (!/^\d{6,10}$/.test(code.value.replace(/\s+/g, ''))) { err.textContent = tr('Escribe el código de 6 dígitos que te llegó.'); code.focus(); return false; }
+        err.textContent = tr('Comprobando…');
+        try {
+          session = await CLOUD.verifySignupCode(email, code.value);
+        } catch (x) {
+          err.textContent = errText(x, x.kind === 'rate' ? 'login' : '');
+          code.select();
+          return false;
+        }
+        // El correo ya quedó confirmado. Si poner la contraseña falla (por ejemplo, se cortó el
+        // internet justo ahora), se sigue igual: casi siempre ya era esa, y si no, "¿Olvidaste la
+        // contraseña?" la arregla con otro código.
+        try { await CLOUD.updatePassword(session.access, password); } catch (x) { console.warn('[FrostPom] contraseña en línea:', x && x.kind); }
+        return true;
+      },
+    }],
+    onOpen: () => { startTick(); code.focus(); },
+  });
+  clearInterval(timer);
+  return res === 'ok' ? session : null;
 }
 
 /** Después de guardar la cuenta local: se guarda la sesión y se sube el progreso. */
@@ -85,6 +184,7 @@ export async function signInFlow(prefill = '', { signedOut = false, notice = '' 
   let session = null;
   let remote = null;
   let picked = '';
+  let unconfirmed = false; // (v5.3.0) la cuenta existe, pero su correo nunca se confirmó con el código
   // (v4.5.2) Mientras escribes, se prepara la entrada: al tocar "Entrar" ya no se espera a Cloudflare
   CLOUD.warmOnInput([mail, pass], 1);
   const res = await openDialog({
@@ -127,6 +227,7 @@ export async function signInFlow(prefill = '', { signedOut = false, notice = '' 
           console.info(`[FrostPom] Entrar: ${Date.now() - t0} ms en total`);
           return true;
         } catch (x) {
+          if (x.kind === 'unconfirmed') { unconfirmed = true; err.textContent = ''; return true; } // sigue con el código
           err.textContent = errText(x, 'login');
           hint.hidden = x.kind !== 'badlogin';
           pass.value = '';
@@ -146,6 +247,29 @@ export async function signInFlow(prefill = '', { signedOut = false, notice = '' 
     if (r.ok && (await oauthEnter(r.session, r.pending))) return true;
     setOAuthNotice(oauthFailText(r)); // se dice dentro de "Inicia sesión"
     return signInFlow(prefill, { signedOut, notice });
+  }
+  // (v5.3.0) La cuenta existe pero su correo no se confirmó (por ejemplo, alguien empezó a crearla y no
+  // escribió el código): se envía un código nuevo y, al escribirlo, se entra.
+  if (res === 'ok' && unconfirmed) {
+    const e = CLOUD.cleanEmail(mail.value);
+    try {
+      await CLOUD.resendSignupCode(e);
+      markCodeSent(e);
+    } catch (x) {
+      if (x.kind !== 'rate') { toast(errText(x), 'warn', { ms: 6000 }); return signInFlow(e); }
+      markCodeSent(e); // se envió uno hace menos de un minuto: ese sirve
+    }
+    const s = await verifyEmailFlow(e, pass.value, { intro: t('Tu correo todavía no está confirmado. Enviamos un código a {mail}: escríbelo para entrar.', { mail: CLOUD.maskEmail(e) }) });
+    if (!s) return signInFlow(e);
+    try {
+      session = s;
+      BOARD.forget();
+      await BOARD.adoptSession(session);
+      remote = await SYNC.pull();
+    } catch (x) {
+      toast(errText(x), 'warn', { ms: 6000 });
+      return signInFlow(e);
+    }
   }
   if (res !== 'ok' || !session) return false;
   if (!remote) {
@@ -488,7 +612,7 @@ async function forgotOnlineFlow(prefill = '') {
 // ---------------------------------------------------------------------
 // Conectar una cuenta de este equipo (Ajustes)
 // ---------------------------------------------------------------------
-export async function connectFlow({ pending = false } = {}) {
+export async function connectFlow({ pending = false, prefill = '' } = {}) {
   if (!state.account || !SYNC.enabled() || isOnline()) return;
   if (state.account.birth && !BOARD.oldEnough(state.account.birth)) {
     toast('Las cuentas en línea son para mayores de 13 años. Tu progreso sigue guardado en este dispositivo.', 'info', { ms: 6500 });
@@ -499,13 +623,14 @@ export async function connectFlow({ pending = false } = {}) {
   const guardian = guardianField('conGuardian');
   guardian.update(state.account.birth || '');
   if (b) b.onChange(() => guardian.update(b.value()));
-  const mail = h('input', { type: 'email', class: 'acc-input', id: 'conMail', maxlength: '254', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email', value: state.account.email || '' });
+  const mail = h('input', { type: 'email', class: 'acc-input', id: 'conMail', maxlength: '254', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email', value: prefill || state.account.email || '' });
   const pass = h('input', { type: 'password', class: 'acc-input', id: 'conPass', maxlength: '64', autocomplete: 'current-password' });
   const err = h('p', { class: 'form-error', role: 'alert' });
   let email = '';
   let birth = state.account.birth || '';
   let session = null;
   let needsCode = false;
+  let needsSignupCode = false; // (v5.3.0) cuenta nueva: falta el código que llegó al correo
   // (v4.5.2) Se prepara mientras escribes (hasta 2 llamadas: crear la cuenta y, si ya existía, entrar).
   // Nunca para menores de 13: sin la fecha elegida (o con menos de 13) no se prepara nada.
   CLOUD.warmOnInput([mail, pass], 2, () => (b ? !!b.value() && BOARD.oldEnough(b.value()) : true));
@@ -539,6 +664,12 @@ export async function connectFlow({ pending = false } = {}) {
         } catch (x) {
           // (v4.5.1) Una contraseña vieja que no cumple las reglas de las cuentas en línea
           if (x.kind === 'weak') { err.textContent = tr('Tu contraseña de FrostPom no cumple las reglas de las cuentas en línea. Cámbiala en Ajustes → Tu cuenta → Cambiar contraseña y vuelve a conectar.'); return false; }
+          // (v5.3.0) Llegó un código al correo (o llegó hace un momento y sigue sirviendo): se pide en la ventana siguiente
+          if (x.kind === 'confirm' || (x.kind === 'rate' && codeSentRecently(email))) {
+            markCodeSent(email);
+            needsSignupCode = true;
+            return true;
+          }
           if (x.kind !== 'exists') { err.textContent = errText(x); return false; }
         }
         // El correo ya tiene cuenta: si la contraseña es la misma, entra; si no, se confirma con un código
@@ -555,6 +686,10 @@ export async function connectFlow({ pending = false } = {}) {
   });
   if (res !== 'ok') return;
   const password = pass.value;
+  if (needsSignupCode) {
+    session = await verifyEmailFlow(email, password, { intro: t('Enviamos un código de 6 dígitos a {mail}. Escríbelo aquí para conectar tu cuenta.', { mail: CLOUD.maskEmail(email) }) });
+    if (!session) return connectFlow({ pending, prefill: email }); // volvió: puede corregir el correo
+  }
   if (needsCode) {
     session = await confirmEmailFlow(email);
     if (!session) return;

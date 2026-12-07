@@ -97,7 +97,7 @@ export default Object.freeze({
   'Acerca de': 'About',
   '. No reemplaza a un profesional: si el estrés no se va, pide ayuda.': '. It doesn’t replace a professional: if stress doesn’t go away, ask for help.',
   'Política de privacidad': 'Privacy policy',
-  'Banderas: Twemoji (CC BY 4.0), mediante la fuente Twemoji Country Flags. Íconos:': 'Flags: Twemoji (CC BY 4.0), via the Twemoji Country Flags font. Icons:',
+  'Íconos:': 'Icons:',
   '. Sonidos de concentración:': '. Focus sounds:',
   // (v5.0.0) créditos de las fuentes y de las marcas de los botones de inicio de sesión
   '. Fuentes: Lilita One, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.': '. Fonts: Lilita One, Nunito and Pixelify Sans (SIL Open Font License). Google, Microsoft and Discord are trademarks of their owners.',
@@ -147,6 +147,9 @@ export default Object.freeze({
 
   // ---------------------------------------------------------------- Compañeros
   'Pingüino': 'Penguin',
+  // (v5.1.0) Los animales del avatar (con ícono)
+  'Oso': 'Bear', 'Ballena': 'Whale', 'Tiburón': 'Shark', 'Delfín': 'Dolphin', 'Pulpo': 'Octopus', 'Cangrejo': 'Crab',
+  'Pez': 'Fish', 'Búho': 'Owl', 'Lobo': 'Wolf', 'Liebre': 'Hare', 'Pato': 'Duck',
   'Zorro Ártico': 'Arctic Fox',
   'Oso Polar': 'Polar Bear',
   'Oso Marino': 'Fur Seal',
@@ -176,7 +179,6 @@ export default Object.freeze({
   'Fogata': 'Campfire',
   'Lluvia y pájaros': 'Rain and birds',
   'Silencio': 'Silence',
-  '🔇 Silencio': '🔇 Silence',
   'Sonido de concentración: {name}. Toca para silenciar.': 'Focus sound: {name}. Tap to mute.',
   'Sonido de concentración apagado. Toca para activarlo.': 'Focus sound off. Tap to turn it on.',
 
@@ -711,7 +713,7 @@ export default Object.freeze({
   'Notificaciones activadas': 'Notifications on',
   'Notificaciones bloqueadas en el navegador': 'Notifications blocked in the browser',
   'versión {v}': 'version {v}',
-  '⚠️ Este navegador no deja guardar (¿modo privado?).': '⚠️ This browser won’t let us save (private mode?).',
+  'Este navegador no deja guardar (¿modo privado?).': 'This browser won’t let us save (private mode?).',
   'Guardado automático activo. Último guardado: hoy a las {time}.': 'Autosave on. Last saved: today at {time}.',
   'Guardado automático activo.': 'Autosave on.',
   'Listo: te avisaremos aunque la app esté en segundo plano.': 'Done: we’ll let you know even when the app is in the background.',
@@ -964,7 +966,7 @@ export default Object.freeze({
   "se murió de hambre": "starved",
   "Temas": "Themes",
   "Cerrar": "Close",
-  "✓ Tus pomodoros con internet suman en el ranking desde este dispositivo.": "✓ Your pomodoros with internet count on the leaderboard from this device.",
+  "Tus pomodoros con internet suman en el ranking desde este dispositivo.": "Your pomodoros with internet count on the leaderboard from this device.",
   "Tu sesión en línea se cerró": "Your online session was closed",
   "Por eso tus pomodoros no están sumando en el ranking (y tu progreso no se está guardando en tu cuenta). Vuelve a entrar con tu contraseña para arreglarlo.": "That’s why your pomodoros aren’t counting on the leaderboard (and your progress isn’t being saved to your account). Sign in again with your password to fix it.",
   "Tu sesión en línea se cerró: este pomodoro no sumará en el ranking. Vuelve a entrar en Ajustes → Tu cuenta.": "Your online session was closed: this pomodoro won’t count on the leaderboard. Sign in again in Settings → Your account.",
@@ -1223,4 +1225,16 @@ export default Object.freeze({
   'Google no dio permiso (consentimiento)': 'Google didn’t allow it (consent)',
   'error al iniciar': 'error starting',
   'iniciando…': 'starting…',
+  // (v5.3.0) Confirmar el correo con un código al crear la cuenta
+  "Tu correo todavía no está confirmado. Busca el código que te enviamos o pide uno nuevo.": "Your email isn’t confirmed yet. Look for the code we sent you or ask for a new one.",
+  "Reenviar el código": "Resend the code",
+  "Reenviar el código en {n} s": "Resend the code in {n} s",
+  "Te enviamos un código nuevo. Usa el del último correo.": "We sent you a new code. Use the one in the latest email.",
+  "Enviamos un código de 6 dígitos a {mail}. Escríbelo aquí para terminar de crear tu cuenta.": "We sent a 6-digit code to {mail}. Type it here to finish creating your account.",
+  "Si no aparece en unos minutos, mira en spam o en promociones.": "If it doesn’t show up in a few minutes, check spam or promotions.",
+  "¿Escribiste mal el correo? Corrígelo": "Typed the wrong email? Fix it",
+  "Escribe el código de 6 dígitos que te llegó.": "Type the 6-digit code you got.",
+  "Tu correo todavía no está confirmado. Enviamos un código a {mail}: escríbelo para entrar.": "Your email isn’t confirmed yet. We sent a code to {mail}: type it to sign in.",
+  "Enviamos un código de 6 dígitos a {mail}. Escríbelo aquí para conectar tu cuenta.": "We sent a 6-digit code to {mail}. Type it here to connect your account.",
+  "El correo de esa cuenta todavía no está verificado. Verifícalo allá (por ejemplo, en Discord) o crea tu cuenta con tu correo y una contraseña.": "That account’s email isn’t verified yet. Verify it there (for example, on Discord) or create your account with your email and a password.",
 });

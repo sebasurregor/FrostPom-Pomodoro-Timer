@@ -2,7 +2,7 @@
  * FrostPom — utilidades compartidas.
  * Módulo ES: lo usan el navegador y las pruebas de Node por igual (en Node, siempre en español).
  */
-import { lang, tr } from './i18n.js';
+import { lang, locale, tr, trRaw } from './i18n.js';
 
 export const pad2 = (n) => String(n).padStart(2, '0');
 export const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -65,10 +65,26 @@ export function localParts(date = new Date(), timeZone) {
 }
 
 const EN = lang === 'en';
-export const WEEKDAY_SHORT = EN ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-export const WEEKDAY_LONG = EN ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-export const MONTHS_SHORT = EN ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] : ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-export const MONTHS_LONG = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+// (v5.2.0) Español e inglés como siempre; los demás idiomas, con los nombres que da el sistema (Intl).
+const OTHER = lang !== 'en' && lang !== 'es';
+function intlNames(opts, n, at) {
+  try {
+    const f = new Intl.DateTimeFormat(locale, { ...opts, timeZone: 'UTC' });
+    return Array.from({ length: n }, (_, i) => f.format(at(i)));
+  } catch { return null; }
+}
+const dayAt = (i) => new Date(Date.UTC(2026, 10, 1 + i)); // 1 nov 2026 fue domingo
+const monthAt = (i) => new Date(Date.UTC(2026, i, 15));
+export const WEEKDAY_SHORT = (OTHER && intlNames({ weekday: 'short' }, 7, dayAt)) || (EN ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']);
+export const WEEKDAY_LONG = (OTHER && intlNames({ weekday: 'long' }, 7, dayAt)) || (EN ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']);
+/** Letra (o signo) corto de cada día, de domingo a sábado, para los calendarios. */
+export const WEEKDAY_NARROW = (OTHER && intlNames({ weekday: 'narrow' }, 7, dayAt)) || (EN ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['D', 'L', 'M', 'X', 'J', 'V', 'S']);
+export const MONTHS_SHORT = (OTHER && intlNames({ month: 'short' }, 12, monthAt)) || (EN ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] : ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']);
+export const MONTHS_LONG = (OTHER && intlNames({ month: 'long' }, 12, monthAt)) || (EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']);
+/** Una fecha con el formato del idioma activo (solo para los idiomas que no son español ni inglés). */
+function intlDate(d, opts) {
+  try { return new Intl.DateTimeFormat(locale, opts).format(d); } catch { return null; }
+}
 
 /**
  * Celdas de un mes para un calendario que empieza el lunes. Cada celda es la clave del día
@@ -87,16 +103,19 @@ export function monthCells(year, month) {
 /** "2026-11-01" → "Domingo 1 de noviembre" (en inglés: "Sunday, November 1"). */
 export function formatDayLong(key) {
   const d = parseDateKey(key);
+  if (OTHER) { const s = intlDate(d, { weekday: 'long', month: 'long', day: 'numeric' }); if (s) return s; }
   if (EN) return `${WEEKDAY_LONG[d.getDay()]}, ${MONTHS_LONG[d.getMonth()]} ${d.getDate()}`;
   return `${WEEKDAY_LONG[d.getDay()]} ${d.getDate()} de ${MONTHS_LONG[d.getMonth()]}`;
 }
 /** "1 de noviembre" / "November 1" */
 export function formatDayMonth(d) {
+  if (OTHER) { const s = intlDate(d, { month: 'long', day: 'numeric' }); if (s) return s; }
   return EN ? `${MONTHS_LONG[d.getMonth()]} ${d.getDate()}` : `${d.getDate()} de ${MONTHS_LONG[d.getMonth()]}`;
 }
 export function formatDateTime(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
+  if (OTHER) { const s = intlDate(d, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); if (s) return s; }
   if (EN) return `${MONTHS_SHORT[d.getMonth()]} ${d.getDate()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
@@ -117,7 +136,19 @@ export function formatMinutes(min) {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 export function plural(n, one, many) {
-  return `${n} ${tr(n === 1 ? one : many)}`;
+  const word = trRaw(n === 1 ? one : many);
+  // (v5.2.0) Idiomas con más de dos formas (ruso: 1 день, 2 дня, 5 дней). En su diccionario la
+  // palabra trae todas sus formas: 'one:день|few:дня|many:дней|other:дня'.
+  const w = word.includes('|') && word.includes(':') ? pluralForm(n, word) : word;
+  // Japonés, chino y coreano no separan el número de la palabra ("3日", "5次", "3일")
+  return /^[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(w) ? `${n}${w}` : `${n} ${w}`;
+}
+let pluralRules = null;
+export function pluralForm(n, forms) {
+  const map = Object.fromEntries(forms.split('|').map((f) => { const i = f.indexOf(':'); return [f.slice(0, i), f.slice(i + 1)]; }));
+  let cat = 'other';
+  try { cat = (pluralRules || (pluralRules = new Intl.PluralRules(locale))).select(n); } catch { /* sin Intl */ }
+  return map[cat] ?? map.other ?? Object.values(map)[0];
 }
 /** Minúsculas y sin tildes, para comparar textos ("Perú" → "peru"). */
 export function fold(text) {

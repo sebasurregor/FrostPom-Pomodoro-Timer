@@ -118,7 +118,7 @@ function request(timeout) {
         action: 'auth',
         appearance: 'interaction-only',
         theme: 'auto',
-        language: lang === 'en' ? 'en' : 'es',
+        language: lang.toLowerCase(), // (v5.2.0) Turnstile habla los 15 idiomas de FrostPom ('pt-br', 'zh-cn'…)
         // Sin reintento automático: si falla, la app sigue sola (y lo explica si Supabase lo exige).
         // Con reintento, Turnstile intentaba reiniciar a los 8 s una casilla ya quitada y dejaba
         // "Nothing to reset found for provided container" en la consola.

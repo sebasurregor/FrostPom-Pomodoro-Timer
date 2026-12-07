@@ -5,7 +5,7 @@ import * as U from '../util.js';
 import * as G from '../game.js';
 import * as C from '../catalog.js';
 import * as E from '../engine.js';
-import { countryName } from '../identity.js';
+import { countryName, animalName } from '../identity.js';
 import { $, h, fmtInt } from './dom.js';
 import { openDialog, confirmDialog } from './feedback.js';
 import { emblem } from './emblems.js';
@@ -20,7 +20,7 @@ import { pic } from './pics.js';
 import { state, mutate, today } from './context.js';
 import { config } from '../config.js';
 import { seasonFor, seasonById, daysLeft } from '../season.js';
-import { t, tr, isEnglish } from '../i18n.js';
+import { t, tr, isEnglish, isSpanish, locale } from '../i18n.js';
 
 async function changeCountryFlow() {
   let pick = state.profile.country;
@@ -64,7 +64,7 @@ function renderProfileCard() {
         state.profile.photo ? h('button', { type: 'button', class: 'btn btn--paper btn--sm', id: 'photoRemoveBtn', onclick: () => mutate((st) => { st.profile.photo = ''; }) }, 'Quitar foto') : null),
       h('p', { class: 'photo-note', text: state.profile.photo
         ? 'Tu foto se queda solo en este dispositivo. En el ranking, los demás ven tu animal.'
-        : t('Sin foto, te acompaña tu animal ({animal}). La foto se queda solo en este dispositivo.', { animal: state.profile.avatar }) })));
+        : t('Sin foto, te acompaña tu animal ({animal}). La foto se queda solo en este dispositivo.', { animal: tr(animalName(state.profile.avatar) || 'Pingüino') }) })));
 }
 
 async function uploadPhoto() {
@@ -168,7 +168,7 @@ function renderBadges() {
         onclick: () => select(a.id),
         onfocus: () => select(a.id),
       },
-      h('span', { class: 'badge__icon', 'aria-hidden': 'true', text: got ? a.icon : '?' }),
+      h('span', { class: 'badge__icon', 'aria-hidden': 'true' }, got ? pic(a.icon, 34) : '?'),
       h('span', { class: 'badge__name', text: a.name })));
   }));
   showBadgeCaption();
@@ -194,7 +194,11 @@ function renderSeasons() {
   const day = total - left + 1; // hoy cuenta como día jugado
   const pct = Math.round((day / total) * 100);
   const last = new Date(cur.end.getTime() - 86400000);
-  const short = (d) => (isEnglish ? `${U.MONTHS_SHORT[d.getMonth()]} ${d.getDate()}` : `${d.getDate()} ${U.MONTHS_SHORT[d.getMonth()]}`);
+  const short = (d) => {
+    if (isEnglish) return `${U.MONTHS_SHORT[d.getMonth()]} ${d.getDate()}`;
+    if (isSpanish) return `${d.getDate()} ${U.MONTHS_SHORT[d.getMonth()]}`;
+    try { return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(d); } catch { return `${d.getDate()}/${d.getMonth() + 1}`; }
+  };
   $('#seasonMeta').textContent = U.plural(state.seasons.length, 'terminada', 'terminadas');
   $('#seasonName').textContent = cur.name;
   $('#seasonLeft').textContent = left === 1 ? tr('¡Último día!') : t('Quedan {n} días', { n: left });

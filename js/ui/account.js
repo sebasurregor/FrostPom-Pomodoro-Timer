@@ -11,7 +11,7 @@ import * as FX from './effects.js';
 import { $, h, fmtInt } from './dom.js';
 import { toast, openDialog, confirmDialog, dlg } from './feedback.js';
 import { penguin } from './companions.js';
-import { countryPicker } from './widgets.js';
+import { countryPicker, avatarPic } from './widgets.js';
 import { chooseAndLoad, photoCropper } from './photo.js';
 import { pic } from './pics.js';
 import { skipPaywallToday, hasPlaySubscription, hasLifetime } from './premium.js';
@@ -19,7 +19,7 @@ import { oauthButtons, startOAuth, failText as oauthFailText, providerLabel, set
 import * as BOARD from '../board.js';
 import { birthField, applyRename, adoptEmailSession, deleteBoardOnAccountDelete, errorText as boardErrorText } from './board-ui.js';
 import * as SYNC from '../sync.js';
-import { createOnline, afterOnlineCreated, signInFlow, deleteOnlineAccount, changeOnlinePassword, isOnline, signOutOnline, justSignedOut, reloadApp, oauthEnter, oauthUnlock } from './cloud-ui.js';
+import { createOnline, afterOnlineCreated, signInFlow, deleteOnlineAccount, changeOnlinePassword, isOnline, signOutOnline, justSignedOut, reloadApp, oauthEnter, oauthUnlock, verifyEmailFlow } from './cloud-ui.js';
 import { state, store, mutate, migrated } from './context.js';
 import { t, tr } from '../i18n.js';
 import { guardianField, GUARDIAN_MISSING } from './guardian.js';
@@ -237,6 +237,8 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
       const c = await createOnline(mail, pass1.value);
       if (c.ok) { session = c.session; cloud = { online: true }; }
       else if (c.kind === 'offline') cloud = { cloudPending: true }; // se termina cuando haya internet
+      // (v5.3.0) "Confirm email" encendido: llegó un código al correo. La cuenta se guarda cuando lo escriba
+      else if (c.kind === 'confirm') cloud = { verifyEmail: mail };
       else { err.textContent = CLOUD.errorText(c); if (c.kind === 'exists') email.focus(); return null; }
     }
     try {
@@ -251,7 +253,28 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
   // (v5.0.0) ¿Ya está el permiso del adulto (si hace falta)? Para "Continuar con Google…" desde el formulario
   const guardianOk = (born) => !guardian || guardian.ok(born);
   const focusGuardian = () => guardian && guardian.focus();
-  return { nodes, validate, focus: () => name.focus(), setError, session: () => session, birthValue, guardianOk, focusGuardian, focusBirth: () => birth && birth.focus() };
+  return {
+    nodes, validate, focus: () => name.focus(), setError, session: () => session, birthValue, guardianOk, focusGuardian, focusBirth: () => birth && birth.focus(),
+    // (v5.3.0) Para confirmar el correo después del formulario (confirmEmailStep)
+    password: () => pass1.value,
+    setSession: (s) => { session = s; },
+  };
+}
+
+/**
+ * (v5.3.0) Con "Confirm email" encendido en Supabase, la cuenta en línea se crea sin sesión y llega
+ * un código al correo: aquí se pide. true = listo (rec ya es una cuenta en línea con su sesión en f);
+ * false = tocó volver (por ejemplo, para corregir el correo): el formulario se abre otra vez, con
+ * todo lo que ya había escrito. Sin código, la cuenta no se guarda en este equipo.
+ */
+async function confirmEmailStep(f, rec) {
+  if (!rec || !rec.verifyEmail) return true;
+  const session = await verifyEmailFlow(rec.verifyEmail, f.password());
+  if (!session) { f.setError(''); return false; }
+  f.setSession(session);
+  delete rec.verifyEmail;
+  rec.online = true;
+  return true;
 }
 
 /** Al abrir la app con cuenta, se pide la contraseña (una vez por pestaña). */
@@ -391,7 +414,7 @@ export async function createAccountFlow({ required = false } = {}) {
   const nick = state.profile.nick;
   const f = accountFields({ withEmail: true, withBirth: true, initialName: isValidNick(nick) && checkUsername(nick).ok ? nick : '' });
   let rec = null;
-  const res = await openDialog({
+  const form = {
     className: 'dlg--onb dlg--gate',
     dismissable: !required,
     title: 'Crea tu cuenta',
@@ -401,7 +424,13 @@ export async function createAccountFlow({ required = false } = {}) {
       { label: 'Crear cuenta', value: 'ok', variant: 'btn--gold', primary: true, validate: async () => { rec = await f.validate(); return !!rec; } },
     ].filter(Boolean),
     onOpen: f.focus,
-  });
+  };
+  let res;
+  for (;;) { // (v5.3.0) si vuelve del código del correo, el mismo formulario (con lo escrito) se abre otra vez
+    res = await openDialog(form);
+    if (res !== 'ok' || !rec || (await confirmEmailStep(f, rec))) break;
+    rec = null;
+  }
   if (res === 'ok' && rec) {
     mutate((s) => { s.account = rec; s.profile.nick = rec.username; });
     markUnlocked();
@@ -606,7 +635,7 @@ export async function onboarding() {
     oauthPick = { id, born };
     dlg.close('oauth');
   }
-  const res = await openDialog({
+  const form = {
     className: 'dlg--onb dlg--gate',
     dismissable: false,
     title: migrated ? '¡Tu app subió de nivel!' : '¡Hola! Crea tu cuenta de estudio',
@@ -630,7 +659,13 @@ export async function onboarding() {
       const n = takeOAuthNotice(); // (v4.9.0) por qué no se pudo entrar con Google…
       if (n) acc.setError(n); else acc.focus();
     },
-  });
+  };
+  let res;
+  for (;;) { // (v5.3.0) si vuelve del código del correo, la misma bienvenida (con lo escrito) se abre otra vez
+    res = await openDialog(form);
+    if (res !== 'ok' || !accRec || (await confirmEmailStep(acc, accRec))) break;
+    accRec = null;
+  }
   if (res === 'signin') {
     skipPaywallToday();
     if (await signInFlow()) return; // entró con su cuenta y trajo su progreso
@@ -700,7 +735,7 @@ async function askBirthFirst(provider) {
 /** Paso 2 del registro: foto de perfil opcional. Devuelve la foto (data URL) o null. */
 function photoStep(username, avatar) {
   let crop = null;
-  const stage = h('div', { class: 'onb-photo__stage' }, h('span', { class: 'avatar avatar--hero', text: avatar }));
+  const stage = h('div', { class: 'onb-photo__stage' }, h('span', { class: 'avatar avatar--hero' }, avatarPic(avatar, 128)));
   const err = h('p', { class: 'form-error', role: 'alert' });
   const pickBtn = h('button', { type: 'button', class: 'btn btn--paper', id: 'onbPhotoBtn', onclick: async () => {
     err.textContent = '';

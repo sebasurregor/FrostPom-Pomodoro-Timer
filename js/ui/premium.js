@@ -23,24 +23,25 @@ import * as BILL from '../billing.js';
 import * as PLAY from '../play-billing.js';
 import * as BOARD from '../board.js';
 import { isOnline, sessionOk, connectFlow, reconnectFlow } from './cloud-ui.js';
+import { remindersFollowPremium } from './native-ui.js';
 
 const crown = () => pic('corona', 84);
 const hero = (mood) => h('div', { class: 'premium__hero' }, h('span', { class: 'premium__crown' }, crown()), penguin(mood, { size: 96 }));
 
 const BENEFITS = [
   ['cofre', t('Regalo de bienvenida: {n} gemas', { n: fmtInt(E.PREMIUM_GEMS) }), ''],
-  ['🐻‍❄️', 'Una mascota de edición limitada', ''],
-  ['⏰', 'Recordatorios de tu horario de enfoque', ''],
-  ['⏱️', 'Duración del temporizador totalmente libre', ''],
-  ['🎨', 'Todos los temas, sonidos y tonos', ''],
+  ['oso', 'Una mascota de edición limitada', ''],
+  ['despertador', 'Recordatorios de tu horario de enfoque', ''],
+  ['cronometro', 'Duración del temporizador totalmente libre', ''],
+  ['paleta', 'Todos los temas, sonidos y tonos', ''],
   // (v5.0.0) Quitado "Más animaciones adorables en el temporizador": todavía no existen (no se puede
   // prometer algo que no trae). Y "Sin anuncios" decía de más: los anuncios para ganar gemas siguen
   // disponibles con Premium, aunque solo si tú los pides. Lo que Premium quita es el de pantalla completa.
-  ['🚫', 'Sin anuncios de pantalla completa', ''],
+  ['prohibido', 'Sin anuncios de pantalla completa', ''],
 ];
 
 const benefits = () => h('ul', { class: 'premium__list' }, BENEFITS.map(([icon, title, sub]) => h('li', {},
-  h('span', { class: 'premium__icon', 'aria-hidden': 'true' }, icon === 'cofre' ? pic('cofre', 30) : icon),
+  h('span', { class: 'premium__icon', 'aria-hidden': 'true' }, pic(icon, 30)), // (v5.1.0) íconos, ya no emojis
   h('span', {}, h('b', { text: title }), sub ? h('small', { text: sub }) : null))));
 
 export async function premiumDialog() {
@@ -473,6 +474,7 @@ export function initPlayPremium() {
 async function checkChange(before) {
   const now = isPremium();
   const e = paidEntry();
+  remindersFollowPremium(); // (v5.1.0) los recordatorios son de Premium
   if (now && !before) {
     await afterPaid({ quiet: true });
     toast('Tu Premium está activo. ¡Gracias por apoyar FrostPom!', 'good', { icon: pic('corona', 30) });

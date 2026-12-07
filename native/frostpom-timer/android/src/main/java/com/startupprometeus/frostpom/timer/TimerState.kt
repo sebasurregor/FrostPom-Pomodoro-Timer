@@ -28,6 +28,7 @@ data class TimerState(
     val companion: String = "pinguino",
     val theme: String = "auto", // auto | light | dark
     val doneMode: String = "", // con status = done: el modo que terminó
+    val pausedAt: Long = 0L, // (v5.1.0) en pausa: cuándo se pausó (ms, reloj del teléfono)
 ) {
     /** Lo que falta (ms) a la hora now. */
     fun remainingAt(now: Long): Long = if (status == RUNNING) max(0L, endAt - now) else max(0L, remainingMs)
@@ -49,27 +50,27 @@ data class TimerState(
     // Cada una devuelve el estado nuevo, o null si no aplica (por ejemplo, pausar algo en pausa).
 
     fun pause(now: Long): TimerState? =
-        if (status != RUNNING) null else copy(status = PAUSED, remainingMs = max(0L, endAt - now), endAt = 0L)
+        if (status != RUNNING) null else copy(status = PAUSED, remainingMs = max(0L, endAt - now), endAt = 0L, pausedAt = now)
 
     fun resume(now: Long): TimerState? =
-        if (status != PAUSED) null else copy(status = RUNNING, endAt = now + remainingMs)
+        if (status != PAUSED) null else copy(status = RUNNING, endAt = now + remainingMs, pausedAt = 0L)
 
     fun start(now: Long): TimerState? =
         if (status != IDLE) null
-        else copy(status = RUNNING, endAt = now + durationSec * 1000L, remainingMs = 0L, block = "", canFinish = mode == STUDY)
+        else copy(status = RUNNING, endAt = now + durationSec * 1000L, remainingMs = 0L, block = "", canFinish = mode == STUDY, pausedAt = 0L)
 
     /** Saltar: lo siguiente, en reposo (después del estudio, descanso; después del descanso, estudio). */
     fun skip(): TimerState? {
         if (status == DONE) return null
         val next = if (mode == STUDY) BREAK else STUDY
         val d = durationFor(next)
-        return copy(status = IDLE, mode = next, durationSec = d, endAt = 0L, remainingMs = d * 1000L, block = "", canFinish = false)
+        return copy(status = IDLE, mode = next, durationSec = d, endAt = 0L, remainingMs = d * 1000L, block = "", canFinish = false, pausedAt = 0L)
     }
 
     /** Reiniciar: el mismo bloque, desde el principio y en reposo. */
     fun reset(): TimerState? =
         if (status != RUNNING && status != PAUSED) null
-        else copy(status = IDLE, endAt = 0L, remainingMs = durationSec * 1000L, block = "", canFinish = false)
+        else copy(status = IDLE, endAt = 0L, remainingMs = durationSec * 1000L, block = "", canFinish = false, pausedAt = 0L)
 
     /**
      * (v4.7.3) ⏮ en el reproductor y en el widget: el mismo bloque desde el principio, y sigue
@@ -77,17 +78,23 @@ data class TimerState(
      */
     fun restart(now: Long): TimerState? =
         if (status != RUNNING && status != PAUSED) null
-        else copy(status = RUNNING, endAt = now + durationSec * 1000L, remainingMs = 0L, block = "", canFinish = mode == STUDY)
+        else copy(status = RUNNING, endAt = now + durationSec * 1000L, remainingMs = 0L, block = "", canFinish = mode == STUDY, pausedAt = 0L)
 
     /** "Terminar y guardar": solo estudio y con al menos 1 minuto hecho (como en la app). */
     fun finish(now: Long): TimerState? {
         if (mode != STUDY || (status != RUNNING && status != PAUSED) || elapsedAt(now) < MIN_SAVE_MS) return null
         val d = durationFor(BREAK)
-        return copy(status = IDLE, mode = BREAK, durationSec = d, endAt = 0L, remainingMs = d * 1000L, block = "", canFinish = false)
+        return copy(status = IDLE, mode = BREAK, durationSec = d, endAt = 0L, remainingMs = d * 1000L, block = "", canFinish = false, pausedAt = 0L)
     }
 
     /** Llegó a cero: queda esperando a que la app guarde el bloque. */
-    fun done(): TimerState = copy(status = DONE, doneMode = mode, endAt = 0L, remainingMs = 0L, canFinish = false)
+    fun done(): TimerState = copy(status = DONE, doneMode = mode, endAt = 0L, remainingMs = 0L, canFinish = false, pausedAt = 0L)
+
+    /**
+     * (v5.1.0) Qué tarjeta de enfoque es: cambia al empezar, pausar o seguir. Sirve para recordar
+     * que la quitaste de la cortina (TimerStore.hidden) y no volver a ponerla.
+     */
+    fun cardKey(): String = "$status|$mode|$endAt|$pausedAt"
 
     fun toJson(): JSONObject = JSONObject()
         .put("status", status)
@@ -103,6 +110,7 @@ data class TimerState(
         .put("companion", companion)
         .put("theme", theme)
         .put("doneMode", doneMode)
+        .put("pausedAt", pausedAt)
 
     companion object {
         const val IDLE = "idle"
@@ -115,6 +123,15 @@ data class TimerState(
         const val MIN_SAVE_MS = 60_000L
         private const val MIN_SEC = 60
         private const val MAX_SEC = 3 * 60 * 60
+
+        // (v5.1.0) La notificación de enfoque solo existe con un pomodoro de verdad (TimerNotification.show)
+        /** La tarjeta en pausa dura como mucho esto, contado desde la pausa; después no vuelve sola. */
+        const val PAUSED_CARD_MS = 10 * 60_000L
+        /** Un aviso del final atrasado (teléfono apagado, ahorro de batería) sale hasta 1 h después; luego ya no. */
+        const val LATE_END_ALERT_MS = 60 * 60_000L
+        const val CARD_SHOW = "show" // corriendo: se muestra o se pone al día
+        const val CARD_UPDATE = "update" // en pausa y a la vista: solo se pone al día (nunca se crea)
+        const val CARD_REMOVE = "remove" // en cualquier otro caso: se quita (y se cierra el reproductor)
 
         private val STATUSES = setOf(IDLE, RUNNING, PAUSED, DONE)
         private val MODES = setOf(STUDY, BREAK, LONG)
@@ -134,6 +151,33 @@ data class TimerState(
             val sameBlock = next.status == RUNNING && next.mode == prev.mode && kotlin.math.abs(next.endAt - prev.endAt) < 2000L
             return !sameBlock
         }
+
+        /**
+         * (v5.1.0) Qué puede hacer la notificación de enfoque con el reloj guardado. La regla: solo un
+         * pomodoro CORRIENDO puede crearla. En pausa solo se pone al día si ya se ve (el cambio de ⏸ a
+         * ▶), y por poco tiempo; nada en segundo plano (widget, encendido, actualización) la revive.
+         * shown = ¿está a la vista ahora? hidden = la tarjeta que la persona quitó (cardKey) o "".
+         */
+        fun cardFor(st: TimerState, now: Long, shown: Boolean, hidden: String): String = when {
+            st.status == RUNNING && st.endAt > now ->
+                if (!shown && hidden.isNotEmpty() && hidden == st.cardKey()) CARD_REMOVE else CARD_SHOW
+            st.status == PAUSED && shown && st.pausedAt > 0L && now >= st.pausedAt && now - st.pausedAt < PAUSED_CARD_MS -> CARD_UPDATE
+            else -> CARD_REMOVE
+        }
+
+        /**
+         * (v5.1.0) La app web no manda la hora de la pausa: se conserva la que había (mismo bloque en
+         * pausa) o se anota ahora. Fuera de la pausa siempre queda en 0.
+         */
+        fun withPauseTime(prev: TimerState, next: TimerState, now: Long): TimerState = when {
+            next.status != PAUSED -> if (next.pausedAt != 0L) next.copy(pausedAt = 0L) else next
+            prev.status == PAUSED && prev.pausedAt > 0L && prev.pausedAt <= now && prev.mode == next.mode && prev.block == next.block ->
+                next.copy(pausedAt = prev.pausedAt)
+            else -> next.copy(pausedAt = now)
+        }
+
+        /** (v5.1.0) ¿Todavía tiene sentido avisar que el bloque terminó? Hasta 1 h después del final. */
+        fun lateAlertOk(endAt: Long, now: Long): Boolean = endAt > 0L && now - endAt <= LATE_END_ALERT_MS
 
         /**
          * Lee un estado (de la app web o de lo guardado), revisando cada campo: lo que no sirve
@@ -171,6 +215,7 @@ data class TimerState(
                 companion = companion,
                 theme = theme,
                 doneMode = doneMode,
+                pausedAt = if (fixedStatus == PAUSED) max(0L, o.optLong("pausedAt")) else 0L,
             )
         }
     }
