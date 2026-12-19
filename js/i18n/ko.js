@@ -96,7 +96,7 @@ export default Object.freeze({
   "Política de privacidad": "개인정보처리방침",
   "Íconos:": "아이콘:",
   ". Sonidos de concentración:": ". 집중 사운드:",
-  ". Fuentes: Lilita One, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": ". 글꼴: Lilita One, Nunito, Pixelify Sans(SIL Open Font License). Google, Microsoft, Discord는 각 소유자의 상표입니다.",
+  ". Fuentes: Archivo, Plus Jakarta Sans, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": ". 글꼴: Archivo, Plus Jakarta Sans, Nunito, Pixelify Sans(SIL Open Font License). Google, Microsoft, Discord는 각 소유자의 상표입니다.",
   "Recordatorios de enfoque": "공부 알림",
   "Recordarme estudiar": "공부할 시간 알려 주기",
   "Funciona mientras la app está abierta o instalada.": "앱이 열려 있거나 설치되어 있을 때 작동해요.",

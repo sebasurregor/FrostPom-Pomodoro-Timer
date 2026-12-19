@@ -7,7 +7,9 @@
  *  - Solo se guarda en caché lo de este mismo sitio y respuestas correctas. Nunca respuestas de APIs
  *    ni de otros dominios (podrían contener datos personales).
  */
-const VERSION = '5.3.1';
+// (v6.0.0) Durante el rediseño Aurora cada fase cambia el número de -dev, así el navegador no se queda
+// con los estilos viejos guardados. Al terminar (Fase 10) vuelve a ser la versión de la app.
+const VERSION = '6.0.0-dev.1';
 const CACHE = `frostpom-${VERSION}`;
 const PRECACHE = [
   './',
@@ -136,7 +138,9 @@ const PRECACHE = [
   './js/ui/guardian.js', // (v5.0.0) el permiso del adulto (13 a 17 años)
   './js/ui/feeding.js',
   './js/ui/photo.js',
-  './assets/fonts/lilita-one-latin.woff2',
+  './assets/fonts/archivo-latin-var.woff2', // (v6.0.0) títulos (Aurora Editorial)
+  './assets/fonts/plus-jakarta-sans-latin-var.woff2', // (v6.0.0) el texto de la interfaz
+  './assets/fonts/lilita-one-latin.woff2', // la ventana «Siempre encima» y las páginas legales (hasta la Fase 4)
   './assets/fonts/nunito-latin-wght.woff2',
   './assets/fonts/pixelify-sans-latin.woff2',
   './assets/fonts/pixelify-sans-latin-ext.woff2',

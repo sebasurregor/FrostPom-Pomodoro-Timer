@@ -96,7 +96,7 @@ export default Object.freeze({
   "Política de privacidad": "سياسة الخصوصية",
   "Íconos:": "الأيقونات:",
   ". Sonidos de concentración:": ". أصوات التركيز:",
-  ". Fuentes: Lilita One, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": ". الخطوط: Lilita One وNunito وPixelify Sans (رخصة SIL Open Font License). Google وMicrosoft وDiscord علامات تجارية لأصحابها.",
+  ". Fuentes: Archivo, Plus Jakarta Sans, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": ". الخطوط: Archivo وPlus Jakarta Sans وNunito وPixelify Sans (رخصة SIL Open Font License). Google وMicrosoft وDiscord علامات تجارية لأصحابها.",
   "Recordatorios de enfoque": "تذكيرات المذاكرة",
   "Recordarme estudiar": "ذكّرني بالمذاكرة",
   "Funciona mientras la app está abierta o instalada.": "يعمل ما دام التطبيق مفتوحًا أو مثبّتًا.",

@@ -100,7 +100,7 @@ export default Object.freeze({
   'Íconos:': 'Icons:',
   '. Sonidos de concentración:': '. Focus sounds:',
   // (v5.0.0) créditos de las fuentes y de las marcas de los botones de inicio de sesión
-  '. Fuentes: Lilita One, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.': '. Fonts: Lilita One, Nunito and Pixelify Sans (SIL Open Font License). Google, Microsoft and Discord are trademarks of their owners.',
+  '. Fuentes: Archivo, Plus Jakarta Sans, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.': '. Fonts: Archivo, Plus Jakarta Sans, Nunito and Pixelify Sans (SIL Open Font License). Google, Microsoft and Discord are trademarks of their owners.',
   'Recordatorios de enfoque': 'Focus reminders',
   'Recordarme estudiar': 'Remind me to study',
   'Funciona mientras la app está abierta o instalada.': 'Works while the app is open or installed.',

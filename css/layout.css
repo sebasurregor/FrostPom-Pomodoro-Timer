@@ -16,7 +16,7 @@
 
 .view { padding-top: 14px; }
 .view__title {
-  font-family: var(--font-display);
+  font-family: var(--font-display); font-weight: var(--ae-display-weight); letter-spacing: -0.03em; /* (v6.0.0) Archivo ancho */
   font-size: clamp(1.9rem, 4vw + 1rem, 2.6rem);
   line-height: 1.05;
   text-shadow: 0 4px 0 var(--ink);

@@ -96,7 +96,7 @@ export default Object.freeze({
   "Política de privacidad": "Datenschutzerklärung",
   "Íconos:": "Icons:",
   ". Sonidos de concentración:": ". Fokus-Klänge:",
-  ". Fuentes: Lilita One, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": ". Schriften: Lilita One, Nunito und Pixelify Sans (SIL Open Font License). Google, Microsoft und Discord sind Marken ihrer jeweiligen Inhaber.",
+  ". Fuentes: Archivo, Plus Jakarta Sans, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": ". Schriften: Archivo, Plus Jakarta Sans, Nunito und Pixelify Sans (SIL Open Font License). Google, Microsoft und Discord sind Marken ihrer jeweiligen Inhaber.",
   "Recordatorios de enfoque": "Lern-Erinnerungen",
   "Recordarme estudiar": "Erinnere mich ans Lernen",
   "Funciona mientras la app está abierta o instalada.": "Funktioniert, solange die App offen oder installiert ist.",

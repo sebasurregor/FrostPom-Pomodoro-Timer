@@ -96,7 +96,7 @@ export default Object.freeze({
   "Política de privacidad": "隐私政策",
   "Íconos:": "图标：",
   ". Sonidos de concentración:": "。专注音效：",
-  ". Fuentes: Lilita One, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": "。字体：Lilita One、Nunito 和 Pixelify Sans（SIL Open Font License）。Google、Microsoft 和 Discord 是其各自所有者的商标。",
+  ". Fuentes: Archivo, Plus Jakarta Sans, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": "。字体：Archivo、Plus Jakarta Sans、Nunito 和 Pixelify Sans（SIL Open Font License）。Google、Microsoft 和 Discord 是其各自所有者的商标。",
   "Recordatorios de enfoque": "学习提醒",
   "Recordarme estudiar": "提醒我学习",
   "Funciona mientras la app está abierta o instalada.": "应用打开或已安装时有效。",

@@ -96,7 +96,7 @@ export default Object.freeze({
   "Política de privacidad": "Gizlilik politikası",
   "Íconos:": "Simgeler:",
   ". Sonidos de concentración:": ". Odak sesleri:",
-  ". Fuentes: Lilita One, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": ". Yazı tipleri: Lilita One, Nunito ve Pixelify Sans (SIL Open Font License). Google, Microsoft ve Discord sahiplerinin ticari markalarıdır.",
+  ". Fuentes: Archivo, Plus Jakarta Sans, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": ". Yazı tipleri: Archivo, Plus Jakarta Sans, Nunito ve Pixelify Sans (SIL Open Font License). Google, Microsoft ve Discord sahiplerinin ticari markalarıdır.",
   "Recordatorios de enfoque": "Çalışma hatırlatıcıları",
   "Recordarme estudiar": "Çalışmamı hatırlat",
   "Funciona mientras la app está abierta o instalada.": "Uygulama açıkken veya yüklüyken çalışır.",

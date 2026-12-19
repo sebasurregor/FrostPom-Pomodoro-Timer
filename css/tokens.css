@@ -156,6 +156,184 @@ html[data-theme="dark"] {
 }
 
 /* =====================================================================
+   Aurora Editorial (v6.0.0): los tokens del rediseño
+   Los nombres que la app ya usaba (--ink, --gold, --font-display…) se conservan: aquí solo cambian de
+   valor, y al lado queda el valor de la v5.3.1. Todo lo nuevo lleva el prefijo --ae-.
+   Las clases que usan estos tokens (.ae-display, .ae-glass, .ae-liquid, .ae-lens y el Liquid Glass
+   .ae-lq, .ae-lq-thick y .ae-lq-clear) están en components.css, sección «Aurora».
+   La hora del paisaje no depende del tema: el tema oscuro solo cambia las superficies.
+   ===================================================================== */
+:root {
+  /* ---------- Letras ---------- */
+  --font-display: "Archivo", "Nunito", system-ui, sans-serif;            /* antes: "Lilita One" */
+  --font-body: "Plus Jakarta Sans", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* antes: "Nunito" */
+  --font-pixel: "Pixelify Sans", monospace;                              /* se queda: etiquetas de los compañeros */
+  --ae-display-stretch: 125%;   /* Archivo ancho: títulos y números grandes */
+  --ae-display-weight: 900;
+  --ae-display-track: -0.045em; /* títulos de 30–38 px: entre -1.4 y -1.8 px */
+  --ae-display-ui-weight: 800;  /* (v6.0.0) Archivo en etiquetas, precios y botones mientras se rediseñan */
+
+  /* ---------- Color base ---------- */
+  --ink: #0D2346;               /* igual que antes */
+  --ae-ink-2: #4A5A78;          /* texto secundario sobre claro (6,9:1 sobre blanco) */
+  --gold: #FFC94D;              /* antes: #FFC531 */
+  --gold-deep: #F2AE2E;         /* antes: #E0A100 · sombra dura de los botones dorados */
+  --ae-gold-soft: #FFDB7E;      /* parte alta del degradado dorado */
+  --ae-coral: #D63B5E;          /* peligro en texto (más legible que --coral sobre blanco) */
+
+  /* Pasteles Aurora: fondos, burbujas y degradados (nunca texto) */
+  --ae-lav: #CDBAFF;
+  --ae-glacier: #B5D9FF;
+  --ae-mint: #BDE8C4;           /* --mint (#2ED8A3) sigue siendo el color del descanso */
+  --ae-peach: #FFCC9E;
+  --ae-amber: #FFDA92;
+  --ae-paper: #F4F4F7;          /* base del fondo aurora de las pantallas de acceso */
+
+  /* ---------- Superficies de cristal ---------- */
+  --ae-glass: rgba(255, 255, 255, .74);
+  --ae-glass-edge: rgba(255, 255, 255, .85);
+  --ae-glass-blur: 20px;
+  --ae-glass-shadow: 0 8px 24px rgba(13, 35, 70, .10);
+  --ae-chip: rgba(255, 255, 255, .66);
+  --ae-disc: rgba(255, 255, 255, .86);   /* centro del reloj */
+  --ae-track: rgba(13, 35, 70, .12);     /* fondo de barras */
+  --ae-sheet: rgba(255, 255, 255, .97);
+
+  /* Liquid Glass: barra de pestañas y bandeja */
+  --ae-liquid-bg: linear-gradient(180deg, rgba(255, 255, 255, .46), rgba(255, 255, 255, .20));
+  --ae-liquid-filter: blur(18px) saturate(1.9) brightness(1.06);
+  --ae-liquid-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .95),
+    inset 0 -1px 0 rgba(255, 255, 255, .4),
+    inset 1px 0 0 rgba(255, 255, 255, .45),
+    inset -1px 0 0 rgba(255, 255, 255, .45),
+    0 0 0 .5px rgba(13, 35, 70, .10),
+    0 16px 34px rgba(13, 35, 70, .20);
+  /* Lente dorada de la pestaña activa */
+  --ae-lens-bg: linear-gradient(180deg, rgba(255, 231, 150, .96), rgba(255, 201, 77, .88));
+  --ae-lens-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .9),
+    inset 0 -3px 8px rgba(242, 174, 46, .45),
+    0 0 0 .5px rgba(176, 127, 0, .25),
+    0 6px 14px rgba(242, 174, 46, .35);
+
+  /* ---------- Forma ---------- */
+  --ae-r-chip: 14px;
+  --ae-r-hud: 22px;
+  --ae-r-card: 24px;
+  --ae-r-sheet: 32px;
+  --ae-r-pill: 999px;
+  --ae-target: 44px;            /* mínimo para todo lo que se toca */
+  --ae-cta-h: 62px;
+  --ae-cta-shadow: 0 12px 26px rgba(13, 35, 70, .22);
+  --ae-gold-drop: 0 4px 0 var(--gold-deep);
+
+  /* ---------- Movimiento (la app hoy no tiene tokens de movimiento) ---------- */
+  --ae-dur-press: 150ms;
+  --ae-dur-fast: 180ms;
+  --ae-dur-ui: 300ms;           /* coincide con dlg-in, toast-in y sheet-in */
+  --ae-dur-sheet: 520ms;
+  --ae-dur-pop: 700ms;
+  --ae-dur-celebrate: 1100ms;
+  --ae-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ae-ease-spring: cubic-bezier(.34, 1.45, .64, 1);
+
+  /* ---------- Paisaje por hora del día (independiente del tema) ---------- */
+  --ae-sky-amanecer: #8FAFE3, #F3C3B4, #FCE4D2;   --ae-sun-amanecer: #FFE1B8;
+  --ae-sky-dia: #7FB2EC, #BFDBF6, #EAF4FD;        --ae-sun-dia: #FFF4CF;
+  --ae-sky-atardecer: #5C64AE, #D98E92, #F6C39E;  --ae-sun-atardecer: #FFC28A;
+  --ae-sky-noche: #0A1230, #17295C, #2E4A82;      --ae-sun-noche: #F6F1DA;
+  /* montañas lejos / medio / cerca */
+  --ae-mtn-dia: #B9CCEB, #93C0ED, #749EDA;
+  --ae-mtn-amanecer: #C3C9EA, #9DBAE6, #7E9FD8;
+  --ae-mtn-atardecer: #B7A6CF, #9A9ACB, #7B86C2;
+  --ae-mtn-noche: #34497C, #283F72, #1F3466;
+  --ae-aurora: #7CF0C0, #B48CFF;                  /* franjas borrosas de la noche */
+}
+
+/* Tema oscuro (solo la interfaz; el cielo sigue la hora) */
+html[data-theme="dark"] {
+  --ae-ink-2: #A9B6CC;
+  --ae-glass: rgba(20, 32, 55, .74);
+  --ae-glass-edge: rgba(255, 255, 255, .12);
+  --ae-chip: rgba(20, 32, 55, .6);
+  --ae-disc: rgba(20, 32, 55, .86);
+  --ae-track: rgba(255, 255, 255, .16);
+  --ae-sheet: rgba(20, 32, 55, .97);
+  --ae-liquid-bg: linear-gradient(180deg, rgba(58, 78, 122, .55), rgba(18, 28, 52, .45));
+  --ae-liquid-filter: blur(18px) saturate(1.8) brightness(1.05);
+  --ae-liquid-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .35),
+    inset 0 -1px 0 rgba(255, 255, 255, .10),
+    inset 0 0 0 .5px rgba(255, 255, 255, .22),
+    0 16px 34px rgba(0, 0, 0, .35);
+}
+
+/* Liquid Glass v2 (estilo iOS 26): regular, grueso y claro */
+:root {
+  --ae-lq-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.64));
+  --ae-lq-filter: blur(16px) saturate(1.9) brightness(1.06);
+  --ae-lq-shadow:
+    inset 0 1.5px 0 #FFFFFF,
+    inset 0 -1px 0 rgba(255,255,255,.6),
+    inset 1px 0 0 rgba(255,255,255,.55),
+    inset -1px 0 0 rgba(255,255,255,.55),
+    inset 0 -12px 20px -14px rgba(255,255,255,.9),
+    0 0 0 .5px rgba(13,35,70,.14),
+    0 12px 28px rgba(13,35,70,.16);
+  --ae-lq-thick-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.6), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg, rgba(255,255,255,.88), rgba(248,251,255,.80));
+  --ae-lq-thick-filter: blur(26px) saturate(1.8);
+  --ae-lq-thick-shadow:
+    inset 0 1.5px 0 #FFFFFF,
+    inset 0 -1px 0 rgba(255,255,255,.7),
+    inset 0 0 0 1px rgba(255,255,255,.5),
+    0 0 0 .5px rgba(13,35,70,.12),
+    0 24px 50px rgba(13,35,70,.28);
+  --ae-lq-clear-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.75), rgba(255,255,255,0) 62%),
+    rgba(255,255,255,.26);
+  --ae-lq-clear-shadow:
+    inset 0 1px 0 #FFFFFF,
+    inset 0 0 0 1px rgba(255,255,255,.55),
+    inset 0 -6px 10px -6px rgba(255,255,255,.85),
+    0 2px 6px rgba(13,35,70,.10);
+  --ae-ink-2-on-glass: #2F3B54;   /* texto secundario pequeño encima del cristal (rango, «Clásico», «hoy», avisos) */
+}
+html[data-theme="dark"] {
+  --ae-lq-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.14), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg, rgba(40,56,92,.72), rgba(16,26,48,.62));
+  --ae-lq-filter: blur(16px) saturate(1.7) brightness(1.02);
+  --ae-lq-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -1px 0 rgba(255,255,255,.10),
+    inset 0 0 0 .5px rgba(255,255,255,.22),
+    inset 0 -12px 20px -14px rgba(160,190,255,.35),
+    0 12px 28px rgba(0,0,0,.35);
+  --ae-lq-thick-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.10), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg, rgba(26,38,66,.92), rgba(16,24,44,.86));
+  --ae-lq-thick-filter: blur(26px) saturate(1.7);
+  --ae-lq-thick-shadow:
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 0 0 .5px rgba(255,255,255,.18),
+    0 24px 50px rgba(0,0,0,.40);
+  --ae-lq-clear-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.22), rgba(255,255,255,0) 62%),
+    rgba(255,255,255,.07);
+  --ae-lq-clear-shadow:
+    inset 0 1px 0 rgba(255,255,255,.36),
+    inset 0 0 0 1px rgba(255,255,255,.14),
+    inset 0 -6px 10px -6px rgba(170,200,255,.30),
+    0 2px 6px rgba(0,0,0,.25);
+  --ae-ink-2-on-glass: #A9B6CC;   /* texto secundario pequeño encima del cristal (rango, «Clásico», «hoy», avisos) */
+}
+
+/* =====================================================================
    Computador (900 px o más)
    ===================================================================== */
 @media (min-width: 900px) {

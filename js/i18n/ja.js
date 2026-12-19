@@ -96,7 +96,7 @@ export default Object.freeze({
   "Política de privacidad": "プライバシーポリシー",
   "Íconos:": "アイコン：",
   ". Sonidos de concentración:": "。集中サウンド：",
-  ". Fuentes: Lilita One, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": "。フォント：Lilita One、Nunito、Pixelify Sans（SIL Open Font License）。Google、Microsoft、Discord は各社の商標です。",
+  ". Fuentes: Archivo, Plus Jakarta Sans, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": "。フォント：Archivo、Plus Jakarta Sans、Nunito、Pixelify Sans（SIL Open Font License）。Google、Microsoft、Discord は各社の商標です。",
   "Recordatorios de enfoque": "勉強リマインダー",
   "Recordarme estudiar": "勉強の時間を知らせる",
   "Funciona mientras la app está abierta o instalada.": "アプリを開いているか、インストールしているときに使えます。",

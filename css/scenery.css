@@ -205,7 +205,7 @@ html[data-theme="dark"] .scenery::after { content: ""; position: absolute; inset
   border: 2.5px solid var(--ink);
   background: var(--surface);
   color: var(--text);
-  font-family: var(--font-display);
+  font-family: var(--font-display); font-weight: var(--ae-display-ui-weight);
   font-size: 0.95rem;
   line-height: 1.1;
   white-space: nowrap;

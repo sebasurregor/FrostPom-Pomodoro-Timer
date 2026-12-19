@@ -96,7 +96,7 @@ export default Object.freeze({
   "Política de privacidad": "Chính sách quyền riêng tư",
   "Íconos:": "Biểu tượng:",
   ". Sonidos de concentración:": ". Âm thanh tập trung:",
-  ". Fuentes: Lilita One, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": ". Phông chữ: Lilita One, Nunito và Pixelify Sans (SIL Open Font License). Google, Microsoft và Discord là nhãn hiệu của chủ sở hữu.",
+  ". Fuentes: Archivo, Plus Jakarta Sans, Nunito y Pixelify Sans (SIL Open Font License). Google, Microsoft y Discord son marcas de sus dueños.": ". Phông chữ: Archivo, Plus Jakarta Sans, Nunito và Pixelify Sans (SIL Open Font License). Google, Microsoft và Discord là nhãn hiệu của chủ sở hữu.",
   "Recordatorios de enfoque": "Nhắc nhở học tập",
   "Recordarme estudiar": "Nhắc tôi học",
   "Funciona mientras la app está abierta o instalada.": "Hoạt động khi ứng dụng đang mở hoặc đã được cài đặt.",

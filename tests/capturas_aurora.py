@@ -43,7 +43,7 @@ class Capturas(V.Fotos):
         self.ctx = browser.new_context(
             viewport={'width': self.ancho, 'height': self.alto}, device_scale_factor=1,
             is_mobile=self.celular, has_touch=self.celular,
-            locale={'en': 'en-US', 'ar': 'ar', 'ja': 'ja-JP'}.get(idioma, 'es-CO'), timezone_id='America/Bogota',
+            locale={'en': 'en-US', 'ar': 'ar', 'ja': 'ja-JP', 'ru': 'ru-RU', 'de': 'de-DE', 'vi': 'vi-VN'}.get(idioma, 'es-CO'), timezone_id='America/Bogota',
             color_scheme=self.tema, reduced_motion='reduce' if movimiento == 'menos' else 'no-preference',
             service_workers='block')
         self.ctx.add_init_script(V.AZAR_FIJO)
@@ -111,14 +111,17 @@ def main():
     ap.add_argument('--salida', default='capturas/antes')
     ap.add_argument('--solo', help='solo las pantallas cuyo nombre contiene este texto')
     ap.add_argument('--rapido', action='store_true', help='sin los lotes de idiomas y «Menos animaciones»')
+    ap.add_argument('--idiomas', default='en,ar,ja', help='idiomas del lote corto, separados por comas')
+    ap.add_argument('--tamanos', default='cel-393,web-1440', help='tamaños, separados por comas')
     args = ap.parse_args()
     args.pantalla = None
     args.update = False
     srv, url = V.servir()
-    combos = [(t, tema, 'es', 'normal', lote_completo) for t in TAMANOS for tema in TEMAS]
+    tams = [t for t in TAMANOS if t[0] in args.tamanos.split(',')]
+    combos = [(t, tema, 'es', 'normal', lote_completo) for t in tams for tema in TEMAS]
     if not args.rapido:
-        combos += [(t, ('claro', 'light'), 'es', 'menos', lote_corto) for t in TAMANOS]
-        combos += [(t, ('claro', 'light'), idioma, 'normal', lote_corto) for t in TAMANOS for idioma in ('en', 'ar', 'ja')]
+        combos += [(t, ('claro', 'light'), 'es', 'menos', lote_corto) for t in tams]
+        combos += [(t, ('claro', 'light'), idioma, 'normal', lote_corto) for t in tams for idioma in args.idiomas.split(',')]
     total = 0
     with sync_playwright() as p:
         browser = p.chromium.launch()
