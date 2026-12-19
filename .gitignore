@@ -19,3 +19,9 @@ native/frostpom-timer/android/.gradle/
 .agents/
 .mcp.json
 skills-lock.json
+
+# Rediseño Aurora Editorial (v6.0.0): el paquete de diseño se queda solo en este computador.
+# No se sube a GitHub (GitHub Pages lo publicaría) ni entra en la app de Android (tools/app-www.mjs).
+docs/rediseno-aurora/
+# Capturas del rediseño (tests/capturas_aurora.py): antes y después
+capturas/

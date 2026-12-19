@@ -49,7 +49,7 @@ Elige cuánto quieres estudiar (25 + 5, 50 + 10 o tu propio ritmo) y concéntrat
 
 Privacidad primero: no pedimos tu nombre real y tu foto nunca sale de tu teléfono. Si tienes menos de 13 años, todo se guarda solo en tu dispositivo y nunca ves anuncios. Los anuncios nunca aparecen mientras estudias.
 
-Disponible en español e inglés.
+Disponible en 15 idiomas: Español, English, Deutsch, Français, 日本語, 한국어, Português (BR), Русский, Italiano, Indonesia, عربي, Türkçe, Tiếng Việt, 简体中文 y 繁體中文.
 ```
 
 ---
@@ -89,7 +89,7 @@ Pick how long you want to study (25 + 5, 50 + 10 or your own pace) and focus whi
 
 Privacy first: we don't ask for your real name and your photo never leaves your phone. If you are under 13, everything is stored only on your device and you never see ads. Ads never appear while you study.
 
-Available in English and Spanish.
+Available in 15 languages: Español, English, Deutsch, Français, 日本語, 한국어, Português (BR), Русский, Italiano, Indonesia, عربي, Türkçe, Tiếng Việt, 简体中文 and 繁體中文.
 ```
 
 ---
