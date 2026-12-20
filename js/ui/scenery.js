@@ -1,8 +1,17 @@
 /*
  * FrostPom — paisaje polar del fondo.
- * Estilo simple con montañas en #93c0ed, #749eda y #2d68bc, nieve y animales que pasan.
- * - El cielo sigue la hora real: amanecer, día, atardecer y noche (data-phase).
- *   De noche hay estrellas, luna, aurora y una fogata con el oso polar asando malvaviscos.
+ * (v6.0.0) Aurora Editorial: los colores de cada hora salen de los tableros AE-Enfocar-* (amanecer,
+ * día y atardecer) y la noche es la escena de noche ártica del nivel B (NA-enfocar).
+ * - El cielo sigue la hora real: amanecer, día, atardecer y noche (data-phase). No depende del tema:
+ *   el tema oscuro solo cambia las superficies de la interfaz.
+ * - Capas, de atrás hacia adelante:
+ *     1. el cielo (un degradado por hora, en CSS);
+ *     2. el sol o la luna con su halo, y las estrellas (un SVG en porcentajes de la pantalla);
+ *     3. de noche: estrellas que titilan, la estrella fugaz y la aurora que respira;
+ *     4. el dibujo: montañas en 3 planos, mar helado, nieve, iglú, fogata, oso y zorro con malvaviscos;
+ *     5. de noche: los icebergs a la deriva y su reflejo;
+ *     6. los animales que caminan y la nieve que cae.
+ *   Lo que se anima (capas 3 y 5) va fuera del dibujo grande: así moverlo no obliga a repintarlo.
  * - Si el estudiante deja de estudiar, aparecen esmog, una fábrica, basura, petróleo y
  *   nieve sucia. Se controla con la variable CSS --p (0 = limpio, 1 = muy contaminado).
  * - Clima (data-weather): despejado, nieve ligera, nevando o nevada fuerte (ver weather.js).
@@ -101,48 +110,34 @@ function buildSvg() {
 
   return s('svg', { class: 'scenery__svg', viewBox: `0 0 ${SCENE_W} ${SCENE_H}`, preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true', focusable: 'false' },
     s('defs', {},
-      vertical('scSkyDay', [[0, '#3F86D6'], [0.5, '#7DB3EA'], [0.75, '#B9D8F6'], [1, '#E3F0FC']]),
-      vertical('scSkyDawn', [[0, '#2B5DA8'], [0.45, '#8DA6DA'], [0.68, '#F4B7C3'], [1, '#FFD9A8']]),
-      vertical('scSkyDusk', [[0, '#23468A'], [0.45, '#7C6FB4'], [0.66, '#E9909E'], [1, '#FFB27A']]),
-      vertical('scSkyNight', [[0, '#061430'], [0.5, '#0F2A5C'], [0.8, '#1F4782'], [1, '#2d5a9a']]),
       s('radialGradient', { id: 'scFire', cx: '0.5', cy: '0.5', r: '0.5' },
-        s('stop', { offset: 0, 'stop-color': '#FFB86B', 'stop-opacity': 0.55 }),
-        s('stop', { offset: 1, 'stop-color': '#FFB86B', 'stop-opacity': 0 })),
-      lg('scSnow', [[0, '#F2F8FF'], [1, '#CFE3F8']]),
+        s('stop', { offset: 0, 'stop-color': '#FFA64D', 'stop-opacity': 0.55 }),
+        s('stop', { offset: 0.45, 'stop-color': '#FF8C3C', 'stop-opacity': 0.22 }),
+        s('stop', { offset: 1, 'stop-color': '#FF8C3C', 'stop-opacity': 0 })),
+      // (v6.0.0) La nieve cambia de color con la hora (css/scenery.css: .sc-snow-a y .sc-snow-b)
+      s('linearGradient', { id: 'scSnow', x1: 0, y1: 0, x2: 0, y2: 1 },
+        s('stop', { class: 'sc-snow-a', offset: 0, 'stop-color': '#F7FBFF' }),
+        s('stop', { class: 'sc-snow-b', offset: 1, 'stop-color': '#E6EFF9' })),
       vertical('scSmog', [[0, '#3E3C38', 0.65], [0.55, '#7D7666', 0.85], [1, '#9A9281', 0.75]]),
-      lg('scAurora', [[0, '#5EF2C8', 0], [0.3, '#5EF2C8', 0.55], [0.6, '#7FB6FF', 0.45], [1, '#B98CFF', 0]], 1, 0),
       lg('scOil', [[0, '#14131A'], [0.5, '#2A2433'], [1, '#14131A']], 1, 0),
       vertical('scBlizzard', [[0, '#FFFFFF', 0.05], [0.55, '#EAF3FF', 0.45], [1, '#FFFFFF', 0.6]])),
-    tallRect('sc-sky sc-sky--day', 'url(#scSkyDay)'),
-    tallRect('sc-sky sc-sky--dawn', 'url(#scSkyDawn)'),
-    tallRect('sc-sky sc-sky--dusk', 'url(#scSkyDusk)'),
-    tallRect('sc-sky sc-sky--night', 'url(#scSkyNight)'),
-    s('g', { class: 'sc-stars' }, ...[[120, 80], [260, 150], [420, 60], [610, 120], [780, 40], [930, 140], [1110, 70], [1280, 130], [1380, 50], [520, 200], [1010, 210], [200, 240]].map(([x, y], i) =>
-      s('circle', { cx: x, cy: y, r: i % 3 === 0 ? 2.2 : 1.4, fill: '#ffffff', opacity: '0.85' }))),
-    s('g', { class: 'sc-aurora' },
-      s('path', { d: 'M-40 230 C200 150 380 290 640 210 C900 130 1080 270 1480 170 L1480 250 C1080 350 900 220 640 300 C380 380 200 240 -40 320 Z', fill: 'url(#scAurora)' }),
-      s('path', { d: 'M-40 300 C260 240 460 340 760 280 C1040 220 1220 320 1480 260 L1480 300 C1220 360 1040 270 760 330 C460 390 260 290 -40 350 Z', fill: 'url(#scAurora)', opacity: '0.6' })),
-    s('ellipse', { class: 'sc-glow', cx: 720, cy: 580, rx: 820, ry: 120, fill: '#F9C9D3', opacity: '0.45' }),
-    s('circle', { class: 'sc-sun sc-sun--day', cx: 1040, cy: 250, r: 40, fill: '#FFF3C4' }),
-    s('circle', { class: 'sc-sun sc-sun--dawn', cx: 330, cy: 545, r: 44, fill: '#FFE0A8' }),
-    s('circle', { class: 'sc-sun sc-sun--dusk', cx: 1110, cy: 545, r: 46, fill: '#FFC28A' }),
-    s('g', { class: 'sc-moon' },
-      s('circle', { cx: 1080, cy: 170, r: 30, fill: '#F4F1E4' }),
-      s('circle', { cx: 1070, cy: 162, r: 6, fill: '#DDD8C4' }),
-      s('circle', { cx: 1090, cy: 182, r: 4, fill: '#DDD8C4' })),
-    s('polygon', { points: ridge(far, 600), fill: '#93c0ed' }),
+    s('polygon', { class: 'sc-mtn sc-mtn--far', points: ridge(far, 600), fill: '#B9CCEB' }),
     ...caps(far, 500, 26, 600),
-    s('polygon', { points: ridge(mid, 660), fill: '#749eda' }),
+    s('polygon', { class: 'sc-mtn sc-mtn--mid', points: ridge(mid, 660), fill: '#93C0ED' }),
     ...caps(mid, 600, 22, 660),
     // Fábrica (aparece con la contaminación)
     // (v5.2.0) El dibujo de la fábrica que eligió el autor (assets/sprites/fabrica.webp), con su humo
     s('g', { class: 'sc-factory' },
       s('image', { href: 'assets/sprites/fabrica.webp', x: 758, y: 574, width: 150, height: 136.4, preserveAspectRatio: 'xMidYMid meet' }),
       ...smoke),
-    s('polygon', { points: ridge(near, 720), fill: '#2d68bc' }),
-    s('path', { d: 'M0 742 Q240 722 480 740 T960 736 T1440 734 V900 H0 Z', fill: 'url(#scSnow)' }),
-    s('rect', { y: SCENE_H - 1, width: SCENE_W, height: GROUND_DOWN + 1, fill: '#CFE3F8' }), // (v4.5.1) la nieve sigue hacia abajo
-    s('path', { d: 'M90 790 Q180 772 270 792 M620 812 Q720 796 820 814 M1080 786 Q1180 770 1280 790', fill: 'none', stroke: '#BBD6F2', 'stroke-width': 5, 'stroke-linecap': 'round' }),
+    s('polygon', { class: 'sc-mtn sc-mtn--near', points: ridge(near, 720), fill: '#749EDA' }),
+    // (v6.0.0) De noche, un mar helado entre las montañas y la nieve, con su línea de luz de luna
+    s('g', { class: 'sc-sea' },
+      s('rect', { y: 694, width: SCENE_W, height: 56, fill: '#14295A' }),
+      s('rect', { y: 694, width: SCENE_W, height: 2, fill: '#4F6FB0', opacity: '0.55' })),
+    s('path', { class: 'sc-snowfield', d: 'M0 742 Q240 722 480 740 T960 736 T1440 734 V900 H0 Z', fill: 'url(#scSnow)' }),
+    s('rect', { class: 'sc-snowfield-low', y: SCENE_H - 1, width: SCENE_W, height: GROUND_DOWN + 1, fill: '#E6EFF9' }), // (v4.5.1) la nieve sigue hacia abajo
+    s('path', { class: 'sc-snowline', d: 'M90 790 Q180 772 270 792 M620 812 Q720 796 820 814 M1080 786 Q1180 770 1280 790', fill: 'none', stroke: '#E2ECF7', 'stroke-width': 4, 'stroke-linecap': 'round' }),
     // Contaminación sobre la nieve
     s('path', { class: 'sc-dirt', d: 'M0 742 Q240 722 480 740 T960 736 T1440 734 V900 H0 Z', fill: '#8B8472' }),
     s('rect', { class: 'sc-dirt', y: SCENE_H - 1, width: SCENE_W, height: GROUND_DOWN + 1, fill: '#8B8472' }),
@@ -154,7 +149,6 @@ function buildSvg() {
     // (v5.2.0) Basura dibujada (Icons8, la eligió el autor): primero un poco y, con más contaminación, más
     s('g', { class: 'sc-trash' }, ...TRASH_A.map(trash)),
     s('g', { class: 'sc-trash sc-trash--more' }, ...TRASH_B.map(trash)),
-    s('rect', { class: 'sc-nighttint', y: 440, width: 1440, height: 460 + GROUND_DOWN, fill: '#071733' }),
     igloo(),
     camp(),
     // (v5.1.0) 3 ráfagas (antes 5), y solo se ven con viento o con esmog (css/scenery.css)
@@ -164,6 +158,114 @@ function buildSvg() {
     tallRect('sc-smog', 'url(#scSmog)'));
 }
 
+// ---------- (v6.0.0) Las capas de atrás: cielo, sol o luna, estrellas y aurora ----------
+// Van en porcentajes de la pantalla (no en unidades del dibujo): así el sol queda arriba a la derecha
+// tanto en el celular como en el computador, como en los tableros AE-Enfocar-*.
+const SUNS = [
+  // [hora, x %, y %, color] — tableros AE-Enfocar-amanecer, -dia y -atardecer (393 × 852)
+  ['dawn', 76.3, 35.2, '#FFE1B8'],
+  ['day', 80.9, 17.6, '#FFF4CF'],
+  ['dusk', 20.4, 35.2, '#FFC28A'],
+];
+// Las 22 estrellas del tablero de noche (x %, y %, radio, brillo)
+const STARS = [
+  [5.6, 4.7, 1.1, 0.7], [14.8, 10.8, 0.8, 0.7], [24.4, 3.5, 1.3, 0.5], [35.6, 8.2, 0.9, 0.5], [44.8, 2.8, 1, 0.5],
+  [53.4, 13.1, 0.8, 0.7], [62.6, 6.1, 1.2, 0.7], [71.8, 10.6, 0.9, 0.7], [91.6, 4.7, 1.1, 0.5], [96.7, 17.6, 0.8, 0.5],
+  [7.6, 21.1, 0.9, 0.7], [30.5, 17.6, 1.1, 0.5], [50.9, 22.3, 0.7, 0.5], [67.2, 24.2, 1, 0.5], [87.5, 26.5, 0.9, 0.5],
+  [17.8, 29.3, 0.8, 0.7], [40.7, 30.8, 1, 0.5], [94.7, 35.2, 0.8, 0.5], [3.1, 37.6, 1, 0.5], [58.5, 35.2, 0.7, 0.7],
+  [76.3, 38.7, 0.9, 0.5], [28, 41.1, 0.8, 0.7],
+];
+// Las 8 que titilan (x %, y %)
+const TWINKLES = [[9, 5], [28, 11], [46, 3], [61, 9], [78, 21], [90, 6], [16, 25], [52, 30]];
+
+function buildSky() {
+  const sky = document.createElement('div');
+  sky.className = 'scenery__sky';
+  for (const p of ['dawn', 'day', 'dusk', 'night']) {
+    const layer = document.createElement('div');
+    layer.className = `sc-sky sc-sky--${p}`;
+    sky.append(layer);
+  }
+  return sky;
+}
+
+function buildCelestial() {
+  const halo = (id, color, mid) => s('radialGradient', { id },
+    s('stop', { offset: 0, 'stop-color': color }),
+    s('stop', { offset: 0.4, 'stop-color': color, 'stop-opacity': mid }),
+    s('stop', { offset: 1, 'stop-color': color, 'stop-opacity': 0 }));
+  return s('svg', { class: 'scenery__celestial', width: '100%', height: '100%', 'aria-hidden': 'true', focusable: 'false' },
+    s('defs', {}, ...SUNS.map(([p, , , c]) => halo(`scHalo-${p}`, c, 0.55)), halo('scHalo-moon', '#F6F1DA', 0.3)),
+    ...SUNS.map(([p, x, y, c]) => s('g', { class: `sc-sun sc-sun--${p}` },
+      s('circle', { cx: `${x}%`, cy: `${y}%`, r: 80, fill: `url(#scHalo-${p})` }),
+      s('circle', { cx: `${x}%`, cy: `${y}%`, r: 22, fill: c }))),
+    s('g', { class: 'sc-stars' }, ...STARS.map(([x, y, r, o]) => s('circle', { cx: `${x}%`, cy: `${y}%`, r, fill: '#FFFFFF', opacity: o }))),
+    // la luna con sus cráteres (x 80,9 %, y 13,8 %)
+    s('svg', { class: 'sc-moon', x: '80.9%', y: '13.8%', overflow: 'visible' },
+      s('circle', { r: 80, fill: 'url(#scHalo-moon)' }),
+      s('circle', { r: 18, fill: '#F6F1DA' }),
+      s('circle', { cx: -6, cy: -4, r: 4, fill: '#E4DDC0' }),
+      s('circle', { cx: 6, cy: 5, r: 3, fill: '#E4DDC0' })));
+}
+
+/** Lo que se mueve en el cielo de noche: estrellas que titilan, la estrella fugaz y la aurora. */
+function buildNightSky() {
+  const wrap = document.createElement('div');
+  wrap.className = 'scenery__night';
+  TWINKLES.forEach(([x, y], i) => {
+    const st = document.createElement('span');
+    st.className = 'sc-twinkle';
+    st.style.left = `${x}%`;
+    st.style.top = `${y}%`;
+    st.style.animationDelay = `${(i * 470) % 3290}ms`;
+    wrap.append(st);
+  });
+  // La aurora: dos trazos desenfocados (verde y violeta). El desenfoque está dentro de cada SVG, que no
+  // cambia; lo que se mueve es el SVG entero (transform y opacity), y eso lo hace la tarjeta gráfica.
+  const band = (cls, id, [a, b], d, width, blur) => s('svg', { class: `sc-aurora ${cls}`, viewBox: '0 0 393 852', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' },
+    s('defs', {},
+      s('linearGradient', { id: `${id}g`, x1: 0, y1: 0, x2: 1, y2: 0 },
+        s('stop', { offset: 0, 'stop-color': a, 'stop-opacity': 0 }),
+        s('stop', { offset: 0.25, 'stop-color': a }),
+        s('stop', { offset: 0.8, 'stop-color': b }),
+        s('stop', { offset: 1, 'stop-color': b, 'stop-opacity': 0.6 })),
+      s('filter', { id: `${id}f`, x: '-30%', y: '-60%', width: '160%', height: '220%' }, s('feGaussianBlur', { stdDeviation: blur }))),
+    s('path', { d, stroke: `url(#${id}g)`, 'stroke-width': width, fill: 'none', 'stroke-linecap': 'round', filter: `url(#${id}f)` }));
+  wrap.append(
+    band('sc-aurora--green', 'scAuG', ['#7CF7C2', '#5BE3A6'], 'M-40 250 C 80 150, 170 290, 260 200 S 380 120, 440 170', 64, 14),
+    band('sc-aurora--violet', 'scAuV', ['#C68CFF', '#9B6BFF'], 'M-30 315 C 90 240, 200 360, 300 280 S 400 230, 430 260', 36, 12));
+  const shoot = document.createElement('span');
+  shoot.className = 'sc-shoot';
+  wrap.append(shoot);
+  return wrap;
+}
+
+// Icebergs a la deriva en el mar helado (en unidades del dibujo): [x, y de la base, ancho, deriva, duración, retraso]
+const BERGS = [[300, 714, 110, 50, 46, -2.4], [1080, 712, 69, -32, 60, 0]];
+function buildBergs() {
+  const berg = ([x, y, w, d, dur, delay]) => {
+    const k = w / 60;
+    // tres grupos: el de afuera se desplaza despacio, el del medio se mece y el de adentro pone el dibujo
+    // en su lugar (el transform de CSS reemplazaría el atributo transform si fueran el mismo grupo)
+    // (los estilos van por CSSOM: la política de seguridad no deja escribir el atributo style)
+    const bob = s('g', { class: 'sc-berg' },
+      s('g', { transform: `translate(${x} ${(y - 34 * k).toFixed(1)}) scale(${k.toFixed(3)})` },
+        s('path', { d: 'M2 30 L12 14 L20 18 L30 2 L38 12 L46 8 L58 30 Z', fill: '#B4C8EA', stroke: '#4E6CA8', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }),
+        s('path', { d: 'M30 2 L38 12 L33 30 L24 30 Z', fill: '#8EA8D8', opacity: '0.9' }),
+        s('path', { d: 'M12 14 L20 18 L30 2', fill: 'none', stroke: '#EEF4FD', 'stroke-width': 1.4, 'stroke-linejoin': 'round' })));
+    // el reflejo que brilla en el agua
+    const glint = s('rect', { class: 'sc-glint', x: x + 4 * k, y: y + 3, width: w * 0.8, height: 2.2, rx: 1.1, fill: '#96BEFF', opacity: '0.65' });
+    bob.style.animationDelay = `${delay}s`;
+    glint.style.animationDelay = `${delay}s`;
+    const drift = s('g', { class: 'sc-berg-drift' }, bob, glint);
+    drift.style.setProperty('--d', `${d}px`);
+    drift.style.animationDuration = `${dur}s`;
+    return drift;
+  };
+  return s('svg', { class: 'scenery__bergs', viewBox: `0 0 ${SCENE_W} ${SCENE_H}`, preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true', focusable: 'false' },
+    ...BERGS.map(berg));
+}
+
 // Iglú (siempre visible; de noche su entrada brilla)
 function igloo() {
   // (v5.2.0) El iglú es el dibujo que eligió el autor (assets/sprites/iglu.webp, sin el borde blanco).
@@ -171,7 +273,7 @@ function igloo() {
   return s('g', { class: 'sc-igloo', transform: 'translate(170 0)' },
     s('ellipse', { cx: 480, cy: 802, rx: 112, ry: 11, fill: '#9FBFE0', opacity: '0.55' }),
     s('image', { href: 'assets/sprites/iglu.webp', x: 375, y: 637.4, width: 210, height: 168.6, preserveAspectRatio: 'xMidYMid meet' }),
-    s('path', { class: 'sc-igloo-glow', d: 'M449 800 L449 774 A31 31 0 0 1 511 774 L511 800 Z', fill: '#FFB86B' }));
+    s('path', { class: 'sc-igloo-glow', d: 'M449 800 L449 774 A31 31 0 0 1 511 774 L511 800 Z', fill: '#FFC96B' }));
 }
 
 // Escena nocturna: el oso polar y (v4.2) el zorro ártico asan malvaviscos junto a la fogata (arte del autor).
@@ -185,8 +287,8 @@ const ROAST2 = { x: 889, y: 670, w: 174.8, h: 139.8, frames: 5 };
 const FIRE = { x: 905, y: 806 }; // centro de la base de los leños
 function camp() {
   return s('g', { class: 'sc-camp' },
-    s('circle', { cx: FIRE.x, cy: FIRE.y - 34, r: 125, fill: 'url(#scFire)' }),
-    s('ellipse', { cx: FIRE.x - 20, cy: FIRE.y + 2, rx: 120, ry: 15, fill: '#FFB86B', opacity: '0.28' }),
+    s('circle', { class: 'sc-fire-glow', cx: FIRE.x, cy: FIRE.y - 34, r: 125, fill: 'url(#scFire)' }),
+    s('ellipse', { class: 'sc-fire-ground', cx: FIRE.x - 20, cy: FIRE.y + 2, rx: 120, ry: 15, fill: '#FFC478', opacity: '0.32' }),
     // oso con malvavisco: una tira de 5 cuadros que se recorre dentro de una ventana
     s('svg', { class: 'sc-roast', x: ROAST.x, y: ROAST.y, width: ROAST.w, height: ROAST.h, viewBox: `0 0 ${ROAST.w} ${ROAST.h}`, overflow: 'hidden' },
       s('image', { class: 'sc-roast__strip', href: 'assets/sprites/oso-malvavisco.webp', x: 0, y: 0, width: ROAST.w * ROAST.frames, height: ROAST.h, preserveAspectRatio: 'none' })),
@@ -195,7 +297,10 @@ function camp() {
       s('image', { class: 'sc-roast2__strip', href: 'assets/sprites/zorro-malvavisco.webp', x: 0, y: 0, width: ROAST2.w * ROAST2.frames, height: ROAST2.h, preserveAspectRatio: 'none' })),
     // fogata del dibujo: leños quietos y llama que titila
     s('image', { class: 'sc-fire-logs', href: 'assets/sprites/fogata-lenos.webp', x: FIRE.x - 24.75, y: FIRE.y - 17.75, width: 49.5, height: 18, preserveAspectRatio: 'none' }),
-    s('image', { class: 'sc-flame sc-fire-art', href: 'assets/sprites/fogata-llama.webp', x: FIRE.x - 21.75, y: FIRE.y - 58.25, width: 43.25, height: 40.5, preserveAspectRatio: 'none' }),
+    // (v6.0.0) La fogata nueva de la noche ártica (la misma de la entrada): la llama crece y se ladea desde
+    // la base, siempre a 100 % o más, y el centro amarillo se estira a otro ritmo (FONDOS-NOCHE.md)
+    s('image', { class: 'sc-flame', href: 'assets/scenes/fogata-llama.webp', x: FIRE.x - 15.3, y: FIRE.y - 51.4, width: 30.6, height: 42.4, preserveAspectRatio: 'none' }),
+    s('image', { class: 'sc-flame-core', href: 'assets/scenes/fogata-centro.webp', x: FIRE.x - 9.2, y: FIRE.y - 34.4, width: 18.4, height: 24.1, preserveAspectRatio: 'none' }),
     // (v5.1.0) 2 chispas y 2 bocanadas de humo (antes 3 y 4)
     ...[0, 1].map((i) => s('circle', { class: `sc-spark sc-spark--${i}`, cx: FIRE.x - 4 + i * 9, cy: FIRE.y - 56, r: 2, fill: '#FFC46B' })),
     // humo de la fogata
@@ -217,8 +322,10 @@ let snow = null;
 export function mount(container) {
   rootEl = container;
   const art = buildSvg();
-  rootEl.replaceChildren(art);
-  window.addEventListener('resize', () => fitViewBox(art));
+  const bergs = buildBergs();
+  rootEl.replaceChildren(buildSky(), buildCelestial(), buildNightSky(), art, bergs);
+  const fit = () => { fitViewBox(art); fitViewBox(bergs); };
+  window.addEventListener('resize', fit);
   const walkers = document.createElement('div');
   walkers.className = 'scenery__walkers';
   WALKERS.forEach(([kind, dir, dur, delay], i) => {
@@ -238,7 +345,7 @@ export function mount(container) {
     walkers.append(w);
   });
   rootEl.append(walkers);
-  fitViewBox(art); // (v4.5.1) con los animales ya puestos: se sabe a qué altura caminan
+  fit(); // (v4.5.1) con los animales ya puestos: se sabe a qué altura caminan
   rootEl.dataset.weather = rootEl.dataset.weather || 'light';
   // (v4.2.1) La nieve es un solo dibujo (snow.js); no se anima mientras la tapa la pantalla de
   // entrada u otra ventana, ni mientras escribes en el celular (ver main.js: is-typing)

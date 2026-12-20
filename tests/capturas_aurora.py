@@ -110,6 +110,7 @@ def main():
     ap = argparse.ArgumentParser(description='Capturas del rediseño Aurora Editorial')
     ap.add_argument('--salida', default='capturas/antes')
     ap.add_argument('--solo', help='solo las pantallas cuyo nombre contiene este texto')
+    ap.add_argument('--horas', action='store_true', help='solo Enfocar a las 4 horas (rápido, para revisar el paisaje)')
     ap.add_argument('--rapido', action='store_true', help='sin los lotes de idiomas y «Menos animaciones»')
     ap.add_argument('--idiomas', default='en,ar,ja', help='idiomas del lote corto, separados por comas')
     ap.add_argument('--tamanos', default='cel-393,web-1440', help='tamaños, separados por comas')
@@ -122,6 +123,8 @@ def main():
     if not args.rapido:
         combos += [(t, ('claro', 'light'), 'es', 'menos', lote_corto) for t in tams]
         combos += [(t, ('claro', 'light'), idioma, 'normal', lote_corto) for t in tams for idioma in args.idiomas.split(',')]
+    if args.horas:
+        combos = [(t, tema, i, m, enfocar_horas) for (t, tema, i, m, _) in combos]
     total = 0
     with sync_playwright() as p:
         browser = p.chromium.launch()

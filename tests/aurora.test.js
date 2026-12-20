@@ -58,3 +58,22 @@ test('aurora fase 1: todo lo que usa la letra de títulos dice su peso', () => {
     }
   }
 });
+
+test('aurora fase 2: el paisaje tiene las 4 horas y la noche ártica, sin estilos en línea', () => {
+  const sc = read('js/ui/scenery.js');
+  const css = read('css/scenery.css');
+  // la política de seguridad (style-src 'self') bloquea el atributo style: solo CSSOM
+  assert.doesNotMatch(sc, /\bstyle: `|\bstyle: '/, 'scenery.js no escribe el atributo style');
+  for (const p of ['dawn', 'day', 'dusk', 'night']) assert.match(css, new RegExp(`\\.sc-sky--${p} \\{ background: linear-gradient`), `cielo de ${p}`);
+  for (const c of ['#7FB2EC', '#8FAFE3', '#5C64AE', '#060C24', '#34497C', '#C3C9EA', '#B7A6CF']) assert.ok(css.includes(c) || sc.includes(c), `color del tablero ${c}`);
+  for (const cls of ['scenery__sky', 'scenery__celestial', 'scenery__night', 'scenery__bergs', 'sc-aurora--green', 'sc-aurora--violet', 'sc-shoot', 'sc-twinkle', 'sc-sea', 'sc-berg']) {
+    assert.ok(sc.includes(cls), `scenery.js arma ${cls}`);
+  }
+  // los caminantes, la fogata con el oso y el zorro, y la contaminación siguen
+  for (const keep of ['WALKERS', 'oso-malvavisco', 'zorro-malvavisco', 'fogata-lenos', 'sc-smog', 'sc-factory', 'sc-trash']) assert.ok(sc.includes(keep), `sigue ${keep}`);
+  // «Menos animaciones», el sistema y el modo liviano detienen lo nuevo
+  assert.match(css, /\.reduce-motion \.sc-shoot \{ display: none; \}/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  \.sc-shoot/);
+  assert.match(css, /\.perf-lite :is\(\.sc-aurora, \.sc-twinkle\) \{ animation: none !important;/);
+  assert.doesNotMatch(css, /html\[data-theme="dark"\] \.scenery::after/, 'el tema oscuro ya no apaga el paisaje');
+});

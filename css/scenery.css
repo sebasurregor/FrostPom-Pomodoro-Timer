@@ -24,12 +24,21 @@
 /* Nieve (y ceniza cuando el polo está contaminado): un solo <canvas>, ver js/ui/snow.js */
 .scenery__snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .reduce-motion .scenery__snow { display: none; }
-/* El paisaje, más apagado */
-html[data-theme="dark"] .scenery::after { content: ""; position: absolute; inset: 0; background: rgba(3, 9, 24, 0.42); pointer-events: none; }
+/* (v6.0.0) El tema oscuro ya no apaga el paisaje: la hora del día no depende del tema (Aurora Editorial).
+   Antes había aquí una capa negra al 42 % encima de todo el paisaje. */
 /* Ráfagas de viento: 2 con buen tiempo y las 5 cuando nieva fuerte */
 .scenery:not([data-weather="medium"]):not([data-weather="heavy"]) :is(.sc-gust--2, .sc-gust--3, .sc-gust--4) { display: none; }
 
-.sc-sky, .sc-sun, .sc-moon, .sc-stars, .sc-aurora, .sc-glow, .sc-camp, .sc-nighttint { opacity: 0; }
+/* --- (v6.0.0) Las capas de atrás: cielo, sol o luna, estrellas y aurora (ver js/ui/scenery.js) --- */
+.scenery__sky, .sc-sky, .scenery__celestial, .scenery__night, .scenery__bergs { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* El cielo de cada hora: 3 colores con paradas en 0, 0,6 y 1 (tableros AE-Enfocar-* y NA-enfocar) */
+.sc-sky--dawn { background: linear-gradient(180deg, #8FAFE3, #F3C3B4 60%, #FCE4D2); }
+.sc-sky--day { background: linear-gradient(180deg, #7FB2EC, #BFDBF6 60%, #EAF4FD); }
+.sc-sky--dusk { background: linear-gradient(180deg, #5C64AE, #D98E92 60%, #F6C39E); }
+.sc-sky--night { background: linear-gradient(180deg, #060C24, #0A1230 55%, #17295C); }
+
+.sc-sky, .sc-sun, .sc-moon, .sc-stars, .sc-camp, .sc-sea, .scenery__night, .scenery__bergs { opacity: 0; }
+.scenery__night, .scenery__bergs { transition: opacity 2.5s ease; }
 /* Fases del día (según la hora real) */
 .scenery[data-phase="day"] .sc-sky--day, .scenery[data-phase="dawn"] .sc-sky--dawn,
 .scenery[data-phase="dusk"] .sc-sky--dusk, .scenery[data-phase="night"] .sc-sky--night {
@@ -46,24 +55,92 @@ html[data-theme="dark"] .scenery::after { content: ""; position: absolute; inset
 .scenery[data-phase="night"] .sc-stars { opacity: calc(1 - var(--p)); }
 .scenery[data-phase="dawn"] .sc-stars { opacity: calc((1 - var(--p)) * 0.35); }
 
-.scenery[data-phase="night"] .sc-aurora { opacity: calc((1 - var(--p)) * 0.75); }
+.scenery[data-phase="night"] .sc-camp, .scenery[data-phase="night"] .sc-sea, .scenery[data-phase="night"] .scenery__bergs { opacity: 1; }
+/* La aurora, las estrellas que titilan y la estrella fugaz se apagan con la contaminación */
+.scenery[data-phase="night"] .scenery__night { opacity: calc(1 - var(--p) * 0.8); }
+/* La fogata (con el oso y el zorro), la luz del iglú y todo lo de la noche solo se animan de noche, que es cuando se ven */
+.scenery:not([data-phase="night"]) .sc-camp *, .scenery:not([data-phase="night"]) .sc-igloo-glow,
+.scenery:not([data-phase="night"]) .scenery__night, .scenery:not([data-phase="night"]) .scenery__night *,
+.scenery:not([data-phase="night"]) .scenery__bergs * { animation: none !important; }
 
-.scenery[data-phase="dawn"] .sc-glow, .scenery[data-phase="dusk"] .sc-glow { opacity: calc((1 - var(--p)) * 0.55); }
+/* Las montañas en 3 planos (lejos, medio y cerca) y la nieve, con el color de cada hora */
+.scenery :is(.sc-mtn, .sc-snowfield-low, .sc-snowline, .sc-snowcap) { transition: opacity 2.5s ease, fill 2.5s ease, stroke 2.5s ease; }
+.scenery :is(.sc-snow-a, .sc-snow-b) { transition: stop-color 2.5s ease; }
+.scenery[data-phase="dawn"] .sc-mtn--far { fill: #C3C9EA; }
+.scenery[data-phase="dawn"] .sc-mtn--mid { fill: #9DBAE6; }
+.scenery[data-phase="dawn"] .sc-mtn--near { fill: #7E9FD8; }
+.scenery[data-phase="dusk"] .sc-mtn--far { fill: #B7A6CF; }
+.scenery[data-phase="dusk"] .sc-mtn--mid { fill: #9A9ACB; }
+.scenery[data-phase="dusk"] .sc-mtn--near { fill: #7B86C2; }
+.scenery[data-phase="night"] .sc-mtn--far { fill: #34497C; }
+.scenery[data-phase="night"] .sc-mtn--mid { fill: #283F72; }
+.scenery[data-phase="night"] .sc-mtn--near { fill: #1F3466; }
+.scenery[data-phase="night"] .sc-snow-a { stop-color: #C7D3EA; }
+.scenery[data-phase="night"] .sc-snow-b, .scenery[data-phase="night"] .sc-snowfield-low { stop-color: #BCC9E3; fill: #BCC9E3; }
+.scenery[data-phase="night"] .sc-snowline { stroke: #B1C1DF; }
+.scenery[data-phase="night"] .sc-snowcap { fill: #AFC0E2; }
+/* De noche el iglú queda en la penumbra (el dibujo no cambia; solo se apaga un poco) */
+.scenery[data-phase="night"] .sc-igloo image { filter: brightness(0.82) saturate(0.92); }
 
-.scenery[data-phase="night"] .sc-camp { opacity: 1; }
-/* La fogata (con el oso y el zorro) y la luz del iglú solo se animan de noche, que es cuando se ven */
-.scenery:not([data-phase="night"]) .sc-camp *, .scenery:not([data-phase="night"]) .sc-igloo-glow { animation: none !important; }
+/* Estrellas que titilan (8) y la estrella fugaz, una cada 11 s */
+.sc-twinkle {
+  position: absolute; width: 3px; height: 3px; margin: -1.5px; border-radius: var(--r-round);
+  background: #FFFFFF; box-shadow: 0 0 6px 1px rgba(200, 225, 255, 0.8);
+  animation: sc-twinkle 3.2s ease-in-out infinite both;
+}
+@keyframes sc-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1.15); } }
+.sc-shoot {
+  position: absolute; left: 64%; top: 8%; width: 110px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #FFFFFF);
+  transform-origin: 100% 50%; opacity: 0;
+  animation: sc-shoot 11s ease-out 2.5s infinite both;
+}
+@keyframes sc-shoot {
+  0% { transform: rotate(-24deg) translateX(0); opacity: 0; }
+  1.5% { opacity: 1; }
+  8%, 100% { transform: rotate(-24deg) translateX(-260px); opacity: 0; }
+}
+/* La aurora que respira: dos capas que se desplazan y se estiran despacio (11 s y 14 s, ida y vuelta) */
+/* (el desenfoque va dentro del SVG; aquí solo se mueve la capa entera) */
+.sc-aurora { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform, opacity; }
+.sc-aurora--green { animation: sc-aurora-g 11s ease-in-out infinite alternate both; }
+.sc-aurora--violet { animation: sc-aurora-v 14s ease-in-out infinite alternate both; }
+@keyframes sc-aurora-g { 0% { transform: translate(-1.5%, 0.6%) scaleY(0.94); opacity: 0.3; } 50% { opacity: 0.55; } 100% { transform: translate(1.5%, -0.8%) scaleY(1.06); opacity: 0.38; } }
+@keyframes sc-aurora-v { 0% { transform: translate(1.2%, -0.4%) scaleY(1.05); opacity: 0.26; } 50% { opacity: 0.46; } 100% { transform: translate(-1.4%, 0.6%) scaleY(0.95); opacity: 0.32; } }
+/* Los icebergs se mecen, se desplazan muy despacio y su reflejo brilla */
+.sc-berg-drift { animation: sc-drift 46s ease-in-out infinite alternate; }
+@keyframes sc-drift { from { transform: translateX(0); } to { transform: translateX(var(--d)); } }
+.sc-berg { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-bob 5.2s ease-in-out infinite; }
+@keyframes sc-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2px) rotate(-0.8deg); } }
+.sc-glint { transform-box: fill-box; transform-origin: center; animation: sc-glint 4s ease-in-out infinite; }
+@keyframes sc-glint { 0%, 100% { opacity: 0.15; transform: scaleX(0.6); } 50% { opacity: 0.7; transform: scaleX(1); } }
+/* «Menos animaciones» (Ajustes o el sistema): se detienen la aurora, las estrellas y los icebergs, y se
+   quitan la estrella fugaz y las chispas. La fogata queda encendida pero quieta. */
+.reduce-motion .sc-shoot { display: none; }
+.reduce-motion :is(.sc-twinkle, .sc-aurora, .sc-berg-drift, .sc-berg, .sc-glint, .sc-flame, .sc-flame-core) { animation: none !important; }
+.reduce-motion .sc-twinkle { opacity: 0.7; }
+.reduce-motion .sc-aurora--green { opacity: 0.42; }
+.reduce-motion .sc-aurora--violet { opacity: 0.3; }
+@media (prefers-reduced-motion: reduce) {
+  .sc-shoot, .sc-spark, .sc-firesmoke { display: none; }
+  :is(.sc-twinkle, .sc-aurora, .sc-berg-drift, .sc-berg, .sc-glint, .sc-flame, .sc-flame-core) { animation: none !important; }
+  .sc-twinkle { opacity: 0.7; }
+  .sc-aurora--green { opacity: 0.42; }
+  .sc-aurora--violet { opacity: 0.3; }
+}
 
-.scenery[data-phase="night"] .sc-nighttint { opacity: 0.42; mix-blend-mode: multiply; }
-
-/* Iglú: la entrada brilla solo de noche */
+/* Iglú: la entrada brilla cálida solo de noche */
 .sc-igloo-glow { opacity: 0; }
-.scenery[data-phase="night"] .sc-igloo-glow { opacity: 0.85; animation: igloo-glow 3s ease-in-out infinite alternate; }
-@keyframes igloo-glow { from { opacity: 0.6; } to { opacity: 0.95; } }
+.scenery[data-phase="night"] .sc-igloo-glow { opacity: 0.85; animation: igloo-glow 3.2s ease-in-out infinite alternate; }
+@keyframes igloo-glow { from { opacity: 0.55; } to { opacity: 1; } }
 
 /* Fogata */
-.sc-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker-fire 0.9s ease-in-out infinite alternate; }
-@keyframes flicker-fire { from { transform: scale(1, 1) skewX(0deg); } 50% { transform: scale(0.94, 1.08) skewX(-3deg); } to { transform: scale(1.04, 0.95) skewX(3deg); } }
+/* (v6.0.0) La llama crece y se ladea desde la base, siempre a 100 % o más (naFlick, 0,9 s), y el centro
+   se estira y se mueve de lado a otro ritmo (naCore, 1,15 s): así nunca se repite igual */
+.sc-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-flick 0.9s ease-in-out infinite; }
+@keyframes sc-flick { 0%, 100% { transform: scale(1, 1) skewX(0); } 20% { transform: scale(1.05, 1.09) skewX(-3deg); } 40% { transform: scale(1.02, 1.03) skewX(2.5deg); } 60% { transform: scale(1.07, 1.12) skewX(-1.5deg); } 80% { transform: scale(1.03, 1.05) skewX(2deg); } }
+.sc-flame-core { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-core 1.15s ease-in-out infinite; }
+@keyframes sc-core { 0%, 100% { transform: scale(1, 1) translateX(0); } 30% { transform: scale(0.9, 1.13) translateX(-4%); } 62% { transform: scale(1.06, 0.94) translateX(3%); } }
 
 .sc-spark { transform-box: fill-box; animation: spark 2.2s ease-out infinite; }
 @keyframes spark { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(8px, -60px); opacity: 0; } }
@@ -75,7 +152,6 @@ html[data-theme="dark"] .scenery::after { content: ""; position: absolute; inset
 .sc-firesmoke--1 { animation-delay: -2.25s; }
 .reduce-motion .sc-firesmoke, .reduce-motion .sc-gust, .reduce-motion .sc-oil-drip { display: none; }
 
-.sc-fire-art { animation-duration: 0.7s; }
 
 /* 5 cuadros con su propio ritmo: mira → sonríe → se le antoja → ¡se quema! → lo sopla */
 .sc-roast__strip { animation: bear-roast 8s infinite; animation-timing-function: step-end; }
@@ -335,9 +411,7 @@ html[data-theme="dark"] .scenery::after { content: ""; position: absolute; inset
    ===================================================================== */
 @media (max-width: 899px) and (orientation: portrait) {
   /* --- Paisaje polar (fondo fijo detrás de todo) --- */
-  /* En el celular de pie el sol de día quedaba justo detrás del botón "Silencio" y se veía como una
-     mancha: se corre a la derecha (110 unidades del dibujo), al borde de la pantalla. En el computador no cambia. */
-  .sc-sun--day { transform: translateX(110px); }
+  /* (v6.0.0) El sol ya no se corre: va en porcentajes de la pantalla, arriba a la derecha (scenery.js) */
 
   /* --- El paisaje de entrar y crear cuenta --- */
   .gate-scene { background: rgb(18, 23, 66); } /* el color del cielo de arriba, con la capa oscura */
@@ -401,6 +475,11 @@ html[data-theme="dark"] .scenery::after { content: ""; position: absolute; inset
    dibujo quieto, ~3 %. Así que en el modo liviano el dibujo se queda quieto: la fogata, el oso y el
    zorro con su malvavisco (en su mejor cuadro), la luz del iglú, el humo y el petróleo. */
 .perf-lite .scenery svg * { animation: none !important; }
+/* (v6.0.0) Sin aurora viva ni estrellas que titilan ni estrella fugaz: la noche queda quieta */
+.perf-lite :is(.sc-aurora, .sc-twinkle) { animation: none !important; will-change: auto; }
+.perf-lite .sc-aurora--green { opacity: 0.42; }
+.perf-lite .sc-aurora--violet { opacity: 0.3; }
+.perf-lite .sc-shoot { display: none; }
 .perf-lite .sc-firesmoke, .perf-lite .sc-spark, .perf-lite .sc-wind, .perf-lite .sc-oil-drip, .perf-lite .sc-puff { display: none; }
 .perf-lite .sc-roast__strip { transform: translateX(-182.5px); }
 .perf-lite .sc-roast2__strip { transform: translateX(-349.6px); }
