@@ -29,6 +29,12 @@ URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000/"
 failures = []
 
 
+def opciones(pg):
+    """(v6.0.0) «Terminar y guardar», «Saltar» y «Reiniciar» están en el menú «Opciones» del reproductor."""
+    if pg.is_visible('#optionsBtn') and not pg.is_visible('#skipBtn'):
+        pg.click('#optionsBtn')
+
+
 def check(cond, msg):
     print(("OK   " if cond else "FALLO ") + msg)
     if not cond:
@@ -143,7 +149,7 @@ with sync_playwright() as p:
     pg.clock.fast_forward("05:00"); pg.clock.run_for(500)
     ring = pg.evaluate("""() => {
       const off = parseFloat(document.getElementById('ringArc').getAttribute('stroke-dashoffset'));
-      const C = 2 * Math.PI * 120, k = document.getElementById('ringKnob');
+      const C = 2 * Math.PI * parseFloat(document.getElementById('ringArc').getAttribute('r')), k = document.getElementById('ringKnob');
       return { off, C, cx: parseFloat(k.getAttribute('cx')), cy: parseFloat(k.getAttribute('cy')) };
     }""")
     # A los 5 de 25 min, la bola va en 72° (a la derecha) y el arco vacío es justo lo recorrido.
@@ -319,11 +325,12 @@ with sync_playwright() as p:
 
     # (v4.3) En el celular: menos paneles y más paisaje (las secciones se abren como ventana)
     pg.goto(URL + "#/enfocar"); pg.clock.run_for(400)
-    check(pg.evaluate("getComputedStyle(document.getElementById('durationPanel')).display === 'none' && getComputedStyle(document.getElementById('durationChip')).display !== 'none'"), "celular: la duración es un botón pequeño, no un panel")
-    check("·" in pg.inner_text("#durationChipText"), f"el botón dice el modo y sus minutos ({pg.inner_text('#durationChipText')})")
     if pg.get_attribute("#ring", "data-mode") != "study":
-        pg.click("#skipBtn") if pg.is_visible("#skipBtn") else None; pg.clock.run_for(300)
+        opciones(pg); pg.click("#skipBtn") if pg.is_visible("#skipBtn") else None; pg.clock.run_for(300)
     check(pg.get_attribute("#ring", "data-mode") == "study" and pg.evaluate("getComputedStyle(document.querySelector('.controls__row')).display === 'none'"), "sin un pomodoro en curso no se ven Terminar, Saltar ni Reiniciar")
+    # (v6.0.0) en reposo y en estudio, el círculo de la izquierda del reproductor es la duración
+    check(pg.evaluate("getComputedStyle(document.getElementById('durationPanel')).display === 'none' && getComputedStyle(document.getElementById('durationChip')).display !== 'none'"), "celular: la duración es un botón pequeño, no un panel")
+    check(pg.evaluate("(() => { const b = document.querySelector('#durationChipText b'); const s = document.querySelector('#durationChipText .player__sub'); return !!b && /\\d/.test(b.textContent) && !!s && s.textContent.length > 1; })()"), f"el botón dice los minutos y el modo ({pg.inner_text('#durationChipText')})")
     pg.click("#durationChip"); pg.clock.run_for(300)
     check(pg.evaluate("document.getElementById('durationPanel').classList.contains('is-open') && document.getElementById('durationChip').getAttribute('aria-expanded') === 'true'"), "al tocarlo se abre la duración abajo")
     pg.click('#durationPanel .preset[data-preset="clasico"]'); pg.clock.run_for(300)

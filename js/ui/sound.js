@@ -23,28 +23,33 @@ export function syncAmbient() {
   renderAmbientBtn();
 }
 
+/**
+ * (v6.0.0) Los sonidos en Enfocar: una fila de chips de cristal que se desliza de lado.
+ * El primero es «Silencio» (el botón de siempre, #ambientBtn); el activo va en azul marino.
+ * Los sonidos Premium muestran la corona y, sin Premium, abren su aviso (como en Ajustes).
+ */
 export function renderAmbientBtn() {
   const a = prefs().ambient;
+  const premium = isPremium();
   const btn = $('#ambientBtn');
-  // (v5.1.0) La nota (ícono) en vez de los emojis de parlante; apagada, se ve gris
-  const note = pic('nota', 20);
+  const note = pic('nota', 18);
   if (!a) note.classList.add('is-off');
-  btn.replaceChildren(note, ` ${a ? a.name : tr('Silencio')}`);
-  btn.setAttribute('aria-pressed', String(!!a));
+  btn.replaceChildren(note, ` ${tr('Silencio')}`);
+  btn.setAttribute('aria-pressed', String(!a));
   btn.setAttribute('aria-label', a ? t('Sonido de concentración: {name}. Toca para silenciar.', { name: a.name }) : tr('Sonido de concentración apagado. Toca para activarlo.'));
-}
-
-function toggleSilence() {
-  FX.sfx.unlock();
-  mutate((st) => {
-    const s = st.settings;
-    if (s.ambient) {
-      s.lastAmbient = s.ambient;
-      s.ambient = '';
-    } else {
-      s.ambient = C.canUse(C.AMBIENT_BY_ID[s.lastAmbient], C.isPremium(st)) ? s.lastAmbient : C.DEFAULT_AMBIENT;
-    }
+  btn.classList.toggle('is-on', !a);
+  const row = $('#ambientChips');
+  const chips = C.AMBIENTS.map((item) => {
+    const locked = item.premium && !premium;
+    const on = !!a && a.id === item.id;
+    return h('button', {
+      type: 'button', class: `ambient-chip ae-lq${on ? ' is-on' : ''}${locked ? ' is-locked' : ''}`,
+      'aria-pressed': String(on), dataset: { ambient: item.id },
+      'aria-label': `${item.name}${locked ? ', Premium' : ''}`,
+      onclick: () => chooseAmbient(item.id),
+    }, h('span', { text: item.name }), locked ? h('span', { class: 'ambient-chip__crown', 'aria-hidden': 'true' }, pic('corona', 16)) : null);
   });
+  row.replaceChildren(btn, ...chips);
 }
 
 /** Suena unos segundos para que la persona lo escuche antes de estudiar. */
@@ -98,7 +103,8 @@ export function bindSound() {
     const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback : (f) => setTimeout(f, 1000);
     setTimeout(() => idle(() => FX.prefetchAmbient(id), { timeout: 10_000 }), 4000);
   }
-  $('#ambientBtn').addEventListener('click', toggleSilence);
+  // (v6.0.0) «Silencio» es un chip más: apaga el sonido (antes alternaba con el último)
+  $('#ambientBtn').addEventListener('click', () => { FX.sfx.unlock(); if (state.settings.ambient) chooseAmbient(''); });
   $('#ambientVol').addEventListener('input', (e) => FX.setAmbientVolume(Number(e.target.value)));
   $('#ambientVol').addEventListener('change', (e) => mutate((st) => { st.settings.ambientVolume = U.clamp(Number(e.target.value), 0, 100); }));
 }

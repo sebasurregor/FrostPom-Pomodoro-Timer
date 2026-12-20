@@ -32,6 +32,12 @@ os.makedirs(SHOTS, exist_ok=True)
 results = []
 
 
+def opciones(pg):
+    """(v6.0.0) «Terminar y guardar», «Saltar» y «Reiniciar» están en el menú «Opciones» del reproductor."""
+    if pg.is_visible('#optionsBtn') and not pg.is_visible('#skipBtn'):
+        pg.click('#optionsBtn')
+
+
 def check(cond, msg):
     results.append((bool(cond), msg))
     print(('OK   ' if cond else 'FALLA') + ' ' + msg)
@@ -200,7 +206,7 @@ def to_study(pg):
     """Deja el reloj listo para un pomodoro (si está en el descanso, lo salta)."""
     close_dialogs(pg)
     if mode(pg) != 'study':
-        pg.click('#skipBtn'); pg.wait_for_timeout(200); pg.clock.run_for(300)
+        opciones(pg); pg.click('#skipBtn'); pg.wait_for_timeout(200); pg.clock.run_for(300)
         close_dialogs(pg)
 
 

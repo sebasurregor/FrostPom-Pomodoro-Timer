@@ -103,3 +103,30 @@ test('aurora: todos los archivos de js/ se pueden leer (sin errores de sintaxis)
   const files = ['js', 'js/ui', 'js/i18n'].flatMap((d) => readdirSync(join(ROOT, d)).filter((f) => f.endsWith('.js')).map((f) => join(ROOT, d, f)));
   for (const f of files) execFileSync(process.execPath, ['--check', f]);
 });
+
+test('aurora fase 4: Enfocar con reloj Aurora, sonidos en chips y el reproductor, con los mismos ids', () => {
+  const html = read('index.html');
+  for (const id of ['ring', 'ringArc', 'ringKnob', 'ringTicks', 'modeLabel', 'clock', 'cycleDots', 'buddy', 'shopBtn', 'pinBtn', 'mainBtn', 'finishBtn', 'skipBtn', 'resetBtn',
+    'xpHint', 'durationChip', 'durationChipText', 'ambientBtn', 'todayMin', 'todaySessions', 'weatherLine', 'polePill', 'poleFill', 'polePct', 'foodTray', 'durationPanel', 'presets', 'customizeBtn', 'customPanel']) {
+    assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `#${id} sigue (una vez)`);
+  }
+  for (const id of ['ambientChips', 'playerPhase', 'playerFill', 'playerDot', 'optionsBtn', 'playerMenu', 'todayBtn']) assert.match(html, new RegExp(`id="${id}"`), `#${id} nuevo`);
+  assert.match(html, /<section class="controls player ae-lq" aria-label="Controles de la sesión">/);
+  assert.match(html, /id="playerMenu" role="group" aria-label="Opciones" hidden>/, 'el menú de opciones empieza cerrado');
+  const focus = read('js/ui/focus.js');
+  assert.match(focus, /const RING_R = 133;/);
+  assert.match(focus, /\$\('#optionsBtn'\)\.hidden = !inSession;/);
+  assert.match(focus, /function togglePlayerMenu/);
+  assert.match(read('js/ui/sound.js'), /row\.replaceChildren\(btn, \.\.\.chips\)/, 'los sonidos en chips');
+  const comp = read('css/components.css');
+  assert.match(comp, /\.ring__face \{ fill: var\(--ae-disc\); \}/);
+  assert.match(comp, /\.player__icon \{[^}]*width: 78px; height: 78px;/);
+  assert.match(comp, /\.preset\[aria-checked="true"\] \{ background: var\(--ink\) !important;/);
+  assert.match(read('css/pip.css'), /font-family: "Archivo"/, 'la ventana «Siempre encima» usa Archivo');
+  for (const f of ['js/i18n-en.js', ...readdirSync(join(ROOT, 'js/i18n')).map((x) => `js/i18n/${x}`)]) {
+    const d = read(f);
+    for (const k of ['Sonido ambiente', 'Controles de la sesión', 'Opciones de sesión: guardar, saltar o reiniciar', 'Opciones', 'hoy', '{mode} · sesión {n} de {m}', 'Estudio + descanso, en minutos', 'Hoy llevas {min} en {n}. Abrir Progreso']) {
+      assert.ok(d.includes(`'${k}':`) || d.includes(`"${k}":`), `${f}: «${k}»`);
+    }
+  }
+});

@@ -124,20 +124,22 @@
 
         <div class="focus-main">
           <div class="ring" id="ring" data-mode="study" data-status="idle">
+            <!-- (v6.0.0) Aurora Editorial: disco translúcido, pista blanca de 12,6, arco de 12,6 con punta redonda,
+                 disco interior claro de radio 114,5, 12 marcas y la perilla (tablero AE-Enfocar-dia, 262 px → 300) -->
             <svg class="ring__svg" viewBox="0 0 300 300" aria-hidden="true">
               <defs>
                 <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0" class="ring__stop-a"/>
+                  <stop offset="0.55" class="ring__stop-mid"/>
                   <stop offset="1" class="ring__stop-b"/>
                 </linearGradient>
               </defs>
-              <circle class="ring__edge" cx="150" cy="150" r="138"/>
-              <circle class="ring__face" cx="150" cy="150" r="104"/>
-              <circle class="ring__track" cx="150" cy="150" r="120"/>
+              <circle class="ring__disc" cx="150" cy="150" r="149"/>
+              <circle class="ring__track" cx="150" cy="150" r="133"/>
+              <circle class="ring__arc" id="ringArc" cx="150" cy="150" r="133" transform="rotate(-90 150 150)"/>
+              <circle class="ring__face" cx="150" cy="150" r="114.5"/>
               <g id="ringTicks"></g>
-              <circle class="ring__arc" id="ringArc" cx="150" cy="150" r="120" transform="rotate(-90 150 150)"/>
-              <circle class="ring__edge" cx="150" cy="150" r="102"/>
-              <circle class="ring__knob" id="ringKnob" cx="150" cy="30" r="10"/>
+              <circle class="ring__knob" id="ringKnob" cx="150" cy="17" r="10.3"/>
             </svg>
             <div class="ring__center">
               <span class="ring__mode" id="modeLabel">Estudio</span>
@@ -154,30 +156,54 @@
             <button type="button" class="pin-btn" id="pinBtn" aria-pressed="false" hidden></button>
           </div>
 
-          <div class="controls">
-            <button class="btn btn--gold btn--xl" id="mainBtn" type="button">Empezar</button>
-            <div class="controls__row">
+          <!-- (v6.0.0) Los sonidos, en una fila de chips de cristal (Liquid Glass) que se desliza de lado.
+               El primero (Silencio) es el botón de siempre; los demás los pone js/ui/sound.js. -->
+          <div class="ambient-row" id="ambientChips" role="group" aria-label="Sonido ambiente">
+            <button type="button" class="ambient-chip ae-lq" id="ambientBtn" aria-pressed="true">Silencio</button>
+          </div>
+
+          <!-- (v6.0.0) El panel del reproductor (Liquid Glass): la fase y el XP, el avance de la sesión y tres botones.
+               A la izquierda la duración (en reposo) o las opciones (durante la sesión), en el centro el botón dorado
+               (empezar, pausar o seguir) y a la derecha los minutos de hoy. -->
+          <section class="controls player ae-lq" aria-label="Controles de la sesión">
+            <div class="player__head">
+              <span class="player__phase" id="playerPhase"></span>
+              <p class="xp-hint" id="xpHint" aria-live="polite"></p>
+            </div>
+            <div class="player__track" aria-hidden="true">
+              <span class="player__fill" id="playerFill"></span>
+              <i class="player__tick"></i><i class="player__tick"></i><i class="player__tick"></i>
+              <span class="player__dot" id="playerDot"></span>
+            </div>
+            <div class="player__row">
+              <!-- v4.3: la duración se abre desde aquí (como ventana) -->
+              <button type="button" class="player__side duration-chip ae-lq-clear" id="durationChip" aria-controls="durationPanel" aria-expanded="false" aria-haspopup="dialog"><span class="player__side-text" id="durationChipText">25 + 5</span></button>
+              <button type="button" class="player__side ae-lq-clear" id="optionsBtn" aria-controls="playerMenu" aria-expanded="false" aria-label="Opciones de sesión: guardar, saltar o reiniciar" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg>
+                <span class="player__sub" aria-hidden="true">Opciones</span>
+              </button>
+              <button class="player__main" id="mainBtn" type="button">Empezar</button>
+              <a class="player__side ae-lq-clear" id="todayBtn" href="#/progreso">
+                <b id="todayMin">0 min</b><span class="player__sub" aria-hidden="true">hoy</span>
+                <span class="sr-only" id="todaySessions">0 sesiones</span>
+              </a>
+            </div>
+            <!-- Terminar y guardar, Saltar y Reiniciar: en un menú que se abre con «Opciones» (F-08) -->
+            <div class="controls__row player__menu ae-lq" id="playerMenu" role="group" aria-label="Opciones" hidden>
               <button class="btn btn--paper btn--sm" id="finishBtn" type="button">Terminar y guardar</button>
               <button class="btn btn--paper btn--sm" id="skipBtn" type="button">Saltar</button>
               <button class="btn btn--paper btn--sm" id="resetBtn" type="button">Reiniciar</button>
             </div>
-            <div class="focus-status" id="focusStatus">
-              <p class="xp-hint" id="xpHint" aria-live="polite"></p>
-              <div class="focus-status__row">
-                <!-- v4.3: en el celular, la duración se abre desde aquí (como ventana) -->
-                <button type="button" class="ambient-btn duration-chip" id="durationChip" aria-controls="durationPanel" aria-expanded="false" aria-haspopup="dialog"><img class="pic" src="assets/icons/cronometro.webp" width="20" height="20" alt="" aria-hidden="true" decoding="async"> <span id="durationChipText">25 + 5</span></button>
-                <button type="button" class="ambient-btn" id="ambientBtn" aria-pressed="false"></button>
-                <p class="today-line">Hoy llevas <b id="todayMin">0 min</b> en <b id="todaySessions">0 sesiones</b>.</p>
-              </div>
-              <div class="focus-status__row focus-status__pole">
-                <p class="weather-line" id="weatherLine"></p>
-                <a class="pole-pill" href="#/progreso" id="polePill">
-                  <span class="pole-pill__label">Tu polo</span>
-                  <span class="meter meter--pole" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Salud de tu polo"><span class="meter__fill" id="poleFill"></span></span>
-                  <b id="polePct">70 %</b>
-                </a>
-              </div>
-            </div>
+          </section>
+
+          <!-- El clima de tu polo y su salud -->
+          <div class="focus-status" id="focusStatus">
+            <p class="weather-line ae-lq" id="weatherLine"></p>
+            <a class="pole-pill ae-lq" href="#/progreso" id="polePill">
+              <span class="pole-pill__label">Tu polo</span>
+              <span class="meter meter--pole" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Salud de tu polo"><span class="meter__fill" id="poleFill"></span></span>
+              <b id="polePct">70 %</b>
+            </a>
           </div>
         </div>
 
@@ -219,12 +245,15 @@
           <section class="panel" id="durationPanel" aria-labelledby="h-duracion" data-sheet="Duración" data-sheet-style="bottom">
             <div class="panel__head">
               <h2 class="panel__title" id="h-duracion">Duración</h2>
-              <button class="btn btn--paper btn--sm btn--icon" type="button" id="customizeBtn" aria-controls="customPanel">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/><circle cx="9" cy="6.5" r="2.2"/><circle cx="15.5" cy="12" r="2.2"/><circle cx="7.5" cy="17.5" r="2.2"/></svg>
-                Personalizar
-              </button>
             </div>
+            <p class="panel__text duration__sub">Estudio + descanso, en minutos</p>
             <div class="presets" id="presets" role="radiogroup" aria-labelledby="h-duracion"></div>
+            <!-- (v6.0.0) Personalizar: un botón ancho debajo de los modos (AE-Duracion) -->
+            <button class="customize-btn" type="button" id="customizeBtn" aria-controls="customPanel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/><circle cx="9" cy="6.5" r="2.2"/><circle cx="15.5" cy="12" r="2.2"/><circle cx="7.5" cy="17.5" r="2.2"/></svg>
+              <span>Personalizar</span>
+              <svg class="customize-btn__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
 
             <div class="custom" id="customPanel" hidden>
               <h3 class="custom__title">Tu pomodoro a la medida</h3>

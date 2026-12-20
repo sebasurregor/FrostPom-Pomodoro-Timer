@@ -75,8 +75,7 @@
 /* (v5.1.0) Los íconos que reemplazan a los emojis */
 .avatar .pic--avatar { display: block; width: 80%; height: 80%; }
 .sheet-tile__icon .pic, .badge__icon .pic, .mission__icon .pic, .gemopt__icon .pic { display: block; }
-.weather-line__icon .pic, .ambient-btn .pic, .board-ok .pic, .save-status .pic, .photo-crop__zoom .pic { vertical-align: -0.3em; }
-.ambient-btn .pic.is-off { filter: grayscale(1); opacity: 0.55; }
+.weather-line__icon .pic, .board-ok .pic, .save-status .pic, .photo-crop__zoom .pic { vertical-align: -0.3em; }
 .season-bar__end { display: inline-flex; align-items: center; gap: 4px; }
 #trayHint .pic { vertical-align: -0.3em; margin-right: 2px; }
 .chip-stat .pic { width: 20px; height: 20px; }
@@ -641,100 +640,158 @@ html[data-theme="dark"] .view--paper .mini-seg__btn[aria-selected="true"] {
 }
 
 /* =====================================================================
-   Enfocar: la placa de estado
+   Enfocar: sonidos, reproductor y estado
    ===================================================================== */
-/* La placa de estado también es una tarjeta */
-.focus-status {
-  width: 100%;
-  display: grid; gap: var(--sp-5);
-  padding: 12px 14px;
-  background: var(--card); border: 2px solid var(--card-line); border-radius: 18px; box-shadow: var(--card-shadow);
-  color: var(--text);
+/* (v6.0.0) Aurora Editorial (COMPONENTES.md, «Panel del reproductor y sonidos»).
+   Los sonidos: chips de cristal de 44 px en una fila que se desliza de lado; el activo, azul marino. */
+.ambient-row {
+  display: flex; gap: 8px; width: min(100%, 440px);
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  padding: 2px 2px 6px; margin-bottom: -4px;
 }
-.focus-status__row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-4) var(--sp-6); }
-.focus-status__pole { padding-top: 10px; border-top: 2px solid var(--card-line); }
-
-.xp-hint {
-  min-height: 1.4em;
-  padding: 6px 12px;
-  border-radius: 12px;
-  background: rgba(13, 35, 70, 0.5);
-  text-align: center;
-  font-weight: 800;
-  color: var(--gold);
-  text-shadow: 0 2px 0 var(--ink);
+.ambient-row::-webkit-scrollbar { display: none; }
+.ambient-chip {
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px;
+  height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-pill);
+  color: var(--ae-on-glass); font: inherit; font-size: 0.8125rem; font-weight: 800; cursor: pointer;
+  transition: transform var(--ae-dur-press) ease;
 }
-.xp-hint.is-capped { color: #FFB3C2; }
-.xp-hint--break { color: #C2FFEA; font-weight: 700; }
-.focus-status .xp-hint, .focus-status .today-line, .focus-status .weather-line, .focus-status .pole-pill { background: none; border: 0; }
-.focus-status .xp-hint { min-height: 0; padding: 0; text-align: left; color: #A15F00; text-shadow: none; } /* (v5.0.0) contraste 5:1 (antes #B36A00, 4,2:1) */
-.focus-status .xp-hint:empty { display: none; }
-.ring[data-mode="study"]:not([data-status="idle"]) ~ .controls .xp-hint { display: none; }
-.focus-status .xp-hint.is-capped { color: #C2334F; }
-.focus-status .xp-hint--break { color: var(--good-text); }
-html[data-theme="dark"] .focus-status .xp-hint { color: #FFB547; }
-html[data-theme="dark"] .focus-status .xp-hint.is-capped { color: #FF8BA2; }
-html[data-theme="dark"] .focus-status .xp-hint--break { color: #4BE0B0; }
+.ambient-chip:active { transform: scale(0.97); }
+.ambient-chip .pic { width: 16px; height: 16px; }
+.ambient-chip .pic.is-off { filter: none; opacity: 1; }
+/* El elegido: azul marino sólido con sombra suave (de noche, píldora blanca con texto marino) */
+.ambient-chip.is-on { background: var(--ink); color: #FFFFFF; box-shadow: 0 6px 16px rgba(13, 35, 70, 0.25); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="dark"] .ambient-chip.is-on { background: #F4F7FC; color: var(--ink); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
+.ambient-chip.is-on .pic { filter: brightness(0) invert(1); }
+html[data-theme="dark"] .ambient-chip.is-on .pic { filter: none; }
+.ambient-chip.is-locked { color: var(--ae-ink-2-on-glass); }
+.ambient-chip__crown { display: inline-flex; margin-inline-start: 2px; }
 
-.today-line { padding: 6px 12px; border-radius: 12px; background: rgba(13, 35, 70, 0.5); color: var(--on-night-muted); font-size: 0.92rem; font-weight: 700; text-align: center; }
-.today-line b { color: var(--on-night); }
-.focus-status .today-line { padding: 0; text-align: right; color: var(--card-muted); }
-.focus-status .today-line b { color: var(--text); }
+/* El panel del reproductor: cristal (.ae-lq) de radio 32 */
+.player { position: relative; width: min(100%, 440px); padding: 14px 16px 12px; border-radius: 32px; color: var(--ae-on-glass); box-sizing: border-box; }
+.player__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.player__phase { font-size: 0.8125rem; font-weight: 800; }
+/* «+28 XP»: pastilla ámbar */
+.player .xp-hint {
+  min-height: 26px; margin: 0; padding: 4px 10px; border-radius: var(--r-pill);
+  background: var(--ae-amber); color: var(--ink); text-shadow: none; text-align: center;
+  font-size: 0.75rem; font-weight: 800; line-height: 1.25;
+}
+.player .xp-hint:empty { display: none; }
+.player .xp-hint.is-capped { background: #FFD9E1; color: #8E1F3A; }
+.player .xp-hint--break { background: var(--ae-mint); color: #0E4A39; }
+/* Mientras estudias, el XP se esconde (ya lo sabes) y el panel se ve más limpio */
+.ring[data-mode="study"]:not([data-status="idle"]) ~ .player .xp-hint { display: none; }
+/* La línea de avance de la sesión, con marcas en los cuartos */
+.player__track { position: relative; height: 4px; margin-top: 14px; border-radius: 2px; background: var(--ae-track); }
+.player__fill { position: absolute; inset: 0; border-radius: 2px; background: var(--ae-on-glass); transform: scaleX(0); transform-origin: 0 50%; }
+.player__tick { position: absolute; top: -4px; width: 2px; height: 12px; border-radius: 1px; background: var(--ae-ink-2-on-glass); opacity: 0.45; }
+.player__tick:nth-of-type(1) { left: 25%; }
+.player__tick:nth-of-type(2) { left: 50%; }
+.player__tick:nth-of-type(3) { left: 75%; }
+.player__dot {
+  --x: 0; position: absolute; top: -5px; left: -7px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--ae-on-glass); box-shadow: 0 0 0 3px #FFFFFF;
+  transform: translateX(calc(var(--x) * (min(100vw, 440px) - 64px)));
+}
+html[data-theme="dark"] .player__dot { box-shadow: 0 0 0 3px #1A2640; }
+[dir="rtl"] .player__fill { transform-origin: 100% 50%; }
+[dir="rtl"] .player__dot { left: auto; right: -7px; transform: translateX(calc(var(--x) * (min(100vw, 440px) - 64px) * -1)); }
+.player__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+/* Los dos círculos de los lados (cristal claro: van encima de otro cristal) */
+.player__side {
+  flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  width: 60px; height: 60px; padding: 0; border: 0; border-radius: var(--r-round);
+  color: var(--ae-on-glass); font: inherit; line-height: 1.1; text-decoration: none; cursor: pointer;
+  transition: transform var(--ae-dur-press) ease;
+}
+.player__side:active { transform: scale(0.97); }
+.player__side[hidden] { display: none; }
+.player__side b { font-size: 0.875rem; font-weight: 800; white-space: nowrap; }
+.player__side-text { display: contents; }
+.player__sub { max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.625rem; font-weight: 700; color: var(--ae-ink-2-on-glass); }
+.player__side svg { width: 22px; height: 22px; fill: currentColor; }
+/* El botón dorado de 78 px (empezar, pausar o seguir) con su texto debajo */
+.player__main {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 0; border: 0; background: none; color: var(--ae-on-glass); font: inherit; cursor: pointer;
+}
+.player__main::before { content: none; }
+.player__icon {
+  width: 78px; height: 78px; padding: 25px; box-sizing: border-box; border-radius: 50%;
+  fill: var(--ink);
+  background: linear-gradient(160deg, var(--ae-amber), var(--gold));
+  box-shadow: 0 4px 0 var(--gold-deep), 0 12px 24px rgba(242, 174, 46, 0.35);
+  transition: transform var(--ae-dur-press) ease, box-shadow var(--ae-dur-press) ease;
+}
+.player__main:active .player__icon { transform: translateY(2px) scale(0.97); box-shadow: 0 2px 0 var(--gold-deep), 0 8px 18px rgba(242, 174, 46, 0.3); }
+.player__main--mint .player__icon { background: linear-gradient(160deg, #D8F6E0, var(--ae-mint)); box-shadow: 0 4px 0 #7FD6B4, 0 12px 24px rgba(127, 214, 180, 0.35); }
+.player__main--paper .player__icon { background: linear-gradient(160deg, #FFFFFF, #E9EEF6); box-shadow: 0 4px 0 #C7D2E3, 0 12px 24px rgba(13, 35, 70, 0.18); }
+.player__main:focus-visible { outline: none; }
+.player__main:focus-visible .player__icon { outline: 3px solid var(--focus, #2D68BC); outline-offset: 3px; }
+.player__label { max-width: 100%; font-size: 0.75rem; font-weight: 800; text-align: center; }
+/* El menú de «Opciones»: Terminar y guardar, Saltar y Reiniciar, en cristal encima del panel */
+.player__menu {
+  position: absolute; z-index: 4; left: 12px; bottom: calc(100% + 8px);
+  display: grid; gap: 6px; min-width: 210px; padding: 8px; border-radius: 24px;
+  animation: ae-menu-in var(--ae-dur-ui) var(--ae-ease-out) both;
+}
+.player__menu[hidden] { display: none; }
+@keyframes ae-menu-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+.player__menu .btn { width: 100%; justify-content: flex-start; min-height: 44px; border-radius: 16px; }
+.player__menu .btn[hidden] { display: none; }
 
-.weather-line { margin: 0; padding: 4px 12px; border-radius: var(--r-pill); background: rgba(13, 35, 70, 0.5); color: var(--on-night); font-size: 0.88rem; font-weight: 800; }
+/* El clima de tu polo y su salud, debajo del panel */
+.focus-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; width: min(100%, 440px); }
+/* (v6.0.0) Una cápsula de cristal, como el polo: así se lee sobre la nieve clara y sobre el cielo de noche */
+.weather-line { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: 0; padding: 0 14px; border-radius: var(--r-pill); color: var(--ae-on-glass); font-size: 0.82rem; font-weight: 800; }
 .weather-line:empty { display: none; }
-.focus-status .weather-line, .focus-status .pole-pill { padding: 0; color: var(--text); }
-/* Mientras estudias, el clima se esconde; el polo y tus minutos se quedan */
-.ring:not([data-status="idle"]) ~ .controls .weather-line { display: none; }
-
-/* Salud del polo */
+/* Mientras estudias, el clima se esconde; el polo se queda */
+.ring:not([data-status="idle"]) ~ .focus-status .weather-line { display: none; }
 .pole-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-5);
-  padding: 6px 12px;
-  border-radius: var(--r-pill);
-  background: rgba(13, 35, 70, 0.5);
-  border: 1px solid var(--hairline);
-  color: var(--on-night);
-  font-weight: 800;
-  font-size: 0.88rem;
-  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 36px; padding: 0 14px; border-radius: var(--r-pill);
+  color: var(--ae-on-glass); font-weight: 800; font-size: 0.82rem; text-decoration: none;
 }
-
-/* Botón rápido de silencio */
-.ambient-btn {
-  min-height: 40px; padding: 6px 16px; border-radius: var(--r-pill);
-  border: 1.5px solid var(--hairline); background: rgba(13, 35, 70, 0.55); color: var(--on-night);
-  font: inherit; font-weight: 800; cursor: pointer;
-}
-.ambient-btn[aria-pressed="true"] { background: rgba(46, 216, 163, 0.25); border-color: rgba(46, 216, 163, 0.7); }
-.focus-status .ambient-btn { background: var(--card-soft); border: 2px solid var(--card-line); color: var(--text); }
-.focus-status .ambient-btn[aria-pressed="true"] { background: #DDF8EE; border-color: #8FE3C6; }
-html[data-theme="dark"] .focus-status .ambient-btn[aria-pressed="true"] { background: #163E36; border-color: #2B7A63; }
+.pole-pill .meter { width: 70px; }
 
 /* =====================================================================
    Enfocar: la duración
    ===================================================================== */
-.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); margin-bottom: 6px; }
-
+/* (v6.0.0) Los modos como en AE-Duracion: 3 columnas de 76 px, los minutos grandes (Archivo) y el nombre
+   abajo. El elegido va en azul marino con los minutos dorados (de noche, píldora blanca). */
+.duration__sub { margin: -6px 0 12px; font-size: 0.8125rem; font-weight: 600; }
+.presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 0; }
 .preset {
-  display: grid; justify-items: center; gap: 0;
-  padding: 8px 4px;
-  min-height: 58px;
-  border-radius: var(--r-md);
-  color: var(--text);
-  cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 76px; padding: 6px 4px;
+  border: 0 !important; border-radius: 22px; box-shadow: none !important;
+  background: #EEF2F8 !important; color: var(--ink); cursor: pointer;
+  transition: transform var(--ae-dur-press) ease;
 }
-.preset__name { font-family: var(--font-display); font-weight: var(--ae-display-ui-weight); font-size: 1rem; line-height: 1.15; }
-.preset__time { font-size: 0.8rem; font-weight: 800; color: var(--on-paper-muted); }
-.preset[aria-checked="true"] .preset__time { color: var(--text); }
-.preset:active { transform: translateY(2px); }
+html[data-theme="dark"] .preset { background: rgba(255, 255, 255, 0.09) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16) !important; color: #EAF1FB; }
+.preset__time { order: -1; font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 1.125rem; letter-spacing: -0.03em; color: inherit; }
+.preset__name { font-family: var(--font-body); font-weight: 800; font-size: 0.75rem; line-height: 1.15; }
+.preset[aria-checked="true"] { background: var(--ink) !important; color: #FFFFFF; }
+.preset[aria-checked="true"] .preset__time { color: var(--gold); }
+html[data-theme="dark"] .preset[aria-checked="true"] { background: #F4F7FC !important; color: var(--ink); box-shadow: none !important; }
+html[data-theme="dark"] .preset[aria-checked="true"] .preset__time { color: #8A5D00; }
+.preset:active { transform: scale(0.97); }
+/* Personalizar: un botón ancho de 56 px con degradado ámbar */
+.customize-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin-top: 10px; padding: 0 16px;
+  border: 0; border-radius: 22px; background: linear-gradient(135deg, var(--ae-amber), #FFF0C4);
+  color: var(--ink); font: inherit; font-size: 0.9375rem; font-weight: 800; cursor: pointer;
+  transition: transform var(--ae-dur-press) ease;
+}
+.customize-btn:active { transform: scale(0.97); }
+.customize-btn span { flex: 1; text-align: start; }
+.customize-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+[dir="rtl"] .customize-btn__arrow { transform: scaleX(-1); }
 
-.custom { margin: 10px 0 4px; padding: 12px 14px 6px; border-radius: var(--r-md); background: var(--cream); border: 2px solid #F5D77A; }
+.custom { margin: 10px 0 4px; padding: 12px 14px 6px; border-radius: 22px; background: var(--cream); border: 0; }
 .custom__title { font-family: var(--font-display); font-weight: var(--ae-display-ui-weight); font-size: 1.15rem; }
 .custom__limits { font-size: 0.82rem; font-weight: 700; margin: 0 0 6px; }
-html[data-theme="dark"] .custom { border-color: #8A6D1F; }
 
 /* =====================================================================
    Ring: el reloj
@@ -748,14 +805,14 @@ html[data-theme="dark"] .custom { border-color: #8A6D1F; }
   display: grid;
   place-items: center;
 }
-.ring[data-mode="break"], .ring[data-mode="long"] { --ring-a: var(--mint) !important; --ring-b: #C2FFEA !important; }
+.ring[data-mode="break"], .ring[data-mode="long"] { --ring-a: var(--ae-mint) !important; --ring-mid: #9FDFC0 !important; --ring-b: #7FD6B4 !important; }
 .ring::before {
   /* halo */
   content: "";
   position: absolute; inset: 9%;
   border-radius: var(--r-round);
   background: radial-gradient(circle, color-mix(in srgb, var(--ring-a) 45%, transparent) 0%, transparent 68%);
-  opacity: 0.35;
+  opacity: 0.25;
   transition: opacity 0.4s ease;
 }
 .ring[data-status="running"]::before { opacity: 0.9; animation: halo 3.2s ease-in-out infinite; }
@@ -763,56 +820,64 @@ html[data-theme="dark"] .custom { border-color: #8A6D1F; }
 .ring[data-mode="break"][data-status="running"]::before, .ring[data-mode="long"][data-status="running"]::before { animation: breathe 8s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { transform: scale(0.82); } 50% { transform: scale(1.08); } }
 .ring__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* (v6.0.0) Aurora Editorial: el arco va de lavanda a glaciar a menta (tema Clásico; los demás temas ponen
+   sus colores) y en el descanso de menta a #7FD6B4. Disco translúcido, pista blanca y centro claro. */
 .ring__stop-a { stop-color: var(--ring-a); }
+.ring__stop-mid { stop-color: var(--ring-mid, color-mix(in srgb, var(--ring-a), var(--ring-b))); }
 .ring__stop-b { stop-color: var(--ring-b); }
-.ring__edge { fill: none; stroke: var(--ink); stroke-width: 5; }
-.ring__track { fill: none; stroke: rgba(8, 25, 55, 0.55); stroke-width: 32; }
-.ring__face { fill: rgba(13, 35, 70, 0.62); }
+.ring__disc { fill: rgba(255, 255, 255, 0.28); }
+.ring__track { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 12.6; }
+.ring__face { fill: var(--ae-disc); }
+html[data-theme="dark"] .ring__disc { fill: rgba(20, 32, 55, 0.3); }
+html[data-theme="dark"] .ring__track { stroke: rgba(255, 255, 255, 0.16); }
 .ring__arc {
   fill: none;
   stroke: url(#ringGrad);
-  stroke-width: 32;
+  stroke-width: 12.6;
   stroke-linecap: round;
   transition: stroke-dashoffset 0.25s linear;
 }
-.ring[data-status="running"] .ring__arc { filter: drop-shadow(0 0 6px var(--ring-a)); }
-.ring__knob { fill: #fff; stroke: var(--ink); stroke-width: 4; }
-.ring__tick { stroke: rgba(255, 255, 255, 0.28); stroke-width: 3; stroke-linecap: round; }
-.ring__center { position: relative; display: grid; justify-items: center; gap: var(--sp-2); text-align: center; }
+.ring__knob { fill: #FFFFFF; stroke: var(--ink); stroke-width: 3.4; }
+.ring__tick { stroke: var(--ink); stroke-opacity: 0.28; stroke-width: 2.7; stroke-linecap: round; }
+html[data-theme="dark"] .ring__tick { stroke: #EAF1FB; }
+.ring__center { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; }
+/* La pastilla del modo: «Estudio» azul marino y «Descanso» menta */
 .ring__mode {
-  padding: 3px 12px;
-  border-radius: var(--r-pill);
-  border: 2.5px solid var(--ink);
-  background: var(--ring-a);
-  color: var(--text);
-  font-family: var(--font-display); font-weight: var(--ae-display-ui-weight);
-  font-size: 0.95rem;
-  box-shadow: 0 3px 0 var(--ink);
+  display: inline-flex; align-items: center; height: 26px; padding: 0 12px;
+  border: 0; border-radius: var(--r-pill);
+  background: var(--ink); color: #FFFFFF;
+  font-family: var(--font-body); font-weight: 800; font-size: 0.8125rem;
+  box-shadow: none;
 }
+.ring[data-mode="break"] .ring__mode, .ring[data-mode="long"] .ring__mode { background: var(--ae-mint); color: #0E4A39; }
+html[data-theme="dark"] .ring[data-mode="study"] .ring__mode { background: #F4F7FC; color: var(--ink); }
+/* El tiempo: Archivo ancho de 60 px (en un reloj de 262) con números de ancho fijo */
 .ring__clock {
-  font-family: var(--font-display); font-weight: var(--ae-display-ui-weight);
-  font-size: calc(var(--size) * 0.22);
+  font-family: var(--font-display); font-weight: var(--ae-display-weight);
+  font-size: calc(var(--size) * 0.229);
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
-  color: #fff;
-  text-shadow: 0 5px 0 var(--ink), 0 0 28px rgba(147, 192, 237, 0.35);
+  color: var(--ae-on-glass);
+  text-shadow: none;
 }
 .ring[data-status="paused"] .ring__clock { animation: blink 1.4s steps(2, start) infinite; }
 @keyframes blink { to { opacity: 0.45; } }
-.ring__breath { display: none; position: relative; height: 1.3em; width: 6em; font-weight: 800; color: #C2FFEA; }
+.ring__breath { display: none; position: relative; height: 1.3em; width: 6em; font-weight: 800; color: #0E4A39; }
+html[data-theme="dark"] .ring__breath { color: #9BE8C6; }
 .ring[data-mode="break"][data-status="running"] .ring__breath,
 .ring[data-mode="long"][data-status="running"] .ring__breath {
   display: block;
 }
 .ring__breath span { position: absolute; inset: 0; animation: breath-word 8s ease-in-out infinite; }
 @keyframes breath-word { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }
-.ring__cycle { display: flex; gap: var(--sp-3); margin-top: 4px; }
+.ring__cycle { display: flex; gap: 6px; margin-top: 2px; }
 
 .ring__breath .b-out { animation-delay: -4s; }
 .reduce-motion .ring__breath .b-out { display: none; }
 
-.dot { width: 12px; height: 12px; border-radius: var(--r-round); border: 2.5px solid var(--ink); background: rgba(255, 255, 255, 0.25); }
+/* Los 4 puntos de la sesión: dorado lo hecho */
+.dot { width: 8px; height: 8px; border-radius: var(--r-round); border: 0; background: var(--ae-track); }
 .dot.is-done { background: var(--gold); }
 
 /* =====================================================================
@@ -949,40 +1014,34 @@ html[data-theme="dark"] .custom { border-color: #8A6D1F; }
 .name-preview { display: grid; place-items: center; min-height: 64px; margin: 8px 0 12px; border-radius: var(--r-md); background: linear-gradient(#7FB5E8, #CFE6F7); }
 
 /* =====================================================================
-   Enfocar: los botones del reloj
-   ===================================================================== */
-.controls { display: grid; justify-items: center; gap: var(--sp-7); width: min(100%, 440px); }
-.controls__row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-4); }
-
-.controls #mainBtn { width: 100%; }
-
-/* =====================================================================
    Tray: la tienda de comida
    ===================================================================== */
+/* (v6.0.0) La bolsa: un círculo dorado de 52 px con borde blanco, abajo a la izquierda del reloj */
 .shop-btn {
   position: absolute;
-  left: 21%; /* al lado contrario del compañero (a la derecha le tapaba la cara) */
-  bottom: -1%;
+  left: -2%; /* al lado contrario del compañero (a la derecha le tapaba la cara) */
+  bottom: 1%;
   z-index: 3;
-  width: 46px; height: 46px;
+  width: 52px; height: 52px;
   display: grid; place-items: center;
   border-radius: var(--r-round);
-  border: 3px solid var(--ink);
+  border: 3px solid #FFFFFF;
   background: var(--gold);
-  color: var(--text);
-  box-shadow: 0 4px 0 var(--ink);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(13, 35, 70, 0.18);
   cursor: pointer;
+  transition: transform var(--ae-dur-press) ease;
 }
-.shop-btn svg { width: 24px; height: 24px; fill: #fff; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.shop-btn svg { width: 24px; height: 24px; fill: #FFFFFF; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .shop-btn:hover { transform: translateY(-2px); }
-.shop-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
-.shop-btn[aria-expanded="true"] { background: var(--surface); }
+.shop-btn:active { transform: scale(0.97); }
+.shop-btn[aria-expanded="true"] { background: #FFFFFF; border-color: var(--gold); }
 .shop-btn.is-hungry { animation: nudge 2.4s ease-in-out infinite; }
 @keyframes nudge { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-3px) rotate(-2deg); } 90% { transform: translateY(0) rotate(2deg); } }
 .shop-btn__hungry {
   position: absolute; top: -6px; right: -6px;
   width: 20px; height: 20px; display: grid; place-items: center;
-  border-radius: var(--r-round); border: 2px solid var(--ink); background: var(--coral); color: #fff;
+  border-radius: var(--r-round); border: 2px solid #FFFFFF; background: var(--ae-coral); color: #fff;
   font-family: var(--font-display); font-weight: var(--ae-display-ui-weight); font-size: 0.8rem;
 }
 
@@ -1012,14 +1071,29 @@ html[data-theme="dark"] .custom { border-color: #8A6D1F; }
 html[data-theme="dark"] .pin-btn:not([aria-pressed="true"]) { color: var(--text); }
 
 .food-tray { color-scheme: light; }
+/* (v6.0.0) Aurora (AE-Bandeja): cristal grueso, el nombre en Archivo, la barriguita verde y la comida en
+   mosaicos pastel sin borde */
+.food-tray.panel {
+  border: 0; border-radius: 32px;
+  background: var(--ae-lq-thick-bg);
+  -webkit-backdrop-filter: var(--ae-lq-thick-filter); backdrop-filter: var(--ae-lq-thick-filter);
+  box-shadow: var(--ae-lq-thick-shadow);
+}
+html.perf-lite .food-tray.panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
+html[data-theme="dark"] .food-tray { color-scheme: dark; }
 .food-tray__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); margin-bottom: 8px; }
-.food-tray__status { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: var(--sp-4); font-weight: 800; font-size: 0.9rem; }
-.food-tray__hint { margin: 8px 0; font-size: 0.85rem; font-weight: 700; color: var(--on-paper-muted); }
+.food-tray__head .panel__title { font-weight: var(--ae-display-weight); letter-spacing: -0.03em; }
+.food-tray__head .icon-btn { width: 44px; height: 44px; border: 0; border-radius: var(--r-round); background: #EEF2F8; box-shadow: none; color: var(--ink); }
+html[data-theme="dark"] .food-tray__head .icon-btn { background: rgba(255, 255, 255, 0.09); color: #EAF1FB; }
+.food-tray__status { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: var(--sp-4); font-weight: 800; font-size: 0.8125rem; }
+.food-tray__status .meter { border: 0; background: var(--ae-track); }
+.food-tray__status .meter__fill { background: linear-gradient(90deg, var(--ae-mint), #3FAE6A); }
+.food-tray__hint { margin: 8px 0; font-size: 0.8125rem; font-weight: 700; color: var(--ae-ink-2); }
 
 .tray-gems {
-  padding: 2px 10px; border-radius: var(--r-pill); white-space: nowrap;
+  min-height: 30px; padding: 0 10px; border-radius: var(--r-pill); white-space: nowrap;
   display: inline-flex; align-items: center; gap: var(--sp-2);
-  border: 2px solid var(--card-line); background: var(--card-soft);
+  border: 0; background: #EAF3FF; color: var(--ink);
 }
 
 .tray-foods { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-3); }
@@ -1038,7 +1112,14 @@ html[data-theme="dark"] .pin-btn:not([aria-pressed="true"]) { color: var(--text)
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.tray-food:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--shadow-chip); }
+.tray-food:hover:not(:disabled) { transform: translateY(-2px); }
+/* Mosaicos pastel (durazno, glaciar y lavanda, uno tras otro) */
+.tray-foods > li:nth-child(3n + 1) .tray-food { background: #FFF1E2; }
+.tray-foods > li:nth-child(3n + 2) .tray-food { background: #EAF3FF; }
+.tray-foods > li:nth-child(3n) .tray-food { background: #F1ECFF; }
+.tray-food { border: 0 !important; box-shadow: none !important; color: var(--ink); }
+/* La favorita: un filo dorado (★ arriba a la derecha) */
+.tray-foods .tray-food.is-fav { box-shadow: inset 0 0 0 2px var(--gold) !important; }
 .tray-food:active:not(:disabled) { cursor: grabbing; }
 .tray-food.is-fav { background: #FFF7DA; border-color: var(--gold-edge); }
 .tray-food:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -1078,14 +1159,15 @@ html.is-feeding, html.is-feeding * { cursor: grabbing !important; }
 
 .tray-pet {
   display: grid; place-items: center; width: 54px; height: 54px; padding: 3px;
-  border-radius: 14px; border: 2px solid var(--card-line, #D9E2EF); background: var(--card-soft, #F3F6FB);
+  border-radius: 18px; border: 2px solid transparent; background: #EEF2F8;
   cursor: pointer;
 }
 .tray-pet img, .tray-pet .companion { width: 44px; height: 44px; object-fit: contain; }
-.tray-pet.is-current { border-color: #F5C451; background: #FFF6DA; box-shadow: 0 0 0 2px rgba(245, 196, 81, 0.35); }
+.tray-pet.is-current { border-color: var(--gold); background: var(--ae-mint); box-shadow: none; }
 .tray-pet:hover { border-color: #F5C451; }
 .tray-pet:focus-visible { outline: 3px solid var(--focus, #2D68BC); outline-offset: 2px; }
-html[data-theme="dark"] .tray-pet.is-current { background: rgba(245, 196, 81, 0.16); }
+html[data-theme="dark"] .tray-pet { background: rgba(255, 255, 255, 0.09); }
+html[data-theme="dark"] .tray-pet.is-current { background: rgba(189, 232, 196, 0.28); }
 @keyframes tray-up { from { transform: translateY(30px); opacity: 0; } }
 
 /* =====================================================================
@@ -1111,7 +1193,9 @@ html[data-theme="dark"] .tray-pet.is-current { background: rgba(245, 196, 81, 0.
 /* En el celular hay menos paneles y más paisaje (js/ui/sheets.js): las secciones marcadas con
    [data-sheet] se esconden y se abren como ventana al tocar su botón. En pantallas grandes no
    cambia nada: los botones nuevos no se ven y las secciones siguen igual. */
-.duration-chip, .sheet-tiles, .sheet-close { display: none; }
+.sheet-tiles, .sheet-close { display: none; }
+/* (v6.0.0) En el computador la duración está a la vista (su panel): el círculo de la izquierda guarda su lugar */
+.player .duration-chip { visibility: hidden; }
 /* (v6.0.0) La hoja sube desde abajo (el resorte lo pone --ae-ease-spring donde se usa) */
 @keyframes sheet-in { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
 @keyframes ae-veil-in { from { opacity: 0; } }
@@ -2108,7 +2192,7 @@ html[data-theme="dark"] :is(.preset[aria-checked="true"], .sound-chip.is-on, .ro
 /* Recuadros con borde marino: en oscuro el borde se aclara para que se vea */
 html[data-theme="dark"] :is(.acc-input, .stat, .skin, .badge, .day-chip, .stepper__btn, .stepper__input, .switch__ui, .choice__dot, .country-list, .hist__tag) { border-color: #3A4E78; }
 html[data-theme="dark"] :is(.notice, .board__label) { background: rgba(20, 32, 55, 0.94); color: var(--text); }
-html[data-theme="dark"] :is(.custom, .mission.is-ready, .tray-food.is-fav) { background: #2C2A1C; }
+html[data-theme="dark"] :is(.custom, .mission.is-ready) { background: #2C2A1C; }
 
 /* =====================================================================
    Desde 560 px de ancho
@@ -2210,17 +2294,11 @@ html[data-theme="dark"] :is(.custom, .mission.is-ready, .tray-food.is-fav) { bac
   /* --- Tabs: el menú --- */
   .sheet-open.sheet-full .tabs { visibility: hidden; }
 
-  /* --- Enfocar: la placa de estado --- */
-  .focus-status { padding: 0; gap: var(--sp-4); background: none !important; border: 0 !important; box-shadow: none !important; }
-  .focus-status__row { justify-content: center; }
-  .focus-status .xp-hint { justify-self: center; padding: 4px 12px; border-radius: var(--r-pill); background: var(--card); border: 2px solid var(--card-line); font-size: 0.85rem; text-align: center; }
-  .focus-status .today-line, .focus-status__pole { display: none; }
-  .focus-status .ambient-btn { min-height: 40px; padding: 6px 14px; background: var(--card); border: 2px solid var(--card-line); box-shadow: var(--card-shadow); }
-
-  /* --- Enfocar: la duración --- */
-  /* Enfocar: el reloj, tu compañero y el botón; la duración y el sonido, en dos botones pequeños.
-     Debajo se ve el paisaje (el iglú, los animales y la fogata). */
-  .duration-chip { display: inline-flex; align-items: center; gap: var(--sp-3); }
+  /* --- Enfocar: sonidos, reproductor y estado --- */
+  /* (v6.0.0) La fila de sonidos llega hasta el borde derecho (se desliza de lado) */
+  .ambient-row { width: calc(100% + 14px); margin-inline-end: -14px; padding-inline-end: 14px; }
+  /* En el celular la duración se abre desde el círculo de la izquierda del reproductor */
+  .player .duration-chip { visibility: visible; }
 
   /* --- Ring: el reloj --- */
   /* Con la bandeja abierta (html.tray-open, js/ui/feeding.js) el reloj se achica lo justo para que
@@ -2228,26 +2306,29 @@ html[data-theme="dark"] :is(.custom, .mission.is-ready, .tray-food.is-fav) { bac
      el borde de arriba de la bandeja está, como mínimo, a 62dvh - 84px - safe-b del borde de arriba
      de la pantalla (su alto máximo es 38vh); el reloj empieza a unos 134 px (más el borde de arriba
      del celular), y el compañero asoma hasta un 5 % por debajo del reloj. */
-  .tray-open .ring { --size: max(170px, min(var(--fit), calc((62dvh - 84px - var(--safe-b) - 134px - var(--safe-t) - 8px) / 1.05))); }
+  .tray-open .ring { --size: max(170px, min(var(--fit), calc((58dvh - 8px - var(--safe-b) - 134px - var(--safe-t) - 8px) / 1.05))); }
   /* En celulares bajitos el reloj se achica un poco, para que la duración y el sonido no queden
      escondidos detrás de la barra de abajo */
-  .ring { --fit: min(80vw, 340px, calc(100dvh - 400px)); --size: max(210px, var(--fit)); }
-
-  /* --- Enfocar: los botones del reloj --- */
-  /* Sin un pomodoro en curso, "Terminar", "Saltar" y "Reiniciar" no hacen falta */
-  .ring[data-status="idle"][data-mode="study"] ~ .controls .controls__row { display: none; }
+  /* (v6.0.0) Un reloj de 262 px en un celular de 393 (67 %), más chico si la pantalla es bajita */
+  .ring { --fit: min(67vw, 300px, calc(100dvh - 540px)); --size: max(196px, var(--fit)); }
 
   /* --- Tray: la tienda de comida --- */
   /* En el celular la bandeja flota abajo, sobre la barra de pestañas */
+  /* (v6.0.0) Hoja flotante: a 8 px de los lados y del borde de abajo, radio 40 y un asa de 40 × 5 */
   .food-tray {
     position: fixed;
     left: 8px; right: 8px;
-    bottom: calc(var(--tabbar-h) + var(--safe-b) + 8px);
+    bottom: calc(8px + var(--safe-b));
     z-index: 30;
-    max-height: 38vh;
+    max-height: 42vh;
     overflow: auto;
-    padding: 8px 12px 6px;
-    animation: tray-up 0.25s ease both;
+    padding: 20px 14px 10px;
+    animation: sheet-in 520ms var(--ae-ease-spring) both;
+  }
+  .food-tray.panel { border-radius: 40px; }
+  .food-tray::before {
+    content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px;
+    border-radius: 3px; background: var(--ae-track);
   }
   .food-tray__hint { font-size: 0.8rem; margin: 3px 0; }
   .food-tray__head { margin-bottom: 4px; }
@@ -2255,7 +2336,7 @@ html[data-theme="dark"] :is(.custom, .mission.is-ready, .tray-food.is-fav) { bac
      arrastra la comida hasta la mascota; de lado, recorre las demás. Así la bandeja es baja. */
   .tray-foods { display: flex; gap: 5px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px; margin: -2px; }
   .tray-foods::-webkit-scrollbar { display: none; }
-  .tray-food { flex: 0 0 52px; padding: 5px 1px 3px; border-radius: 10px; touch-action: pan-x; }
+  .tray-food { flex: 0 0 58px; padding: 6px 1px 4px; border-radius: 18px; touch-action: pan-x; }
   .tray-food__img { width: 36px; height: 36px; }
   .tray-food__price { font-size: 0.75rem; }
   .tray-revive__art { width: 64px; height: 64px; }

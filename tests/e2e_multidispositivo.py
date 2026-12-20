@@ -26,6 +26,12 @@ SUPA = 'https://tcxdmziakgppabwyrydd.supabase.co'
 results = []
 
 
+def opciones(pg):
+    """(v6.0.0) «Terminar y guardar», «Saltar» y «Reiniciar» están en el menú «Opciones» del reproductor."""
+    if pg.is_visible('#optionsBtn') and not pg.is_visible('#skipBtn'):
+        pg.click('#optionsBtn')
+
+
 def check(cond, msg):
     results.append((bool(cond), msg))
     print(('OK   ' if cond else 'FALLA') + ' ' + msg)
@@ -232,7 +238,7 @@ with sync_playwright() as p:
     # ================= 4. "Terminar y guardar" en B =================
     # Se salta el descanso y se empieza otro pomodoro en B
     if status(B)[0] != 'idle' or status(B)[1] != 'study':
-        B.click('#skipBtn'); settle(fake, both, 700, 2)
+        opciones(B); B.click('#skipBtn'); settle(fake, both, 700, 2)
     if status(B)[0] == 'idle':
         B.click('#mainBtn'); settle(fake, both, 700, 3)
     jump(fake, both, 10_000)
@@ -244,7 +250,7 @@ with sync_playwright() as p:
     settle(fake, both, 700)
     clear_toasts(A, B)
     xpA1 = state(A)['progress']['xp']
-    B.click('#finishBtn')
+    opciones(B); B.click('#finishBtn')
     settle(fake, both, 700, 3)
     jump(fake, both, 10_000)
     check(status(A)[0] in ('idle', 'running') and status(A)[1] != 'study' or status(A)[0] == 'idle', f'A ya no tiene el pomodoro terminado ({status(A)})')
@@ -271,9 +277,9 @@ with sync_playwright() as p:
         pg.goto(URL + '#/enfocar')
     settle(fake, both, 700)
     if status(B)[1] != 'study':
-        B.click('#skipBtn'); settle(fake, both, 700, 2)
+        opciones(B); B.click('#skipBtn'); settle(fake, both, 700, 2)
     if status(B)[0] != 'idle':
-        B.click('#resetBtn'); settle(fake, both, 700, 2)
+        opciones(B); B.click('#resetBtn'); settle(fake, both, 700, 2)
     jump(fake, both, 10_000)
     A.click('#mainBtn')
     settle(fake, both, 700, 2)
@@ -301,7 +307,7 @@ with sync_playwright() as p:
     check('menta' in state(A)['progress']['owned'], 'A compra el tema Menta sin internet')
     B.goto(URL + '#/enfocar'); settle(fake, both, 600)
     if status(B)[1] != 'study':
-        B.click('#skipBtn'); settle(fake, both, 600)
+        opciones(B); B.click('#skipBtn'); settle(fake, both, 600)
     if status(B)[0] == 'idle':
         B.click('#mainBtn'); settle(fake, both, 600)
     fake.skew_ms += 25 * 60 * 1000
@@ -341,7 +347,7 @@ with sync_playwright() as p:
     for pg in both:
         dismiss(pg)
     if status(A)[1] != 'study':
-        A.click('#skipBtn'); settle(fake, both, 700, 2)
+        opciones(A); A.click('#skipBtn'); settle(fake, both, 700, 2)
     if status(A)[0] == 'running':
         A.click('#mainBtn'); settle(fake, both, 700, 2)
     jump(fake, both, 10_000)

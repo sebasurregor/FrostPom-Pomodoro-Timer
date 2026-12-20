@@ -22,6 +22,12 @@ FOTO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_foto_cuentas.p
 results = []
 
 
+def opciones(pg):
+    """(v6.0.0) «Terminar y guardar», «Saltar» y «Reiniciar» están en el menú «Opciones» del reproductor."""
+    if pg.is_visible('#optionsBtn') and not pg.is_visible('#skipBtn'):
+        pg.click('#optionsBtn')
+
+
 def check(cond, msg):
     results.append((bool(cond), msg))
     print(('OK   ' if cond else 'FALLA') + ' ' + msg)
@@ -109,7 +115,7 @@ def state_timer(pg):
 def pomodoro(pg):
     pg.goto(URL + '#/enfocar'); tick(pg, 500)
     if pg.get_attribute('#ring', 'data-mode') != 'study':
-        pg.click('#skipBtn'); tick(pg, 300)
+        opciones(pg); pg.click('#skipBtn'); tick(pg, 300)
     if pg.get_attribute('#ring', 'data-status') != 'running':
         pg.click('#mainBtn'); tick(pg, 800)
     # (v5.2.0) Con cuenta en línea, "Empezar" primero avisa a tus otros aparatos (live.js) y el reloj

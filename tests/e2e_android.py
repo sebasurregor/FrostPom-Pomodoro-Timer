@@ -35,6 +35,12 @@ SUPA = 'https://tcxdmziakgppabwyrydd.supabase.co'
 results = []
 
 
+def opciones(pg):
+    """(v6.0.0) «Terminar y guardar», «Saltar» y «Reiniciar» están en el menú «Opciones» del reproductor."""
+    if pg.is_visible('#optionsBtn') and not pg.is_visible('#skipBtn'):
+        pg.click('#optionsBtn')
+
+
 def check(cond, msg):
     results.append((bool(cond), msg))
     print(('OK   ' if cond else 'FALLA') + ' ' + msg)
@@ -408,7 +414,7 @@ with sync_playwright() as p:
     check(pg.get_attribute('#ring', 'data-status') == 'idle', 'una acción de otro bloque se ignora')
     # Empezar desde el widget hace 3 minutos (app cerrada)
     if pg.get_attribute('#ring', 'data-mode') != 'study':
-        pg.click('#skipBtn'); pg.wait_for_timeout(300)
+        opciones(pg); pg.click('#skipBtn'); pg.wait_for_timeout(300)
     now = pg.evaluate('Date.now()')
     pg.evaluate(f"window.__cap.pending.push({{ act: 'start', at: {now - 180_000}, block: '' }})")
     pg.evaluate("window.__cap.listeners['FrostTimer.actionsPending']({})"); pg.wait_for_timeout(500); pg.clock.run_for(500)

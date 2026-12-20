@@ -27,7 +27,7 @@ import { state, mutate, prefs, today, session, isPremium, poleNow } from './cont
 import { t, tr } from '../i18n.js';
 
 const MODE_NAMES = { study: tr('Estudio'), break: tr('Descanso'), long: tr('Descanso largo') };
-const RING_R = 120;
+const RING_R = 133; // (v6.0.0) el arco del reloj Aurora (tablero de 262 px llevado a 300)
 const RING_C = 2 * Math.PI * RING_R;
 const LATE_MS = 5 * 60 * 1000; // si volviste mucho después del fin, no se arranca solo
 
@@ -316,7 +316,11 @@ export function renderPresets() {
   const custom = s.preset === C.CUSTOM_PRESET;
   // (v4.3) En el celular, la duración se abre desde este botón (y dice cuál tienes)
   const cur = C.PRESETS.find((p) => p.id === s.preset);
-  $('#durationChipText').textContent = cur ? `${cur.name} · ${C.presetLabel(cur, s)}` : `${tr('Mi ritmo')} · ${C.presetLabel({ id: C.CUSTOM_PRESET }, s)}`;
+  // (v6.0.0) En el círculo de la izquierda del reproductor: los minutos arriba y el nombre abajo
+  const curName = cur ? cur.name : tr('Mi ritmo');
+  const curTime = C.presetLabel(cur || { id: C.CUSTOM_PRESET }, s);
+  $('#durationChipText').replaceChildren(h('b', { text: curTime }), h('span', { class: 'player__sub', text: curName }));
+  $('#durationChip').setAttribute('aria-label', `${tr('Duración')}: ${curName} · ${curTime}`);
   $('#customPanel').hidden = !custom;
   $('#customizeBtn').setAttribute('aria-expanded', String(custom));
   const { limits: L, premium } = prefs();
@@ -340,7 +344,7 @@ function buildRingTicks() {
   const g = $('#ringTicks');
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
-    const r1 = 92, r2 = i % 3 === 0 ? 82 : 86;
+    const r1 = 100, r2 = i % 3 === 0 ? 86 : 91; // (v6.0.0) marcas largas cada 3
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     line.setAttribute('x1', String(150 + r1 * Math.sin(a)));
     line.setAttribute('y1', String(150 - r1 * Math.cos(a)));
@@ -364,6 +368,9 @@ function updateClock() {
   const ang = (1 - frac) * Math.PI * 2;
   $('#ringKnob').setAttribute('cx', (150 + RING_R * Math.sin(ang)).toFixed(2));
   $('#ringKnob').setAttribute('cy', (150 - RING_R * Math.cos(ang)).toFixed(2));
+  // (v6.0.0) La línea de avance del reproductor (solo transform: no obliga a repintar el panel)
+  $('#playerFill').style.transform = `scaleX(${(1 - frac).toFixed(4)})`;
+  $('#playerDot').style.setProperty('--x', (1 - frac).toFixed(4));
   document.title = st.status === 'idle' ? 'FrostPom' : `${U.formatClock(sec)} ${MODE_NAMES[st.mode].toLowerCase()} - FrostPom`;
 }
 
@@ -449,6 +456,36 @@ export function renderToday() {
   const day = state.daily[today()] || G.emptyDay();
   $('#todayMin').textContent = U.formatMinutes(day.studySec / 60);
   $('#todaySessions').textContent = U.plural(day.sessions, 'sesión completa', 'sesiones completas');
+  $('#todayBtn').setAttribute('aria-label', t('Hoy llevas {min} en {n}. Abrir Progreso', { min: $('#todayMin').textContent, n: $('#todaySessions').textContent }));
+}
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+/** (v6.0.0) El ícono del botón dorado: empezar (▶) o pausar (❚❚). */
+function playerIcon(kind) {
+  const svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'player__icon');
+  const p = document.createElementNS(SVGNS, 'path');
+  p.setAttribute('d', kind === 'pause' ? 'M7.5 5h3v14h-3zM13.5 5h3v14h-3z' : 'M8 5.2v13.6L19 12z');
+  svg.append(p);
+  return svg;
+}
+
+/** (v6.0.0) El menú de «Opciones» del reproductor: Terminar y guardar, Saltar y Reiniciar. */
+function togglePlayerMenu(open) {
+  const menu = $('#playerMenu');
+  const btn = $('#optionsBtn');
+  const show = open ?? menu.hidden;
+  menu.hidden = !show;
+  btn.setAttribute('aria-expanded', String(show));
+  if (show) ($$('button:not([hidden]):not(:disabled)', menu)[0] || btn).focus({ preventScroll: true });
+}
+function closePlayerMenu() {
+  const menu = $('#playerMenu');
+  if (!menu || menu.hidden) return;
+  menu.hidden = true;
+  $('#optionsBtn').setAttribute('aria-expanded', 'false');
 }
 
 export function renderTimer() {
@@ -456,14 +493,34 @@ export function renderTimer() {
   const st = session.state;
   const ring = $('#ring');
   const skin = prefs().skin;
-  ring.style.setProperty('--ring-a', skin.a);
-  ring.style.setProperty('--ring-b', skin.b);
+  // (v6.0.0) El tema Clásico es el arco Aurora: lavanda, glaciar y menta. Los demás temas ponen sus colores.
+  const aurora = skin.id === 'clasico';
+  ring.style.setProperty('--ring-a', aurora ? '#CDBAFF' : skin.a);
+  ring.style.setProperty('--ring-b', aurora ? '#BDE8C4' : skin.b);
+  if (aurora) ring.style.setProperty('--ring-mid', '#B5D9FF');
+  else ring.style.removeProperty('--ring-mid');
   ring.dataset.mode = st.mode;
   ring.dataset.status = st.status;
   $('#modeLabel').textContent = MODE_NAMES[st.mode];
   const main = $('#mainBtn');
-  main.textContent = tr(st.status === 'running' ? 'Pausar' : st.status === 'paused' ? 'Continuar' : st.mode === 'study' ? 'Empezar a estudiar' : 'Empezar descanso');
-  main.className = `btn btn--xl ${st.status === 'running' ? 'btn--paper' : st.mode === 'study' ? 'btn--gold' : 'btn--mint'}`;
+  // (v6.0.0) El botón dorado redondo con su ícono (empezar, pausar o seguir) y el texto debajo
+  const label = tr(st.status === 'running' ? 'Pausar' : st.status === 'paused' ? 'Continuar' : st.mode === 'study' ? 'Empezar a estudiar' : 'Empezar descanso');
+  const icon = st.status === 'running' ? 'pause' : 'play';
+  if (main.dataset.icon !== icon || main.textContent !== label) {
+    main.replaceChildren(playerIcon(icon), h('span', { class: 'player__label', text: label }));
+    main.dataset.icon = icon;
+  }
+  main.className = `player__main player__main--${st.status === 'running' ? 'paper' : st.mode === 'study' ? 'gold' : 'mint'}`;
+  const every = C.LONG_EVERY;
+  const done = st.mode === 'long' ? every : state.progress.cycle % every;
+  $('#playerPhase').textContent = st.mode === 'study'
+    ? t('{mode} · sesión {n} de {m}', { mode: MODE_NAMES[st.mode], n: Math.min(done + 1, every), m: every })
+    : MODE_NAMES[st.mode];
+  // A la izquierda: la duración en reposo y las opciones (guardar, saltar o reiniciar) durante la sesión
+  const inSession = !(st.status === 'idle' && st.mode === 'study');
+  $('#durationChip').hidden = inSession;
+  $('#optionsBtn').hidden = !inSession;
+  if (!inSession) closePlayerMenu();
   const finish = $('#finishBtn');
   finish.hidden = st.mode !== 'study';
   finish.disabled = st.status === 'idle';
@@ -483,9 +540,20 @@ export function bindFocus() {
   LIVE.connect({ changed: timerChanged }); // (v4.5) el reloj cambió desde otro aparato
   connectNative({ apply: applyNative }); // (v4.6) los botones de la notificación y del widget
   $('#mainBtn').addEventListener('click', startOrToggle);
-  $('#finishBtn').addEventListener('click', finishEarly);
-  $('#skipBtn').addEventListener('click', skip);
-  $('#resetBtn').addEventListener('click', resetTimer);
+  $('#finishBtn').addEventListener('click', () => { closePlayerMenu(); finishEarly(); });
+  $('#skipBtn').addEventListener('click', () => { closePlayerMenu(); skip(); });
+  $('#resetBtn').addEventListener('click', () => { closePlayerMenu(); resetTimer(); });
+  // (v6.0.0) «Opciones» abre y cierra su menú; se cierra con Escape o tocando afuera
+  $('#optionsBtn').addEventListener('click', () => togglePlayerMenu());
+  $('#playerMenu').addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    closePlayerMenu();
+    $('#optionsBtn').focus({ preventScroll: true });
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('#playerMenu, #optionsBtn')) closePlayerMenu();
+  });
   $('#customizeBtn').addEventListener('click', openCustomizer);
   $('#durationChip').addEventListener('click', (e) => openSheet($('#durationPanel'), e.currentTarget));
   $('#presets').addEventListener('keydown', (e) => {

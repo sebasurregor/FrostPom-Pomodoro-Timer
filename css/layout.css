@@ -38,7 +38,7 @@ html[data-theme="dark"] .view--paper { --pp-line: #2A3B5F; --pp-muted: #A7B5CD; 
 /* =====================================================================
    Rejillas de cada vista
    ===================================================================== */
-.focus-main { display: grid; justify-items: center; gap: var(--sp-9); padding-top: 6px; }
+.focus-main { display: grid; justify-items: center; gap: 14px; padding-top: 6px; } /* (v6.0.0) reloj, sonidos, reproductor y polo */
 
 /* Columnas de paneles. En celular .col no existe (display: contents) y los paneles van en
    una sola fila; en escritorio cada .col es una columna independiente, así que cuando un

@@ -7,8 +7,10 @@
  * con su tamaño (cqw = 1 % del ancho, cqh = 1 % del alto) y, si queda muy pequeña, se esconde lo
  * que no cabe.
  */
+/* (v6.0.0) Las letras de Aurora Editorial: Plus Jakarta Sans para el texto y Archivo ancho para el reloj */
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../assets/fonts/plus-jakarta-sans-latin-var.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("../assets/fonts/archivo-latin-var.woff2") format("woff2"); font-weight: 600 900; font-stretch: 125%; font-display: swap; }
 @font-face { font-family: "Nunito"; src: url("../assets/fonts/nunito-latin-wght.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
-@font-face { font-family: "Lilita One"; src: url("../assets/fonts/lilita-one-latin.woff2") format("woff2"); font-display: swap; }
 
 :root {
   color-scheme: dark;
@@ -20,7 +22,7 @@
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { background: var(--night); color: #fff; font-family: "Nunito", system-ui, sans-serif; overflow: hidden; user-select: none; }
+body { background: var(--night); color: #fff; font-family: "Plus Jakarta Sans", "Nunito", system-ui, sans-serif; overflow: hidden; user-select: none; }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; }
 
@@ -63,12 +65,12 @@ button { font: inherit; color: inherit; }
 .pip__unpin svg { width: 100%; height: 100%; fill: currentColor; }
 
 .pip__clock {
-  margin: 0; font-family: "Lilita One", "Nunito", system-ui, sans-serif; font-weight: 400;
-  font-size: min(25cqh, 10.5cqw); line-height: 0.95; letter-spacing: 0.01em;
+  margin: 0; font-family: "Archivo", "Nunito", system-ui, sans-serif; font-weight: 900;
+  font-size: min(25cqh, 9.4cqw); line-height: 0.95; letter-spacing: -0.04em; /* (v6.0.0) Archivo es más ancha */
   font-variant-numeric: tabular-nums;
   text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
 }
-.pip__clock.is-long { font-size: min(21cqh, 8cqw); }
+.pip__clock.is-long { font-size: min(21cqh, 7.2cqw); }
 .pip__sub { margin: -1cqh 0 0; font-size: 6.4cqh; font-weight: 700; color: rgba(255, 255, 255, 0.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* La barra, con tu compañero encima */
@@ -125,8 +127,8 @@ svg .i-line { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-lineca
 /* Ventanita angosta: la tarjeta ocupa todo el ancho y los animales quedan de fondo */
 @container (max-width: 360px) {
   .pip__card { width: auto; right: 3cqh; }
-  .pip__clock { font-size: min(25cqh, 20cqw); }
-  .pip__clock.is-long { font-size: min(21cqh, 15cqw); }
+  .pip__clock { font-size: min(25cqh, 18cqw); }
+  .pip__clock.is-long { font-size: min(21cqh, 13.5cqw); }
   .pip__bubble { display: none; }
   .pip__notice { left: 3cqh; }
 }
@@ -134,7 +136,7 @@ svg .i-line { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-lineca
 @container (max-height: 170px) {
   .pip__head, .pip__sub, .pip__times, .pip__bubble { display: none; }
   .pip__card { gap: 3cqh; padding-block: 5cqh; }
-  .pip__clock { font-size: min(30cqh, 10.5cqw); }
+  .pip__clock { font-size: min(30cqh, 9.4cqw); }
 }
 
 @media (forced-colors: active) {

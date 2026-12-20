@@ -9,7 +9,7 @@
  */
 // (v6.0.0) Durante el rediseño Aurora cada fase cambia el número de -dev, así el navegador no se queda
 // con los estilos viejos guardados. Al terminar (Fase 10) vuelve a ser la versión de la app.
-const VERSION = '6.0.0-dev.3';
+const VERSION = '6.0.0-dev.4';
 const CACHE = `frostpom-${VERSION}`;
 const PRECACHE = [
   './',
@@ -140,7 +140,7 @@ const PRECACHE = [
   './js/ui/photo.js',
   './assets/fonts/archivo-latin-var.woff2', // (v6.0.0) títulos (Aurora Editorial)
   './assets/fonts/plus-jakarta-sans-latin-var.woff2', // (v6.0.0) el texto de la interfaz
-  './assets/fonts/lilita-one-latin.woff2', // la ventana «Siempre encima» y las páginas legales (hasta la Fase 4)
+  './assets/fonts/lilita-one-latin.woff2', // las páginas legales (hasta la Fase 10)
   './assets/fonts/nunito-latin-wght.woff2',
   './assets/fonts/pixelify-sans-latin.woff2',
   './assets/fonts/pixelify-sans-latin-ext.woff2',

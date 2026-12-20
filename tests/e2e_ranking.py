@@ -20,6 +20,12 @@ SUPA = 'https://tcxdmziakgppabwyrydd.supabase.co'
 results = []
 
 
+def opciones(pg):
+    """(v6.0.0) «Terminar y guardar», «Saltar» y «Reiniciar» están en el menú «Opciones» del reproductor."""
+    if pg.is_visible('#optionsBtn') and not pg.is_visible('#skipBtn'):
+        pg.click('#optionsBtn')
+
+
 def check(cond, msg):
     results.append((bool(cond), msg))
     print(('OK   ' if cond else 'FALLA') + ' ' + msg)
@@ -195,7 +201,7 @@ with sync_playwright() as p:
     n_starts = len(fake.fn_calls('start_session'))
     pg.goto(URL + '#/enfocar'); pg.clock.run_for(300)
     if pg.get_attribute('#ring', 'data-mode') != 'study':
-        pg.click('#skipBtn'); pg.clock.run_for(300)
+        opciones(pg); pg.click('#skipBtn'); pg.clock.run_for(300)
     pg.click('#mainBtn'); pg.clock.run_for(800)
     check(len(fake.fn_calls('start_session')) == n_starts, 'sin aparecer, tus pomodoros no se envían')
     pg.click('#mainBtn'); pg.clock.run_for(200)

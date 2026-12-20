@@ -12,6 +12,15 @@ export default Object.freeze({
   'Saltar al contenido': 'Skip to content',
   'Ver tu perfil': 'See your profile',
   'Racha, gemas y Premium': 'Streak, gems and Premium', // (v6.0.0) el grupo de la derecha del HUD
+  // (v6.0.0) Enfocar: el panel del reproductor, los sonidos y la hoja Duración
+  'Sonido ambiente': 'Ambient sound',
+  'Controles de la sesión': 'Session controls',
+  'Opciones de sesión: guardar, saltar o reiniciar': 'Session options: save, skip or reset',
+  'Opciones': 'Options',
+  'hoy': 'today',
+  '{mode} · sesión {n} de {m}': '{mode} · session {n} of {m}',
+  'Estudio + descanso, en minutos': 'Study + break, in minutes',
+  'Hoy llevas {min} en {n}. Abrir Progreso': 'Today: {min} in {n}. Open Progress',
   'Estudiante': 'Student',
   'Bronce III': 'Bronze III',
   'Progreso al siguiente rango': 'Progress to the next rank',
