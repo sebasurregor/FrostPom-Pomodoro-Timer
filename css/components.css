@@ -3271,3 +3271,173 @@ html[data-theme="dark"] .psec-head__link { min-height: 36px; }
 html[data-theme] .stat-tile.streak-card { align-items: stretch; justify-content: space-between; text-align: start; gap: 0; padding: 12px 14px; border: 0; }
 html[data-theme] .stat-tile.streak-card .stat-tile__top { justify-content: flex-start; }
 html[data-theme] #view-perfil .profile-card__flagbtn { color: var(--card-muted); }
+
+/* =====================================================================
+   (v6.0.0) Aurora: Acceso (A-01 a A-13) — AV-iniciar-sesion, AV-crear-cuenta, AV-codigo,
+   AV-hola-de-nuevo, AV-foto. Tema claro: aurora clara sin el dibujo; tema oscuro: noche ártica
+   (aquí va la base; las estrellas y la nieve de la Fase 8b se suman encima).
+   ===================================================================== */
+.gate-open .gate-scene__art { display: none; }
+.gate-scene, html[data-theme] .gate-scene {
+  background:
+    radial-gradient(60% 40% at 18% 8%, rgba(189, 232, 196, 0.75), transparent 70%),
+    radial-gradient(50% 36% at 88% 18%, rgba(205, 186, 255, 0.6), transparent 70%),
+    radial-gradient(80% 50% at 50% 104%, rgba(181, 217, 255, 0.85), transparent 70%),
+    linear-gradient(180deg, #E8F2FF 0%, #F6F9FF 52%, #E3EEFF 100%);
+}
+html[data-theme="dark"] .gate-scene {
+  background:
+    radial-gradient(60% 30% at 20% 12%, rgba(75, 224, 176, 0.20), transparent 70%),
+    radial-gradient(50% 30% at 85% 30%, rgba(155, 120, 255, 0.22), transparent 70%),
+    radial-gradient(80% 40% at 50% 100%, rgba(70, 130, 255, 0.22), transparent 70%),
+    linear-gradient(180deg, #0B1632 0%, #121E44 55%, #1A2550 100%);
+}
+
+/* La pantalla entera es la ventana: sin caja blanca, con el contenido en columna */
+.dlg.dlg--gate { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; }
+.dlg--gate .dlg__box.gate-box {
+  --gate-ink: var(--ink); --gate-muted: #4A5A78; --gate-glass: rgba(255, 255, 255, 0.74); --gate-line: rgba(255, 255, 255, 0.9); --gate-field: #FFFFFF; --gate-field-line: rgba(13, 35, 70, 0.14);
+  display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 480px; height: 100%; max-height: none; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain;
+  padding: calc(var(--safe-t) + 12px) 16px calc(var(--safe-b) + 22px); border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--gate-ink);
+}
+html[data-theme="dark"] .dlg--gate .dlg__box.gate-box { --gate-ink: #EAF1FB; --gate-muted: #A9B8D2; --gate-glass: rgba(20, 32, 55, 0.72); --gate-line: rgba(255, 255, 255, 0.12); --gate-field: rgba(255, 255, 255, 0.06); --gate-field-line: rgba(255, 255, 255, 0.16); }
+.gate-box > .dlg__body { display: grid; gap: 12px; margin: 0; }
+.gate-box .dlg__text, .gate-box .dlg__note { margin: 0; color: var(--gate-muted); font-size: 0.875rem; font-weight: 600; }
+
+/* Arriba: volver y la píldora de FrostPom */
+.gate-top { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.gate-top .dlg__back, .gate-brand, .gate-top__action {
+  position: static; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border: 0; border-radius: var(--r-pill);
+  background: var(--gate-glass); color: var(--gate-ink); box-shadow: inset 0 0 0 1px var(--gate-line), 0 8px 24px rgba(13, 35, 70, 0.10);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3); font: 800 0.875rem var(--font-body);
+}
+.gate-top .dlg__back { width: 48px; padding: 0; }
+.gate-brand { padding: 0 16px 0 9px; }
+.gate-brand__logo { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+.gate-top__action { margin-left: auto; padding: 0 16px; cursor: pointer; }
+
+/* El título grande con su dibujo */
+.gate-head { position: relative; display: block; min-height: 0; margin: 4px 0 0; }
+.gate-head.has-art { min-height: 150px; }
+.gate-head.has-art .gate-head__text { padding-right: 150px; }
+.gate-head__kicker { margin: 18px 0 2px; font-size: 0.9375rem; font-weight: 700; color: var(--gate-ink); opacity: 0.9; }
+.gate-box .gate-head .dlg__title { margin: 0; padding: 0; color: var(--gate-ink); font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: clamp(1.75rem, 9vw, 2.375rem); line-height: 0.95; letter-spacing: -0.045em; text-transform: uppercase; text-align: start; overflow-wrap: anywhere; }
+.gate-head__sub { margin: 6px 0 0; font-size: 0.8125rem; font-weight: 600; color: var(--gate-muted); }
+.gate-art { position: absolute; right: -2px; top: 0; }
+.gate-blob { position: relative; display: grid; place-items: center; width: 140px; height: 140px; border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%; }
+.gate-blob--mint { background: #BDE8C4; }
+.gate-blob--blue { background: #B5D9FF; }
+.gate-blob--gold { background: #FFDA92; }
+.gate-blob--peach { background: #FFCC9E; }
+.gate-blob .companion, .gate-blob .sprite { display: block; }
+.gate-blob__note { position: absolute; right: -6px; top: 10px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--ink); color: #FFFFFF; font: 800 0.6875rem var(--font-body); white-space: nowrap; }
+.gate--center .gate-head { display: flex; flex-direction: column-reverse; align-items: center; text-align: center; gap: 18px; margin-top: 10px; }
+.gate--center .gate-head.has-art .gate-head__text { padding: 0; }
+.gate--center .gate-art { position: static; }
+.gate--center .gate-blob { width: 210px; height: 190px; }
+.gate--center .gate-head .dlg__title { text-align: center; font-size: clamp(2rem, 11vw, 2.75rem); }
+
+/* El formulario en una tarjeta de cristal */
+.gate-box .pin-form, .gate-box .gate-card {
+  display: grid; gap: 6px; padding: 14px 16px 16px; border-radius: 28px; background: var(--gate-glass); color: var(--gate-ink);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+  box-shadow: inset 0 0 0 1px var(--gate-line), 0 8px 24px rgba(13, 35, 70, 0.10);
+}
+.gate-box .gate-card .pin-form { padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.gate-box .pin-label, .gate-box .onb__label { margin: 4px 0 0; font-size: 0.8125rem; font-weight: 800; color: var(--gate-ink); }
+.gate-box .acc-input, .gate-box select { min-height: 52px; border: 0; border-radius: 18px; background-color: var(--gate-field); color: var(--gate-ink); box-shadow: inset 0 0 0 1px var(--gate-field-line); font: 600 1rem var(--font-body); }
+.gate-box .acc-input::placeholder { color: var(--gate-muted); opacity: 0.8; }
+.gate-box .acc-input:focus { outline: none; box-shadow: inset 0 0 0 2px #F2AE2E, 0 0 0 4px rgba(255, 201, 77, 0.25); }
+.gate-box .acc-hint { margin: 2px 0 2px; font-size: 0.75rem; font-weight: 600; color: var(--gate-muted); }
+.gate-box .form-error:empty { display: none; }
+.gate-box .form-error { margin: 2px 0 0; font-size: 0.8125rem; font-weight: 700; }
+.gate-hidden-user { position: absolute !important; width: 1px; height: 1px; min-height: 0 !important; padding: 0; overflow: hidden; clip: rect(0 0 0 0); opacity: 0; }
+.pin-form__forgot { margin: 2px 0 0; text-align: end; }
+.gate-box .link-btn { color: var(--gate-ink); font-weight: 800; text-decoration: none; min-height: 44px; }
+.gate-box .switch { color: var(--gate-ink); }
+
+/* El botón principal: píldora blanca con la flecha en un círculo dorado */
+.gate-box .dlg__actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0; }
+.gate-box .dlg__actions [data-primary] { order: -1; }
+.gate-box .dlg__actions .btn[data-primary] {
+  --btn-bg: #FFFFFF; --btn-fg: var(--ink); --btn-edge: transparent;
+  justify-content: space-between; width: 100%; min-height: 60px; padding: 0 9px 0 24px; border-radius: var(--r-pill); font-size: 1.0625rem; box-shadow: 0 10px 26px rgba(13, 35, 70, 0.16);
+}
+.gate-box .dlg__actions .btn[data-primary]:active:not(:disabled) { transform: scale(0.98); box-shadow: 0 6px 16px rgba(13, 35, 70, 0.16); }
+.btn__go { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(180deg, var(--ae-gold-soft), var(--gold)); color: var(--ink); }
+[dir="rtl"] .btn__go svg { transform: scaleX(-1); }
+.gate-box .dlg__actions .btn:not([data-primary]) { --btn-bg: transparent; --btn-fg: var(--gate-ink); min-height: 44px; box-shadow: none; }
+.gate-box .dlg__actions.is-busy .btn[data-primary] { opacity: 0.85; }
+
+/* Debajo: otras formas de entrar y los enlaces */
+.gate-box > .dlg__footer { display: grid; gap: 12px; }
+.gate-box .oauth { margin: 0; gap: 10px; }
+.gate-box .oauth__or { color: var(--gate-muted); font-size: 0.8125rem; }
+.gate-box .oauth__btns { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gate-box .oauth__btn { justify-content: center; gap: 6px; min-height: 54px; padding: 0 6px; border: 0; border-radius: 18px; background: #EEF2F8; color: var(--ink); box-shadow: none; font: 800 0.8125rem var(--font-body); }
+.gate-box .oauth__btn:active { transform: scale(0.97); box-shadow: none; }
+.gate-box .oauth__btn--discord { background: #5865F2; color: #FFFFFF; }
+.gate-box .oauth__btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gate-box .signin-switch { margin: 0; text-align: center; }
+.gate-box .signin-switch .link-btn { font-size: 0.9375rem; }
+.gate-box .consent, .gate-box .dlg__footer > p:last-child:not(.signin-switch):not(.gate-links):not(.gate-info) { margin: 0; text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--gate-muted); }
+.gate-box .consent a, .gate-box .dlg__footer a { color: var(--gate-ink); font-weight: 800; }
+.gate-links { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; flex-wrap: wrap; }
+.gate-links__soft { color: var(--gate-muted) !important; }
+.gate-links__note { font-size: 0.8125rem; font-weight: 600; color: var(--gate-muted); }
+.gate-chip { display: flex; align-items: center; justify-content: center; gap: 6px; width: max-content; max-width: 100%; margin: -4px auto 0; padding: 4px 14px 4px 4px; border-radius: var(--r-pill); background: var(--gate-glass); color: var(--gate-ink); box-shadow: inset 0 0 0 1px var(--gate-line); font-size: 0.875rem; font-weight: 800; }
+.gate-chip__face { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #BDE8C4; overflow: hidden; }
+.gate-chip__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gate-chip__rank { flex: none; }
+
+/* El código: tarjeta dorada con 6 cajitas */
+.gate-box .code-card { background: linear-gradient(160deg, #FFF1CF, #FFDA92); color: var(--ink); box-shadow: 0 10px 26px rgba(13, 35, 70, 0.16); }
+.gate-box .code-card .pin-label, .gate-box .code-card .form-error { color: var(--ink); }
+.code-card__label { font-weight: 700 !important; }
+.code-card__label b { display: block; font-size: 1.0625rem; font-weight: 800; letter-spacing: 0.02em; }
+.code-card__hint { margin: 2px 0 0; text-align: center; font-size: 0.75rem; font-weight: 700; color: #5A4A20; }
+.code-boxes { position: relative; margin: 6px 0 2px; }
+.code-boxes__row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.code-box { display: grid; place-items: center; height: 60px; border-radius: 16px; background: #FFFFFF; color: var(--ink); font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 1.625rem; box-shadow: 0 4px 10px rgba(13, 35, 70, 0.10); }
+.code-box.is-current { box-shadow: inset 0 0 0 2.5px var(--ink), 0 4px 10px rgba(13, 35, 70, 0.10); }
+.gate-box .code-boxes__input.acc-input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; background: transparent; color: transparent; caret-color: transparent; box-shadow: none; font-size: 16px; letter-spacing: 0; text-align: start; }
+.gate-box .code-boxes__input:focus { box-shadow: none; outline: none; }
+.code-boxes:focus-within .code-boxes__row { outline: 3px solid rgba(13, 35, 70, 0.0); }
+.gate-row { display: flex; gap: 8px; }
+.gate-row > .link-btn { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; border-radius: var(--r-pill); background: var(--gate-glass); box-shadow: inset 0 0 0 1px var(--gate-line); font-size: 0.8125rem; text-align: center; }
+.gate-row > .link-btn:disabled { opacity: 0.8; color: var(--gate-muted); }
+.gate-info { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border-radius: 22px; background: var(--gate-glass); color: var(--gate-muted); box-shadow: inset 0 0 0 1px var(--gate-line); font-size: 0.8125rem; font-weight: 600; }
+.gate-info__icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: #B5D9FF; color: var(--ink); font: 900 1rem var(--font-display); }
+
+/* La foto de perfil */
+.gate--photo .onb-photo__stage { position: relative; display: grid; place-items: center; width: 236px; height: 236px; margin: 0 auto; border-radius: 50%; background: #DDF3E2; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.55), 0 0 60px rgba(189, 232, 196, 0.7); }
+.gate--photo .avatar--hero { width: 200px; height: 200px; border: 0; box-shadow: none; background: transparent; }
+.gate--photo .photo-cropper { display: grid; gap: 10px; justify-items: center; }
+.gate--photo .photo-crop { width: 236px; height: 236px; margin: 0; border: 0; box-shadow: none; }
+.gate--photo .photo-crop__zoom { position: absolute; top: calc(100% + 12px); left: 50%; transform: translateX(-50%); width: 280px; display: flex; align-items: center; gap: 8px; color: var(--gate-ink); font-size: 0.8125rem; font-weight: 800; }
+.gate--photo .photo-crop__zoom input { flex: 1; accent-color: var(--ink); }
+.gate--photo .onb-photo__stage:has(.photo-cropper) { margin-bottom: 44px; }
+.onb-photo__cam { position: absolute; right: 8px; bottom: 14px; z-index: 2; display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 6px 16px rgba(13, 35, 70, 0.2); cursor: pointer; }
+.onb-photo__pick { display: flex; gap: 8px; }
+.gate--photo .onb-photo__opt { flex: 1 1 0; min-height: 52px; --btn-bg: var(--gate-glass); --btn-fg: var(--gate-ink); box-shadow: inset 0 0 0 1px var(--gate-line); }
+.gate--photo .onb-photo__opt[aria-pressed="true"] { --btn-bg: var(--ink); --btn-fg: #FFFFFF; box-shadow: none; }
+html[data-theme="dark"] .gate--photo .onb-photo__opt[aria-pressed="true"] { --btn-bg: #FFFFFF; --btn-fg: var(--ink); }
+.onb-photo__mini { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #BDE8C4; overflow: hidden; }
+.gate--photo .onb-photo__hint { text-align: center; font-size: 0.75rem; }
+
+@media (prefers-reduced-transparency: reduce) { .gate-box :is(.pin-form, .gate-card), .gate-top > * { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+html.perf-lite .gate-box :is(.pin-form, .gate-card), html.perf-lite .gate-top > * { -webkit-backdrop-filter: none; backdrop-filter: none; }
+[dir="rtl"] .gate-head.has-art .gate-head__text { padding-right: 0; padding-left: 150px; }
+[dir="rtl"] .gate-art { right: auto; left: -2px; }
+[dir="rtl"] .gate-blob__note { right: auto; left: -6px; }
+[dir="rtl"] .onb-photo__cam { right: auto; left: 8px; }
+[dir="rtl"] .gate-box .dlg__actions .btn[data-primary] { padding: 0 24px 0 9px; }
+html[data-theme] .gate-box .link-btn { color: var(--gate-ink); }
+html[data-theme] .gate-box .gate-links__soft { color: var(--gate-muted); }
+html[data-theme] .gate--photo .onb-photo__opt.onb-photo__opt { color: var(--gate-ink); font-size: 0.9375rem; padding: 0 10px; white-space: nowrap; }
+html[data-theme] .gate--photo .onb-photo__opt.onb-photo__opt[aria-pressed="true"] { color: #FFFFFF; }
+html[data-theme="dark"] .gate--photo .onb-photo__opt.onb-photo__opt[aria-pressed="true"] { color: var(--ink); }
+/* Tu nacionalidad (AV-nacionalidad) */
+.dlg--country .dlg__title { font-family: var(--font-display); font-weight: var(--ae-display-weight); text-transform: uppercase; letter-spacing: -0.03em; }
+.dlg--country .dlg__text { margin: -6px 0 10px; font-size: 0.8125rem; color: var(--card-muted); }
+.dlg--country .dlg__actions .btn { flex: 1 1 0; min-height: 52px; }

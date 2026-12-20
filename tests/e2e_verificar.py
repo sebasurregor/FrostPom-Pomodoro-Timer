@@ -83,8 +83,10 @@ def register(pg, user, birth, email='', password='Pingu2026', fill=True):
 
 
 def confirm_code(pg, code):
-    pg.fill('#veCode', code)
-    pg.click("#dlg button:has-text('Confirmar')")
+    pg.fill('#veCode', code)  # (v6.0.0) con las 6 cifras se confirma solo
+    pg.wait_for_timeout(300)
+    if pg.evaluate("document.getElementById('dlg').open && !!document.querySelector('#dlg #veCode')") and len(code) != 6:
+        pg.click("#dlg button:has-text('Confirmar')")
     pg.wait_for_timeout(1200); tick(pg)
 
 
@@ -110,7 +112,7 @@ with sync_playwright() as p:
     check('v••••@ejemplo.com' in dlg_text(pg), 'dice a qué correo llegó el código (a medias)')
     check(mails_to(fake, 'verif@ejemplo.com') == 1, 'Supabase envió un código a ese correo')
     check(not (state(pg) or {}).get('account'), 'sin el código, la cuenta todavía no se guarda en el equipo')
-    check(pg.is_disabled('#veResend') and 'Reenviar el código en' in pg.inner_text('#veResend'), 'reenviar espera (cuenta los segundos)')
+    check(pg.is_disabled('#veResend') and 'Reenviar en' in pg.inner_text('#veResend'), 'reenviar espera (cuenta los segundos)')
     pg.screenshot(path=os.path.join(OUT, 'a-codigo.png'))
     confirm_code(pg, '12')
     check('6 dígitos' in pg.inner_text('#dlg .form-error'), 'un código incompleto se explica sin llamar al servidor')

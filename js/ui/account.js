@@ -9,11 +9,12 @@ import * as CLOUD from '../cloud.js';
 import { checkUsername, isValidNick, makeNickname } from '../identity.js';
 import * as FX from './effects.js';
 import { $, h, fmtInt } from './dom.js';
-import { toast, openDialog, confirmDialog, dlg } from './feedback.js';
+import { toast, openDialog, confirmDialog, dlg, gateArt } from './feedback.js';
 import { penguin } from './companions.js';
 import { countryPicker, avatarPic } from './widgets.js';
 import { chooseAndLoad, photoCropper } from './photo.js';
 import { pic } from './pics.js';
+import { codeBoxes } from './code-boxes.js';
 import { skipPaywallToday, hasPlaySubscription, hasLifetime } from './premium.js';
 import { oauthButtons, startOAuth, failText as oauthFailText, providerLabel, setOAuthNotice, takeOAuthNotice } from './oauth-ui.js';
 import * as BOARD from '../board.js';
@@ -23,6 +24,16 @@ import { createOnline, afterOnlineCreated, signInFlow, deleteOnlineAccount, chan
 import { state, store, mutate, migrated } from './context.js';
 import { t, tr } from '../i18n.js';
 import { guardianField, GUARDIAN_MISSING } from './guardian.js';
+import { companion } from './companions.js';
+
+/** (v6.0.0) La cápsula con tu animal, tu nombre y tu rango («pingu_estudia · Oro II»). */
+function whoChip() {
+  const r = G.rankForXp(state.progress.xp);
+  return h('p', { class: 'gate-chip' },
+    h('span', { class: 'gate-chip__face' }, avatarPic(state.profile.avatar, 26)),
+    h('span', { class: 'gate-chip__name', text: state.account.username }),
+    h('span', { class: 'gate-chip__rank' }, ' · ', r.name));
+}
 
 // ---------- Sesión desbloqueada (solo mientras la pestaña esté abierta) ----------
 export const isUnlocked = () => store.tab.get('unlocked') === '1';
@@ -283,26 +294,29 @@ export async function loginGate() {
   if (await enterRemembered()) return;
   if (state.account.oauth) return oauthGate();
   const keep = keepSignedInField('loginKeep');
-  const user = h('input', { type: 'text', class: 'acc-input', id: 'loginUser', autocomplete: 'username', autocapitalize: 'off', value: state.account.username });
+  const user = h('input', { type: 'text', class: 'acc-input gate-hidden-user', id: 'loginUser', autocomplete: 'username', autocapitalize: 'off', value: state.account.username, tabindex: '-1', 'aria-hidden': 'true' });
   const pass = h('input', { type: 'password', class: 'acc-input', id: 'loginPass', autocomplete: 'current-password', maxlength: '64' });
   const err = h('p', { class: 'form-error', role: 'alert' });
   const res = await openDialog({
-    className: 'dlg--onb dlg--gate',
+    className: 'dlg--onb dlg--gate gate--center',
     dismissable: false,
     title: '¡Hola de nuevo!',
+    // (v6.0.0) AV-hola-de-nuevo: el dibujo arriba al centro, tu cápsula y solo la contraseña a la vista
+    art: gateArt('mint', penguin('saludo', { size: 120 }), h('span', { class: 'gate-blob__note', text: '¡Te extrañé!' })),
     body: [
-      h('div', { class: 'onb__mascot' }, penguin('saludo', { size: 96 })),
+      whoChip(),
       h('form', { class: 'pin-form', onsubmit: (e) => { e.preventDefault(); $('[data-primary]', dlg).click(); } },
-        h('label', { class: 'pin-label', for: 'loginUser', text: 'Nombre de usuario' }), user,
-        h('label', { class: 'pin-label', for: 'loginPass', text: 'Contraseña' }), pass, err,
+        h('label', { class: 'pin-label sr-only', for: 'loginUser', text: 'Nombre de usuario' }), user,
+        h('label', { class: 'pin-label', for: 'loginPass', text: 'Tu contraseña' }), pass, err,
         keep.field,
         h('button', { type: 'submit', hidden: true, tabindex: '-1' })),
-      CLOUD.isConfigured()
-        ? h('p', { class: 'dlg__note' }, h('button', { type: 'button', class: 'link-btn', id: 'forgotBtn', onclick: () => dlg.close('forgot') }, '¿Olvidaste la contraseña?'))
-        : h('p', { class: 'dlg__note', text: '¿Olvidaste la contraseña? Puedes usar otra cuenta.' }),
     ],
+    footer: h('p', { class: 'gate-links' },
+      CLOUD.isConfigured()
+        ? h('button', { type: 'button', class: 'link-btn', id: 'forgotBtn', onclick: () => dlg.close('forgot') }, '¿Olvidaste tu contraseña?')
+        : h('span', { class: 'gate-links__note', text: '¿Olvidaste la contraseña? Puedes usar otra cuenta.' }),
+      h('button', { type: 'button', class: 'link-btn gate-links__soft', onclick: () => dlg.close('other') }, 'Usar otra cuenta')),
     actions: [
-      { label: 'Usar otra cuenta', value: 'other' },
       {
         label: 'Entrar', value: 'ok', variant: 'btn--gold', primary: true,
         validate: async () => {
@@ -369,17 +383,19 @@ async function oauthGate() {
   const keep = keepSignedInField('loginKeep');
   const err = h('p', { class: 'form-error', role: 'alert' });
   const res = await openDialog({
-    className: 'dlg--onb dlg--gate',
+    className: 'dlg--onb dlg--gate gate--center',
     dismissable: false,
     title: '¡Hola de nuevo!',
+    art: gateArt('mint', penguin('saludo', { size: 120 }), h('span', { class: 'gate-blob__note', text: '¡Te extrañé!' })),
     body: [
-      h('div', { class: 'onb__mascot' }, penguin('saludo', { size: 96 })),
-      h('p', { class: 'dlg__text', text: t('{user}, entra con tu cuenta de {name} para seguir.', { user: state.account.username, name }) }),
-      err,
-      keep.field,
+      whoChip(),
+      h('div', { class: 'pin-form' },
+        h('p', { class: 'dlg__text', text: t('{user}, entra con tu cuenta de {name} para seguir.', { user: state.account.username, name }) }),
+        err,
+        keep.field),
     ],
+    footer: h('p', { class: 'gate-links' }, h('button', { type: 'button', class: 'link-btn gate-links__soft', onclick: () => dlg.close('other') }, 'Usar otra cuenta')),
     actions: [
-      { label: 'Usar otra cuenta', value: 'other' },
       { label: t('Continuar con {name}', { name }), value: 'go', variant: 'btn--gold', primary: true },
     ],
   });
@@ -636,18 +652,24 @@ export async function onboarding() {
     dlg.close('oauth');
   }
   const form = {
-    className: 'dlg--onb dlg--gate',
+    className: 'dlg--onb dlg--gate gate--create',
     dismissable: false,
-    title: migrated ? '¡Tu app subió de nivel!' : '¡Hola! Crea tu cuenta de estudio',
+    // (v6.0.0) AV-crear-cuenta: «¡Hola!», el título grande y el zorro en su mancha menta
+    kicker: migrated ? '' : '¡Hola!',
+    title: migrated ? '¡Tu app subió de nivel!' : 'Crea tu cuenta',
+    sub: migrated ? '' : 'de estudio en FrostPom',
+    art: gateArt('mint', companion('zorro-artico', { size: 118 })),
     body: [
-      h('div', { class: 'onb__mascot' }, penguin('saludo', { size: 104, label: 'Un pingüino te saluda' })),
       migrated ? h('p', { class: 'dlg__text', text: t('Trajimos tu progreso de la versión anterior: ya eres {rank} con {xp} XP.', { rank: r.name, xp: fmtInt(state.progress.xp) }) }) : null,
       // (v4.9.0) Lo más rápido arriba: crear la cuenta con Google, Microsoft o Discord
-      SYNC.enabled() ? oauthButtons(pickOAuth, { after: 'o crea tu cuenta con un nombre y una contraseña' }) : null,
-      h('div', { class: 'onb__acc' }, ...acc.nodes),
-      h('p', { class: 'onb__label', text: 'Tu nacionalidad (opcional)' }),
-      countryPicker(country, (v) => { country = v; }),
-      keep.field,
+      SYNC.enabled() ? oauthButtons(pickOAuth, { lead: 'Continúa con', after: 'o con un nombre y una contraseña' }) : null,
+      h('div', { class: 'pin-form gate-card' },
+        h('div', { class: 'onb__acc' }, ...acc.nodes),
+        h('p', { class: 'onb__label', text: 'Tu nacionalidad (opcional)' }),
+        countryPicker(country, (v) => { country = v; }),
+        keep.field),
+    ],
+    footer: [
       // Cuentas en línea (v4.0): quien ya tiene cuenta entra con su correo desde aquí
       SYNC.enabled() && !migrated
         ? h('p', { class: 'signin-switch' }, h('button', { type: 'button', class: 'link-btn', id: 'toSignIn', onclick: () => dlg.close('signin') }, '¿Ya tienes cuenta? Inicia sesión'))
@@ -720,7 +742,7 @@ async function askBirthFirst(provider) {
     title: '¿Cuándo naciste?',
     body: [
       h('p', { class: 'dlg__text', text: t('Antes de seguir con {name}, cuéntanos el mes y el año en que naciste.', { name: providerLabel(provider) }) }),
-      birth.nodes, guardian.node, err,
+      h('div', { class: 'pin-form gate-card' }, birth.nodes, guardian.node, err),
     ],
     actions: [{ label: 'Seguir', value: 'ok', variant: 'btn--gold', primary: true, validate: () => {
       born = birth.value();
@@ -732,40 +754,59 @@ async function askBirthFirst(provider) {
   return res === 'ok' ? born : '';
 }
 
-/** Paso 2 del registro: foto de perfil opcional. Devuelve la foto (data URL) o null. */
+/** Paso 2 del registro: foto de perfil opcional. Devuelve la foto (data URL) o null.
+ *  (v6.0.0) AV-foto: el círculo grande con la cámara, «Mi foto» / «Mi compañero» y «Guardar y empezar». */
 function photoStep(username, avatar) {
   let crop = null;
-  const stage = h('div', { class: 'onb-photo__stage' }, h('span', { class: 'avatar avatar--hero' }, avatarPic(avatar, 128)));
+  const face = () => h('span', { class: 'avatar avatar--hero' }, avatarPic(avatar, 168));
+  const stage = h('div', { class: 'onb-photo__stage' }, face());
   const err = h('p', { class: 'form-error', role: 'alert' });
-  const pickBtn = h('button', { type: 'button', class: 'btn btn--paper', id: 'onbPhotoBtn', onclick: async () => {
+  const hint = h('p', { class: 'dlg__note onb-photo__hint', text: 'Si prefieres no subir una foto, te acompañará este animal. Puedes cambiarla cuando quieras en tu perfil.' });
+  const choose = async () => {
     err.textContent = '';
     const got = await chooseAndLoad();
     if (!got) return;
     if (got.error) { err.textContent = got.error; return; }
     if (crop) crop.close();
     crop = photoCropper(got.bmp, { id: 'onbZoom' });
-    stage.replaceChildren(crop.el);
-    hint.textContent = tr('Arrastra la foto para encuadrarla y usa el zoom si hace falta.');
-    pickBtn.replaceChildren(pic('foto', 22), tr('Elegir otra foto'));
+    stage.replaceChildren(crop.el, cam);
+    hint.textContent = tr('Arrastra para encuadrar y usa el zoom. Puedes cambiarla cuando quieras en Perfil.');
+    pickBtn.replaceChildren(pic('foto', 20), tr('Elegir otra foto'));
+    setMode('photo');
     crop.focus();
-  } }, pic('foto', 22), 'Elegir una foto');
-  const hint = h('p', { class: 'dlg__text onb-photo__hint', text: 'Si prefieres no subir una foto, te acompañará este animal. Puedes cambiarla cuando quieras en tu perfil.' });
+  };
+  const cam = h('button', { type: 'button', class: 'onb-photo__cam', 'aria-label': tr('Elegir una foto'), title: tr('Elegir una foto'), onclick: choose }, pic('foto', 22));
+  stage.append(cam);
+  const pickBtn = h('button', { type: 'button', class: 'btn btn--paper onb-photo__opt', id: 'onbPhotoBtn', 'aria-pressed': 'false', onclick: choose }, pic('foto', 20), 'Mi foto');
+  const compBtn = h('button', { type: 'button', class: 'btn btn--paper onb-photo__opt', id: 'onbPhotoComp', 'aria-pressed': 'true', onclick: () => {
+    if (crop) { crop.close(); crop = null; }
+    stage.replaceChildren(face(), cam);
+    pickBtn.replaceChildren(pic('foto', 20), tr('Mi foto'));
+    err.textContent = '';
+    setMode('comp');
+  } }, h('span', { class: 'onb-photo__mini' }, avatarPic(avatar, 22)), 'Mi compañero');
+  function setMode(m) {
+    pickBtn.setAttribute('aria-pressed', String(m === 'photo'));
+    compBtn.setAttribute('aria-pressed', String(m === 'comp'));
+  }
   let result = null;
   return openDialog({
-    className: 'dlg--onb dlg--onb-photo dlg--gate',
-    title: t('¡Bienvenido, {name}! Ponle cara a tu perfil', { name: username }),
+    className: 'dlg--onb dlg--onb-photo dlg--gate gate--photo',
+    kicker: t('¡Bienvenido, {name}!', { name: username }),
+    title: 'Ponle cara a tu perfil',
+    topAction: { label: tr('Ahora no'), value: 'skip' },
     body: [
-      stage, hint,
-      h('div', { class: 'btn-row onb-photo__pick' }, pickBtn),
+      stage,
+      h('div', { class: 'onb-photo__pick', role: 'group', 'aria-label': tr('Cómo te ven en tu perfil') }, pickBtn, compBtn),
       err,
+      hint,
       h('p', { class: 'dlg__note', text: 'La foto se queda solo en este dispositivo.' }),
     ],
     actions: [
-      { label: 'Ahora no', value: 'skip' },
       {
-        label: 'Guardar foto', value: 'ok', variant: 'btn--gold', primary: true,
+        label: 'Guardar y empezar', value: 'ok', variant: 'btn--gold', primary: true,
         validate: () => {
-          if (!crop) { err.textContent = tr('Primero elige una foto, o toca «Ahora no».'); pickBtn.focus(); return false; }
+          if (!crop) { result = null; return true; } // con tu compañero: se empieza sin foto
           result = crop.toDataURL();
           if (!result) err.textContent = tr('No pudimos guardar esa foto. Prueba con otra.');
           return !!result;
@@ -869,6 +910,7 @@ async function forgotPasswordFlow() {
   const step1 = await openDialog({
     className: 'dlg--onb dlg--gate',
     title: 'Recuperar contraseña',
+    art: gateArt('blue', penguin('saludo', { size: 112 })),
     body: [
       h('p', { class: 'dlg__text', text: t('Escribe el correo de tu cuenta ({mail}) y te enviaremos un código.', { mail: CLOUD.maskEmail(acc.email) }) }),
       h('form', { class: 'pin-form', onsubmit: (e) => { e.preventDefault(); $('[data-primary]', dlg).click(); } },
@@ -924,18 +966,22 @@ async function forgotPasswordFlow() {
   const step2 = await openDialog({
     className: 'dlg--onb dlg--gate',
     dismissable: false,
+    kicker: 'Te enviamos un código',
     title: 'Revisa tu correo',
+    art: gateArt('gold', penguin('saludo', { size: 112 })),
     body: [
-      h('p', { class: 'dlg__text', text: t('Enviamos un código a {mail}. Si no aparece, mira en spam.', { mail: CLOUD.maskEmail(acc.email) }) }),
-      h('form', { class: 'pin-form', onsubmit: (e) => { e.preventDefault(); $('[data-primary]', dlg).click(); } },
-        h('label', { class: 'pin-label', for: 'fpCode', text: 'Código' }), code,
+      h('div', { class: 'pin-form code-card' },
+        h('label', { class: 'pin-label code-card__label', for: 'fpCode' }, tr('Código de 6 dígitos enviado a'), ' ', h('b', { text: CLOUD.maskEmail(acc.email) })),
+        codeBoxes(code)),
+      h('form', { class: 'pin-form gate-card', onsubmit: (e) => { e.preventDefault(); $('[data-primary]', dlg).click(); } },
         h('label', { class: 'pin-label', for: 'fpPass1', text: 'Contraseña nueva' }), p1,
         h('p', { class: 'acc-hint', text: 'Mínimo 8 caracteres, con letras y números.' }),
         h('label', { class: 'pin-label', for: 'fpPass2', text: 'Repite la contraseña' }), p2,
         err2, keep.field,
         h('button', { type: 'submit', hidden: true, tabindex: '-1' })),
-      h('p', { class: 'dlg__note' }, resend),
+      h('p', { class: 'gate-info' }, h('span', { class: 'gate-info__icon', 'aria-hidden': 'true', text: 'i' }), tr('¿No llega? Revisa las carpetas de spam o promociones. El código vence a los pocos minutos.')),
     ],
+    footer: h('div', { class: 'gate-row' }, resend),
     actions: [
       { label: 'Cancelar', value: 'back' },
       {

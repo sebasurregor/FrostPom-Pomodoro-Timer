@@ -160,7 +160,7 @@ with sync_playwright() as p:
         with pg1.expect_file_chooser() as fc:
             pg1.click('#onbPhotoBtn')
         fc.value.set_files(FOTO); pg1.wait_for_timeout(800); tick(pg1, 300)
-        pg1.click("#dlg button:has-text('Guardar foto')"); pg1.wait_for_timeout(800); tick(pg1, 300)
+        pg1.click("#dlg button:has-text('Guardar y empezar')"); pg1.wait_for_timeout(800); tick(pg1, 300)
     skip_photo(pg1)
     tick(pg1, 9500)
     st = state(pg1)

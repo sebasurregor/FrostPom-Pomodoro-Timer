@@ -26,7 +26,8 @@ async function changeCountryFlow() {
   let pick = state.profile.country;
   const res = await openDialog({
     title: 'Tu nacionalidad',
-    body: [countryPicker(pick, (v) => { pick = v; })],
+    className: 'dlg--sheet dlg--country', // (v6.0.0) AV-nacionalidad: hoja de abajo
+    body: [h('p', { class: 'dlg__text', text: 'Se ve junto a tu nombre en el ranking.' }), countryPicker(pick, (v) => { pick = v; })],
     actions: [{ label: 'Cancelar', value: 'cancel' }, { label: 'Guardar', value: 'ok', variant: 'btn--gold', primary: true }],
   });
   if (res === 'ok') {

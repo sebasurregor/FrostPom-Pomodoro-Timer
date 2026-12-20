@@ -181,3 +181,31 @@ test('Fase 5b y 6: Progreso, Ranking, Perfil y Ajustes como los tableros (AE-*, 
     }
   }
 });
+
+test('Fase 7: pantallas de acceso como AV-iniciar-sesion, AV-crear-cuenta, AV-codigo, AV-hola-de-nuevo y AV-foto', () => {
+  const fb = read('js/ui/feedback.js');
+  assert.match(fb, /kicker = '', sub = '', art = null, topAction = null, footer = null/, 'openDialog sabe dibujar la cabecera de acceso');
+  assert.match(fb, /class: 'gate-top'/);
+  assert.match(fb, /export const gateArt/);
+  const acc = read('js/ui/account.js');
+  assert.match(acc, /className: 'dlg--onb dlg--gate gate--center'/, '¡Hola de nuevo! con el dibujo al centro');
+  assert.match(acc, /title: 'Ponle cara a tu perfil'/);
+  assert.match(acc, /topAction: \{ label: tr\('Ahora no'\), value: 'skip' \}/);
+  assert.match(acc, /id: 'loginUser'/, 'el nombre de usuario sigue en el formulario (para los gestores de contraseñas)');
+  const cloud = read('js/ui/cloud-ui.js');
+  assert.match(cloud, /kicker: 'Qué bueno verte'/);
+  assert.match(cloud, /codeBoxes\(code, \{ onFull/, 'el código se confirma solo al llenar las 6 cajitas');
+  assert.match(read('js/ui/code-boxes.js'), /export function codeBoxes/);
+  assert.match(read('service-worker.js'), /'\.\/js\/ui\/code-boxes\.js'/);
+  // Turnstile, OAuth, tutor y menores siguen en su sitio
+  assert.match(acc, /guardianField/);
+  assert.match(acc, /oauthButtons\(pickOAuth/);
+  assert.match(acc, /BOARD\.oldEnough/);
+  const comp = read('css/components.css');
+  assert.match(comp, /\.gate-open \.gate-scene__art \{ display: none; \}/, 'sin el dibujo del gate (aurora clara / noche)');
+  assert.match(comp, /\.btn__go \{/);
+  for (const f of ['js/i18n-en.js', ...readdirSync(join(ROOT, 'js/i18n')).map((x) => `js/i18n/${x}`)]) {
+    const d = read(f);
+    for (const k of ['Qué bueno verte', 'Te enviamos un código', 'Guardar y empezar', '¡Te extrañé!']) assert.ok(d.includes(`'${k}':`) || d.includes(`"${k}":`), `${f}: «${k}»`);
+  }
+});

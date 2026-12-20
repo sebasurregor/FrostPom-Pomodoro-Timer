@@ -60,7 +60,25 @@ export function backArrow() {
  * izquierda). Sin back, no hay flecha.
  */
 let openSeq = 0; // (v4.5.1) qué ventana está abierta (para no cerrar otra por error)
-export function openDialog({ title, body = [], actions = [], className = '', dismissable = true, onOpen, back = null }) {
+/** (v6.0.0) Aurora: el dibujo de cada pantalla de acceso, en su mancha de color (mint, blue, gold, peach). */
+export const gateArt = (tint, ...kids) => h('span', { class: `gate-blob gate-blob--${tint}` }, ...kids);
+
+/** (v6.0.0) Aurora: flecha «›» dentro de un círculo, para el botón principal de las pantallas de acceso. */
+function goArrow() {
+  return h('span', { class: 'btn__go', 'aria-hidden': 'true' },
+    svg('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', focusable: 'false' },
+      svg('path', { d: 'M9.5 5.5 16 12l-6.5 6.5', stroke: 'currentColor', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })));
+}
+
+/**
+ * (v6.0.0) Pantallas de acceso (dlg--gate), como AV-iniciar-sesion y compañía:
+ *   kicker = la línea pequeña de arriba ("Qué bueno verte"); sub = la línea debajo del título;
+ *   art = el dibujo en su mancha de color (a la derecha, o arriba en el centro con gate--center);
+ *   topAction = un botón pequeño arriba a la derecha ({ label, value }, por ejemplo «Ahora no»);
+ *   footer = lo que va debajo del botón principal («o continúa con», «¿No tienes cuenta? Créala»).
+ * Arriba va siempre la píldora de FrostPom (y la flecha de volver, si hay back).
+ */
+export function openDialog({ title, body = [], actions = [], className = '', dismissable = true, onOpen, back = null, kicker = '', sub = '', art = null, topAction = null, footer = null }) {
   const run = () => new Promise((resolve) => {
     const me = ++openSeq;
     let busy = false;
@@ -69,10 +87,21 @@ export function openDialog({ title, body = [], actions = [], className = '', dis
     if (/\bdlg--gate\b/.test(className)) document.documentElement.classList.add('gate-open');
     // (v4.2.1) Con una ventana abierta, el paisaje de atrás (borroso) se queda quieto: el celular descansa
     document.documentElement.classList.add('dlg-open');
+    const gate = /\bdlg--gate\b/.test(className);
+    const backBtn = back ? h('button', { type: 'button', class: 'dlg__back', id: 'dlgBack', 'aria-label': 'Volver', title: 'Volver', onclick: () => dlg.close(back) }, backArrow()) : null;
+    const titleEl = title ? h('h2', { class: 'dlg__title', id: 'dlgTitle', text: title }) : null;
     dlg.replaceChildren(
-      h('div', { class: `dlg__box${back ? ' dlg__box--back' : ''}` },
-        back ? h('button', { type: 'button', class: 'dlg__back', id: 'dlgBack', 'aria-label': 'Volver', title: 'Volver', onclick: () => dlg.close(back) }, backArrow()) : null,
-        title ? h('h2', { class: 'dlg__title', id: 'dlgTitle', text: title }) : null,
+      h('div', { class: `dlg__box${back ? ' dlg__box--back' : ''}${gate ? ' gate-box' : ''}` },
+        gate ? h('div', { class: 'gate-top' },
+          backBtn,
+          h('span', { class: 'gate-brand' }, h('img', { class: 'gate-brand__logo', src: 'assets/icons/pinguino.webp', width: '30', height: '30', alt: '', 'aria-hidden': 'true' }), 'FrostPom'),
+          topAction ? h('button', { type: 'button', class: 'gate-top__action', onclick: () => dlg.close(topAction.value) }, topAction.label) : null) : backBtn,
+        gate ? h('div', { class: `gate-head${art ? ' has-art' : ''}` },
+          h('div', { class: 'gate-head__text' },
+            kicker ? h('p', { class: 'gate-head__kicker', text: kicker }) : null,
+            titleEl,
+            sub ? h('p', { class: 'gate-head__sub', text: sub }) : null),
+          art ? h('div', { class: 'gate-art', 'aria-hidden': 'true' }, art) : null) : titleEl,
         h('div', { class: 'dlg__body' }, body),
         actions.length ? h('div', { class: 'dlg__actions' }, actions.map((a) => h('button', {
           type: 'button',
@@ -100,7 +129,8 @@ export function openDialog({ title, body = [], actions = [], className = '', dis
             if (openSeq !== me || !dlg.open) return; // esta ventana ya se cerró (por ejemplo, con la flecha)
             dlg.close(a.value);
           },
-        }, a.label))) : null));
+        }, a.label, gate && a.primary ? goArrow() : null))) : null,
+        footer ? h('div', { class: 'dlg__footer' }, footer) : null));
     const onCancel = (e) => { if (!dismissable) e.preventDefault(); };
     dlg.addEventListener('cancel', onCancel);
     dlg.addEventListener('close', () => {

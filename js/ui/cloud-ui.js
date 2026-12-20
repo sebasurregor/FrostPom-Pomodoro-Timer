@@ -18,8 +18,9 @@ import * as BOARD from '../board.js';
 import * as SYNC from '../sync.js';
 import { checkUsername, checkUsernameFormat, makeNickname } from '../identity.js';
 import { defaultState } from '../storage.js';
+import { codeBoxes } from './code-boxes.js';
 import { $, h } from './dom.js';
-import { toast, openDialog, confirmDialog, dlg } from './feedback.js';
+import { toast, openDialog, confirmDialog, dlg, gateArt } from './feedback.js';
 import { penguin } from './companions.js';
 import { birthField, ensureJoined } from './board-ui.js';
 import { settleClaims } from './live.js';
@@ -94,7 +95,7 @@ export async function verifyEmailFlow(email, password, { intro = '' } = {}) {
     const left = Math.ceil((RESEND_WAIT_MS - (Date.now() - (codeSentAt.get(key) || 0))) / 1000);
     if (left > 0) {
       resend.disabled = true;
-      resend.textContent = t('Reenviar el código en {n} s', { n: left });
+      resend.textContent = t('Reenviar en {time}', { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` });
     } else {
       resend.disabled = false;
       resend.textContent = tr('Reenviar el código');
@@ -117,20 +118,27 @@ export async function verifyEmailFlow(email, password, { intro = '' } = {}) {
     }
     startTick();
   });
+  // (v6.0.0) AV-codigo: la tarjeta dorada con las 6 cajitas; al llenarlas se confirma sola
+  const boxes = codeBoxes(code, { onFull: () => { const b = $('[data-primary]', dlg); if (b) b.click(); } });
   const res = await openDialog({
     className: 'dlg--onb dlg--gate dlg--verify',
     dismissable: false,
     back: 'back',
+    kicker: 'Te enviamos un código',
     title: 'Revisa tu correo',
+    art: gateArt('gold', penguin('saludo', { size: 112 })),
     body: [
-      h('div', { class: 'onb__mascot' }, penguin('saludo', { size: 88 })),
-      h('p', { class: 'dlg__text', text: intro || t('Enviamos un código de 6 dígitos a {mail}. Escríbelo aquí para terminar de crear tu cuenta.', { mail: CLOUD.maskEmail(email) }) }),
-      h('p', { class: 'acc-hint', text: 'Si no aparece en unos minutos, mira en spam o en promociones.' }),
-      h('form', { class: 'pin-form', onsubmit: (e) => { e.preventDefault(); $('[data-primary]', dlg).click(); } },
-        h('label', { class: 'pin-label', for: 'veCode', text: 'Código' }), code, err,
+      intro ? h('p', { class: 'dlg__text', text: intro }) : null,
+      h('form', { class: 'pin-form code-card', onsubmit: (e) => { e.preventDefault(); $('[data-primary]', dlg).click(); } },
+        h('label', { class: 'pin-label code-card__label', for: 'veCode' }, tr('Código de 6 dígitos enviado a'), ' ', h('b', { text: CLOUD.maskEmail(email) })),
+        boxes,
+        h('p', { class: 'code-card__hint', text: 'Pega el código o escríbelo; avanzamos solos al llenarlo' }),
+        err,
         h('button', { type: 'submit', hidden: true, tabindex: '-1' })),
-      h('p', { class: 'dlg__note' }, resend),
-      h('p', { class: 'dlg__note' }, h('button', { type: 'button', class: 'link-btn', id: 'veBack', onclick: () => dlg.close('back') }, '¿Escribiste mal el correo? Corrígelo')),
+    ],
+    footer: [
+      h('div', { class: 'gate-row' }, resend, h('button', { type: 'button', class: 'link-btn', id: 'veBack', onclick: () => dlg.close('back') }, 'Cambiar correo')),
+      h('p', { class: 'gate-info' }, h('span', { class: 'gate-info__icon', 'aria-hidden': 'true', text: 'i' }), tr('¿No llega? Revisa las carpetas de spam o promociones. El código vence a los pocos minutos.')),
     ],
     actions: [{
       label: 'Confirmar', value: 'ok', variant: 'btn--gold btn--xl', primary: true,
@@ -191,11 +199,16 @@ export async function signInFlow(prefill = '', { signedOut = false, notice = '' 
     className: 'dlg--onb dlg--gate dlg--signin',
     dismissable: false,
     back: 'back',
+    // (v6.0.0) AV-iniciar-sesion: «Qué bueno verte», el formulario en cristal y las otras formas de entrar debajo
+    kicker: 'Qué bueno verte',
     title: 'Inicia sesión',
+    art: gateArt('blue', penguin('saludo', { size: 112 })),
+    footer: [
+      // (v4.9.0) Entrar con Google, Microsoft, Discord… (los que estén encendidos en config)
+      oauthButtons((id) => { picked = id; dlg.close('oauth'); }, { lead: 'o continúa con' }),
+      h('p', { class: 'signin-switch' }, h('button', { type: 'button', class: 'link-btn', id: 'toCreate', onclick: () => dlg.close('back') }, '¿No tienes cuenta? Créala')),
+    ],
     body: [
-      h('div', { class: 'onb__mascot' }, penguin('saludo', { size: 88 })),
-      // (v4.9.0) Arriba: entrar con Google, Microsoft, Discord… (los que estén encendidos en config)
-      oauthButtons((id) => { picked = id; dlg.close('oauth'); }, { after: 'o con tu correo y tu contraseña' }),
       h('p', { class: 'dlg__text', text: notice === 'connect-first'
         ? 'Primero conecta tu cuenta en el equipo donde la creaste (Ajustes → Tu cuenta → Conectar). Después entra aquí con tu correo y tu contraseña: tu progreso llega contigo.'
         : signedOut
@@ -205,9 +218,8 @@ export async function signInFlow(prefill = '', { signedOut = false, notice = '' 
         h('label', { class: 'pin-label', for: 'signMail', text: 'Correo' }), mail,
         h('label', { class: 'pin-label', for: 'signPass', text: 'Contraseña' }), pass, err, hint,
         keep.field,
+        h('p', { class: 'pin-form__forgot' }, h('button', { type: 'button', class: 'link-btn', id: 'signForgot', onclick: () => dlg.close('forgot') }, '¿Olvidaste tu contraseña?')),
         h('button', { type: 'submit', hidden: true, tabindex: '-1' })),
-      h('p', { class: 'dlg__note' }, h('button', { type: 'button', class: 'link-btn', id: 'signForgot', onclick: () => dlg.close('forgot') }, '¿Olvidaste la contraseña?')),
-      h('p', { class: 'signin-switch' }, h('button', { type: 'button', class: 'link-btn', id: 'toCreate', onclick: () => dlg.close('back') }, '¿No tienes cuenta? Crea una')),
     ],
     actions: [{
       label: 'Entrar', value: 'ok', variant: 'btn--gold btn--xl', primary: true,
@@ -536,9 +548,10 @@ async function forgotOnlineFlow(prefill = '') {
     dismissable: false,
     back: 'back',
     title: 'Recupera tu contraseña',
+    art: gateArt('blue', penguin('saludo', { size: 112 })),
     body: [
       h('p', { class: 'dlg__text', text: 'Escribe el correo de tu cuenta. Te enviaremos un código.' }),
-      h('label', { class: 'pin-label', for: 'fgMail', text: 'Correo' }), mail, err1,
+      h('div', { class: 'pin-form gate-card' }, h('label', { class: 'pin-label', for: 'fgMail', text: 'Correo' }), mail, err1),
     ],
     actions: [{ label: 'Enviarme el código', value: 'ok', variant: 'btn--gold', primary: true, validate: async () => {
       email = CLOUD.cleanEmail(mail.value);
@@ -560,14 +573,18 @@ async function forgotOnlineFlow(prefill = '') {
     className: 'dlg--onb dlg--gate',
     dismissable: false,
     back: 'back',
+    kicker: 'Te enviamos un código',
     title: 'Revisa tu correo',
+    art: gateArt('gold', penguin('saludo', { size: 112 })),
     body: [
-      h('p', { class: 'dlg__text', text: t('Enviamos un código a {mail}. Si no aparece, mira en spam.', { mail: CLOUD.maskEmail(email) }) }),
+      h('div', { class: 'pin-form code-card' },
+        h('label', { class: 'pin-label code-card__label', for: 'fgCode' }, tr('Código de 6 dígitos enviado a'), ' ', h('b', { text: CLOUD.maskEmail(email) })),
+        codeBoxes(code)),
+      h('div', { class: 'pin-form gate-card' },
+        h('label', { class: 'pin-label', for: 'fgPass1', text: 'Nueva contraseña' }), p1,
+        h('label', { class: 'pin-label', for: 'fgPass2', text: 'Repite la nueva contraseña' }), p2, err2),
       // (v4.5.1) Si el correo no tiene cuenta en línea, Supabase no envía nada (y no lo dice, por privacidad)
-      h('p', { class: 'acc-hint', text: 'Si no llega en unos minutos, puede que ese correo todavía no tenga cuenta en línea: ábrela en el equipo donde la creaste y toca Ajustes → Tu cuenta → Conectar.' }),
-      h('label', { class: 'pin-label', for: 'fgCode', text: 'Código' }), code,
-      h('label', { class: 'pin-label', for: 'fgPass1', text: 'Nueva contraseña' }), p1,
-      h('label', { class: 'pin-label', for: 'fgPass2', text: 'Repite la nueva contraseña' }), p2, err2,
+      h('p', { class: 'gate-info' }, h('span', { class: 'gate-info__icon', 'aria-hidden': 'true', text: 'i' }), tr('Si no llega en unos minutos, puede que ese correo todavía no tenga cuenta en línea: ábrela en el equipo donde la creaste y toca Ajustes → Tu cuenta → Conectar.')),
     ],
     actions: [{ label: 'Guardar y entrar', value: 'ok', variant: 'btn--gold', primary: true, validate: async () => {
       const problem = newPasswordError(p1.value, p2.value, '\u0001');

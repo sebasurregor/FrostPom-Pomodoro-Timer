@@ -107,7 +107,7 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake)
     boot(pg)
-    check(title(pg).startswith('¡Hola! Crea tu cuenta'), 'A: la bienvenida')
+    check(title(pg).startswith('Crea tu cuenta'), 'A: la bienvenida')
     check(not visible(pg, '#accGuardian'), 'A: sin fecha, la casilla del adulto no aparece')
     set_birth(pg, ADULT)
     check(not visible(pg, '#accGuardian'), 'A: con 18 años o más no aparece')

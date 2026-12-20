@@ -160,7 +160,7 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake, locale='en-US', providers=())
     boot(pg)
-    check(title(pg).startswith('Hi! Create your study account'), 'A: la bienvenida en inglés')
+    check(title(pg).startswith('Create your account'), 'A: la bienvenida en inglés')
     attrs = pg.evaluate("['accPass1','accPass2'].map((id) => { const i = document.getElementById(id); return [i.getAttribute('autocapitalize'), i.getAttribute('autocorrect'), i.getAttribute('spellcheck')].join(','); })")
     check(all(a == 'none,off,false' for a in attrs), 'A: los campos de contraseña no corrigen, no ponen mayúsculas ni sugerencias (también al mostrarlas)')
     check(not pg.query_selector('#dlg .oauth'), 'A: sin proveedores encendidos no hay botones de «Continue with…»')
@@ -186,7 +186,7 @@ with sync_playwright() as p:
     boot(pg)
     btns = pg.evaluate("[...document.querySelectorAll('#dlg .oauth__btn')].map((b) => b.dataset.provider)")
     check(btns == ['google', 'azure', 'discord'], f'B: la bienvenida muestra Google, Microsoft y Discord (Facebook apagado): {btns}')
-    check(pg.inner_text('#oauth-azure') == 'Continuar con Microsoft', 'B: el de Azure se llama «Microsoft»')
+    check(pg.inner_text('#oauth-azure') == 'Microsoft' and pg.get_attribute('#oauth-azure', 'aria-label') == 'Continuar con Microsoft', 'B: el de Azure se llama «Microsoft»')
     pg.wait_for_timeout(800); pg.screenshot(path=f'{SHOTS}/oauth-bienvenida.png')
     check(pg.evaluate("(() => { const o = document.querySelector('#dlg .oauth'); const u = document.getElementById('accUser'); return !!(o && u && (o.compareDocumentPosition(u) & Node.DOCUMENT_POSITION_FOLLOWING)); })()"),
           'B: los botones van arriba del formulario (no hay que bajar para verlos)')
@@ -194,7 +194,7 @@ with sync_playwright() as p:
     check(title(pg) == '¿Cuándo naciste?' and not fake.fn_calls('oauth_authorize'), 'B: sin el mes y el año, primero los pregunta (la edad va antes de salir a Google)')
     pg.select_option('#oaFirstBirthM', '05'); pg.select_option('#oaFirstBirthY', '2016')
     pg.click("#dlg button:has-text('Seguir')"); settle(pg, 800)
-    check('desde los 13 años' in pg.inner_text('#dlg .form-error') and title(pg).startswith('¡Hola! Crea tu cuenta') and not fake.fn_calls('oauth_authorize'),
+    check('desde los 13 años' in pg.inner_text('#dlg .form-error') and title(pg).startswith('Crea tu cuenta') and not fake.fn_calls('oauth_authorize'),
           'B: menor de 13: no se puede con Google, lo dice y vuelve al registro (sin salir de la app)')
     set_birth(pg, '2015-01')
     pg.click('#oauth-google'); pg.wait_for_timeout(300)
@@ -294,7 +294,7 @@ with sync_playwright() as p:
     pg.click('#oauth-discord')
     after_redirect(pg)
     pg.wait_for_timeout(300)
-    check('No diste permiso' in pg.inner_text('#dlg .form-error') and title(pg).startswith('¡Hola! Crea tu cuenta'), 'E: si no da permiso, lo dice dentro de la bienvenida (a la que vuelve)')
+    check('No diste permiso' in pg.inner_text('#dlg .form-error') and title(pg).startswith('Crea tu cuenta'), 'E: si no da permiso, lo dice dentro de la bienvenida (a la que vuelve)')
     check(not state(pg) or not state(pg).get('account'), 'E: no se crea ninguna cuenta')
     ctx.close()
 

@@ -96,7 +96,7 @@ with sync_playwright() as p:
     check(pg.evaluate("document.querySelector('#gateScene').lastElementChild.classList.contains('gate-snow') && getComputedStyle(document.querySelector('.gate-scene__art'), '::after').content !== 'none'"), "la nieve va encima de la capa oscura de la entrada")
     check(pg.evaluate("document.querySelector('.gate-scene__img').currentSrc.endsWith('artico-amigos-celular.webp') && getComputedStyle(document.querySelector('.campfire__tall')).display === 'block' && getComputedStyle(document.querySelector('.campfire__flame')).display === 'none'"), "celular de pie: la entrada usa el dibujo vertical, con su fogata animada")
     # (v4.3.1) crece hasta ~65 % de la pantalla, pero su borde de abajo queda 16 px arriba de la cabeza del oso (49,5 % del dibujo)
-    check(pg.evaluate("(() => { const r = document.querySelector('#dlg .dlg__box').getBoundingClientRect(), a = document.querySelector('.gate-scene__art').getBoundingClientRect(); return r.height <= innerHeight * 0.65 + 1 && r.bottom <= a.top + a.height * 0.495 - 15; })()"), "celular: la ventana de entrada crece, pero deja ver a los animales (queda arriba de la cabeza del oso)")
+    check(pg.evaluate("(() => { const r = document.querySelector('#dlg .dlg__box').getBoundingClientRect(); return r.height >= innerHeight - 1 && !!document.querySelector('#dlg .gate-top .gate-brand') && getComputedStyle(document.querySelector('.gate-scene__art')).display === 'none'; })()"), "celular: (v6.0.0) la entrada ocupa la pantalla, con la píldora de FrostPom y la aurora de fondo (sin el dibujo)")
     pg.fill("#accUser", "putito99"); pg.fill("#accPass1", "Pingu2026"); pg.fill("#accPass2", "Pingu2026")
     pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(400)
     check(pg.evaluate("document.getElementById('dlg').open"), "un nombre ofensivo no se acepta")
@@ -112,13 +112,13 @@ with sync_playwright() as p:
     # (v5.1.0) El animal es un ícono (assets/icons/*.webp), ya no un emoji
     hero = pg.get_attribute("#dlg .avatar--hero img", "src") or ''
     check(bool(animal) and hero.startswith('assets/icons/') and hero.endswith('.webp') and pg.inner_text("#dlg .avatar--hero").strip() == '', f"sin foto, se asigna un animal al azar ({hero}), con ícono y sin emoji")
-    pg.click("#dlg button:has-text('Guardar foto')"); pg.wait_for_timeout(200)
-    check(pg.evaluate("document.getElementById('dlg').open") and "Primero elige una foto" in pg.inner_text("#dlg"), "'Guardar foto' sin foto pide elegir una (o 'Ahora no')")
+    # (v6.0.0) AV-foto: «Mi foto» / «Mi compañero»; con el compañero, «Guardar y empezar» sigue sin foto
+    check(pg.get_attribute("#onbPhotoComp", "aria-pressed") == "true" and pg.is_visible("#dlg button:has-text('Ahora no')"), "la foto ofrece «Mi foto», «Mi compañero» y «Ahora no» arriba")
     with pg.expect_file_chooser() as fc:
         pg.click("#onbPhotoBtn")
     fc.value.set_files(FOTO); pg.wait_for_timeout(700); pg.clock.run_for(200)
     check(pg.evaluate("!!document.querySelector('#dlg .photo-crop__canvas')"), "en el registro, el botón de la foto SÍ abre el recorte (antes no hacía nada)")
-    pg.click("#dlg button:has-text('Guardar foto')"); pg.wait_for_timeout(500); pg.clock.run_for(300)
+    pg.click("#dlg button:has-text('Guardar y empezar')"); pg.wait_for_timeout(500); pg.clock.run_for(300)
     ph0 = state(pg)["profile"]["photo"]
     check(photo_ok(ph0), "la foto del registro se guarda recortada, liviana y sin EXIF/GPS")
     check(pg.evaluate("!document.getElementById('dlg').open && !!document.querySelector('#hudAvatar img.avatar__photo')"), "termina el registro y la foto aparece en la barra de arriba")
