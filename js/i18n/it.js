@@ -8,6 +8,7 @@ export default Object.freeze({
   "Pomodoro polar con rangos, misiones y compañeros kawaii: cada minuto que estudias mantiene limpio tu polo.": "Un timer Pomodoro polare con gradi, missioni e compagni kawaii: ogni minuto di studio mantiene pulito il tuo polo.",
   "Saltar al contenido": "Vai al contenuto",
   "Ver tu perfil": "Vedi il tuo profilo",
+  "Racha, gemas y Premium": "Serie, gemme e Premium",
   "Estudiante": "Studente",
   "Bronce III": "Bronzo III",
   "Progreso al siguiente rango": "Progresso verso il grado successivo",

@@ -8,6 +8,7 @@ export default Object.freeze({
   "Pomodoro polar con rangos, misiones y compañeros kawaii: cada minuto que estudias mantiene limpio tu polo.": "Timer Pomodoro kutub dengan peringkat, misi, dan teman kawaii: setiap menit kamu belajar menjaga kutubmu tetap bersih.",
   "Saltar al contenido": "Langsung ke konten",
   "Ver tu perfil": "Lihat profilmu",
+  "Racha, gemas y Premium": "Beruntun, permata, dan Premium",
   "Estudiante": "Pelajar",
   "Bronce III": "Perunggu III",
   "Progreso al siguiente rango": "Progres ke peringkat berikutnya",

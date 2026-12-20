@@ -8,6 +8,7 @@ export default Object.freeze({
   "Pomodoro polar con rangos, misiones y compañeros kawaii: cada minuto que estudias mantiene limpio tu polo.": "ランク、ミッション、かわいい相棒がいる極地のポモドーロタイマー。勉強する1分1分が、あなたの極地をきれいに保ちます。",
   "Saltar al contenido": "本文へスキップ",
   "Ver tu perfil": "プロフィールを見る",
+  "Racha, gemas y Premium": "連続記録、ジェム、Premium",
   "Estudiante": "学生",
   "Bronce III": "ブロンズ III",
   "Progreso al siguiente rango": "次のランクまでの進み具合",

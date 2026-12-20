@@ -8,6 +8,7 @@ export default Object.freeze({
   "Pomodoro polar con rangos, misiones y compañeros kawaii: cada minuto que estudias mantiene limpio tu polo.": "Rütbeler, görevler ve kawaii dostlarla dolu kutupsal bir Pomodoro sayacı: çalıştığın her dakika kutbunu temiz tutar.",
   "Saltar al contenido": "İçeriğe geç",
   "Ver tu perfil": "Profilini gör",
+  "Racha, gemas y Premium": "Seri, mücevherler ve Premium",
   "Estudiante": "Öğrenci",
   "Bronce III": "Bronz III",
   "Progreso al siguiente rango": "Sonraki rütbeye ilerleme",

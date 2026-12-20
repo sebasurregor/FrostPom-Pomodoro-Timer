@@ -176,7 +176,7 @@ with sync_playwright() as p:
     # Tu estudio: pestaña de calendario
     check(pg.evaluate("document.getElementById('weekPane').hidden && !document.getElementById('calPane').hidden"), "por defecto se ve el calendario")
     check(pg.evaluate("getComputedStyle(document.getElementById('scenery')).visibility !== 'hidden'"), "Progreso deja ver el paisaje (sin pantalla blanca)")
-    check(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.hud')).borderTopLeftRadius) >= 16"), "la barra de arriba es una tarjeta redondeada")
+    check(pg.evaluate("[...document.querySelectorAll('.hud .hud__card')].length === 2 && [...document.querySelectorAll('.hud .hud__card')].every((c) => parseFloat(getComputedStyle(c).borderTopLeftRadius) >= 16)"), "la barra de arriba son dos cápsulas redondeadas (v6.0.0)")
     check(pg.evaluate("!document.getElementById('poleFill2') && !document.getElementById('h-polo')"), "Progreso ya no repite 'Tu polo'")
     check(pg.evaluate("!!document.querySelector('.hero .emblem') && !!document.querySelector('.streak-card .pic--fuego')"), "Progreso muestra la banda del rango con el escudo y la racha con fuego")
     pg.click("#tabWeek"); pg.clock.run_for(200)
@@ -338,6 +338,7 @@ with sync_playwright() as p:
     check(pg.evaluate("!document.querySelector('[data-sheet].is-open') && document.activeElement.classList.contains('sheet-tile')"), "Escape la cierra y vuelve a su botón")
     pg.goto(URL + "#/progreso"); pg.clock.run_for(400)
     pg.click("#progTiles .sheet-tile:has-text('Tu estudio')"); pg.clock.run_for(400)
+    pg.wait_for_timeout(700)  # (v6.0.0) la hoja sube con resorte en 560 ms (AN-cristal)
     check(pg.evaluate("(() => { const s = document.querySelector('[data-sheet=\"Tu estudio\"]'); const c = getComputedStyle(s); return s.classList.contains('is-open') && c.position === 'fixed' && parseFloat(c.top) < 20 && s.offsetHeight > 600 && s.getBoundingClientRect().top < 40 && s.getBoundingClientRect().width >= innerWidth - 20; })()"), "Tu estudio se abre encima de todo (no queda atrapado en su sección)")
     pg.click("[data-sheet='Tu estudio'] .sheet-close"); pg.clock.run_for(200)
     check(pg.evaluate("!document.querySelector('[data-sheet].is-open') && !document.documentElement.classList.contains('sheet-open')"), "la × la cierra")

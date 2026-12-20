@@ -484,7 +484,8 @@ def main():
                 check(not overlap(shop, buddy) and not overlap(shop, tag), f'{w}×{hgt}, {how}: el botón de la tienda no se monta sobre el compañero ni su nombre')
                 check(shop[2] < buddy[0], f'{w}×{hgt}, {how}: el botón queda al lado contrario del compañero')
             tabs = pg.evaluate("[...document.querySelectorAll('.tabs .tab')].map((t) => t.getBoundingClientRect().width)")
-            bar = pg.evaluate("(() => { const n = document.querySelector('.tabs'); const r = n.getBoundingClientRect(); const c = getComputedStyle(n); return r.width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - parseFloat(c.borderLeftWidth) - parseFloat(c.borderRightWidth); })()")
+            # (v6.0.0) entre pestaña y pestaña hay un espacio (gap) de la barra de cristal
+            bar = pg.evaluate("(() => { const n = document.querySelector('.tabs'); const r = n.getBoundingClientRect(); const c = getComputedStyle(n); const gaps = (n.querySelectorAll('.tab').length - 1) * (parseFloat(c.columnGap) || 0); return r.width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - parseFloat(c.borderLeftWidth) - parseFloat(c.borderRightWidth) - gaps; })()")
             if w < 900:
                 check(len(tabs) == 4 and abs(sum(tabs) - bar) < 2 and max(tabs) - min(tabs) < 1, f'{w}×{hgt}: las 4 pestañas llenan la barra parejo ({[round(t) for t in tabs]} de {bar:.0f})')
                 pg.evaluate("document.querySelector('.scenery').dataset.phase = 'day'")

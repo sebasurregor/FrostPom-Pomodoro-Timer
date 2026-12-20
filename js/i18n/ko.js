@@ -8,6 +8,7 @@ export default Object.freeze({
   "Pomodoro polar con rangos, misiones y compañeros kawaii: cada minuto que estudias mantiene limpio tu polo.": "랭크, 미션, 귀여운 친구들이 함께하는 극지방 뽀모도로 타이머: 공부하는 1분 1분이 너의 극지를 깨끗하게 지켜 줘요.",
   "Saltar al contenido": "본문으로 건너뛰기",
   "Ver tu perfil": "프로필 보기",
+  "Racha, gemas y Premium": "연속 기록, 보석, Premium",
   "Estudiante": "학생",
   "Bronce III": "브론즈 III",
   "Progreso al siguiente rango": "다음 랭크까지 진행도",

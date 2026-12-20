@@ -8,6 +8,7 @@ export default Object.freeze({
   "Pomodoro polar con rangos, misiones y compañeros kawaii: cada minuto que estudias mantiene limpio tu polo.": "一款极地番茄钟，有段位、任务和可爱的伙伴：你学习的每一分钟都让你的极地保持干净。",
   "Saltar al contenido": "跳到主要内容",
   "Ver tu perfil": "查看你的资料",
+  "Racha, gemas y Premium": "连续记录、宝石和 Premium",
   "Estudiante": "学生",
   "Bronce III": "青铜 III",
   "Progreso al siguiente rango": "距下一段位的进度",

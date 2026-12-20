@@ -11,6 +11,7 @@ export default Object.freeze({
   'Pomodoro polar con rangos, misiones y compañeros kawaii: cada minuto que estudias mantiene limpio tu polo.': 'A polar pomodoro timer with ranks, missions and kawaii buddies: every minute you study keeps your pole clean.',
   'Saltar al contenido': 'Skip to content',
   'Ver tu perfil': 'See your profile',
+  'Racha, gemas y Premium': 'Streak, gems and Premium', // (v6.0.0) el grupo de la derecha del HUD
   'Estudiante': 'Student',
   'Bronce III': 'Bronze III',
   'Progreso al siguiente rango': 'Progress to the next rank',

@@ -302,6 +302,8 @@ html[data-theme="dark"] {
     inset 0 -6px 10px -6px rgba(255,255,255,.85),
     0 2px 6px rgba(13,35,70,.10);
   --ae-ink-2-on-glass: #2F3B54;   /* texto secundario pequeño encima del cristal (rango, «Clásico», «hoy», avisos) */
+  --ae-on-glass: var(--ink);       /* (v6.0.0) texto principal encima del cristal */
+  --ae-streak-hot: #B35A00;        /* (v6.0.0) número de la racha cuando hoy ya cuenta (4,8:1) */
 }
 html[data-theme="dark"] {
   --ae-lq-bg:
@@ -331,6 +333,8 @@ html[data-theme="dark"] {
     inset 0 -6px 10px -6px rgba(170,200,255,.30),
     0 2px 6px rgba(0,0,0,.25);
   --ae-ink-2-on-glass: #A9B6CC;   /* texto secundario pequeño encima del cristal (rango, «Clásico», «hoy», avisos) */
+  --ae-on-glass: #EAF1FB;
+  --ae-streak-hot: #FFAA4D;
 }
 
 /* =====================================================================

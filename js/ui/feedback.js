@@ -9,7 +9,8 @@ import { tr } from '../i18n.js';
 export function toast(text, tone = 'info', { icon, ms = 3800 } = {}) {
   // (v5.1.0) icon: el nombre de un ícono de assets/icons ('fuego') o un elemento (pic(...)). Sin emojis.
   const art = typeof icon === 'string' ? (icon ? pic(icon, 26) : null) : icon;
-  const el = h('div', { class: `toast toast--${tone}`, role: 'status' }, art ? h('span', { class: 'toast__icon', 'aria-hidden': 'true' }, art) : null, h('span', { class: 'toast__text', text }));
+  // (v6.0.0) aviso de cristal (Liquid Glass): la clase ae-lq
+  const el = h('div', { class: `toast toast--${tone} ae-lq`, role: 'status' }, art ? h('span', { class: 'toast__icon', 'aria-hidden': 'true' }, art) : null, h('span', { class: 'toast__text', text }));
   const box = $('#toasts');
   box.append(el);
   // (v4.4.1) Si la ventanita "Siempre encima" está abierta, el aviso también sale allá (pip.js)

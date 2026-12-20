@@ -437,64 +437,52 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   .ae-lq, .ae-lq-thick { background: var(--surface); }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .ae-lq, .ae-lq-thick, .ae-lq-clear, .ae-liquid, .ae-glass {
+  .ae-lq, .ae-lq-thick, .ae-lq-clear, .ae-liquid, .ae-glass, html[data-theme="dark"] .tabs.ae-liquid,
+  [data-sheet][data-sheet-style="bottom"].is-open {
     background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none;
   }
+  .sheet-full .shell::before { background: rgba(6, 14, 34, 0.55); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-full .shell::before { background: rgba(6, 14, 34, 0.55); -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
 }
 /* Modo liviano (perf.js pone html.perf-lite): sin desenfoque, el cristal se vuelve sólido */
-html.perf-lite .ae-lq, html.perf-lite .ae-lq-thick, html.perf-lite .ae-glass, html.perf-lite .ae-liquid {
+html.perf-lite .ae-lq, html.perf-lite .ae-lq-thick, html.perf-lite .ae-glass, html.perf-lite .ae-liquid, html.perf-lite[data-theme="dark"] .tabs.ae-liquid {
   -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface);
 }
 
 /* =====================================================================
    HUD: la barra de arriba
    ===================================================================== */
-/* Tarjeta redondeada que flota sobre el paisaje */
+/* (v6.0.0) Aurora Editorial: ya no es una sola barra sino dos cápsulas de cristal (.ae-lq) que flotan
+   sobre el paisaje, como las barras de herramientas de iOS 26 (COMPONENTES.md, «HUD · Liquid Glass»).
+   La caja de afuera no tiene fondo: solo pone las dos cápsulas en fila, separadas por 8 px. */
 .hud {
   position: sticky;
   z-index: 20;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: "me xp stats";
-  align-items: center;
-  gap: var(--sp-5) var(--sp-7);
   top: 8px;
+  display: flex;
+  gap: 8px;
   margin: 0;
-  padding: 8px 14px 8px 10px;
-  border-radius: var(--r-card);
-  background: var(--card);
-  border: 2px solid var(--card-line);
-  box-shadow: var(--card-shadow);
-  color: var(--text);
-  backdrop-filter: none; -webkit-backdrop-filter: none;
+  color: var(--ae-on-glass);
 }
-.hud__me {
-  grid-area: me;
-  display: flex; align-items: center; gap: var(--sp-5);
-  color: inherit; text-decoration: none; min-width: 0;
-}
-.hud__who { display: grid; min-width: 0; }
+.hud__card { display: flex; align-items: center; min-height: 60px; border-radius: 30px; box-sizing: border-box; }
+/* Cápsula de la izquierda: tu foto, tu nombre (en su propia línea, ya no se corta) y la barra de XP con el rango */
+.hud__card--me { flex: 1; min-width: 0; gap: 8px; padding: 0 14px 0 7px; }
+.hud__me { flex: none; display: grid; border-radius: var(--r-round); color: inherit; text-decoration: none; }
+.hud__who { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .hud__nick {
-  font-family: var(--font-display); font-weight: var(--ae-display-ui-weight);
-  font-size: 1.05rem;
-  line-height: 1.1;
+  font-family: var(--font-body); font-weight: 800; font-size: 0.875rem; line-height: 1.1;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  max-width: 12ch;
 }
-.hud__rank { font-size: 0.8rem; font-weight: 800; white-space: nowrap; }
-.hud__xp {
-  grid-area: xp;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: var(--sp-4);
-  align-items: center;
-  min-width: 0;
-}
-.hud__emblem { grid-row: 1 / span 2; display: grid; }
-.hud__xptext { font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
-.hud__stats { grid-area: stats; display: flex; gap: var(--sp-4); }
-.hud__rank, .hud__xptext { color: var(--card-muted); }
+.hud__xp { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.hud__xp .xpbar { flex: 1; min-width: 0; }
+.hud__emblem { display: none; }
+.hud__rank { flex: none; font-size: 0.6875rem; font-weight: 800; white-space: nowrap; color: var(--ae-ink-2-on-glass); }
+.hud__xptext { display: none; font-size: 0.75rem; font-weight: 700; white-space: nowrap; color: var(--ae-ink-2-on-glass); }
+/* Cápsula de la derecha: racha | gemas y la corona en su círculo dorado */
+.hud__stats { flex: none; gap: 0; padding: 0 7px 0 6px; }
+.hud__sep { width: 1px; height: 22px; background: var(--ae-track); }
 
 .avatar {
   display: inline-grid; place-items: center;
@@ -514,24 +502,32 @@ html.perf-lite .ae-lq, html.perf-lite .ae-lq-thick, html.perf-lite .ae-glass, ht
 /* Foto de perfil */
 .avatar .avatar__photo { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-round); display: block; }
 .avatar--hero { width: 128px; height: 128px; font-size: 4.4rem; box-shadow: 0 6px 0 var(--ink); }
-.hud .avatar { box-shadow: 0 0 0 3px var(--tier-a); }
+.hud .avatar { width: 46px; height: 46px; border: 0; background: var(--ae-mint); box-shadow: 0 0 0 2.5px var(--gold); } /* (v6.0.0) fondo menta y anillo dorado */
 
+/* (v6.0.0) Racha y gemas: botones sin fondo de 46 px de alto dentro de la cápsula de cristal */
 .chip-stat {
-  display: inline-flex; align-items: center; gap: var(--sp-2);
-  padding: 4px 10px 4px 6px;
-  border-radius: var(--r-pill);
-  font-family: var(--font-display); font-weight: var(--ae-display-ui-weight);
-  font-size: 1rem;
-  background: var(--card-soft); border: 2px solid var(--card-line); color: var(--text);
+  display: inline-flex; align-items: center; gap: 3px;
+  min-height: 46px; padding: 0 7px;
+  border: 0; border-radius: var(--r-pill); background: none;
+  font-family: var(--font-body); font-weight: 800; font-size: 0.875rem;
+  color: inherit;
 }
+.chip-stat .pic { width: 20px; height: 20px; }
 .chip-stat svg { width: 22px; height: 22px; }
-.chip-stat--crown { cursor: pointer; font: inherit; font-family: var(--font-display); font-weight: var(--ae-display-ui-weight); color: var(--text); }
-.chip-stat--crown.is-active { background: linear-gradient(180deg, #FFE27A, #FFC531); color: var(--text); border-color: var(--gold-edge); }
 a.chip-stat { color: inherit; text-decoration: none; }
-a.chip-stat--gems:hover { border-color: rgba(69, 198, 238, 0.75); }
-.chip-stat--streak.is-hot { border-color: #FFC58F; background: #FFF1DF; }
-.chip-stat--crown:hover { border-color: #F5C451; }
-html[data-theme="dark"] .chip-stat--streak.is-hot { border-color: #8A5A2A; background: #3A2A1A; }
+a.chip-stat:hover, .chip-stat--crown:hover { filter: brightness(1.04); }
+/* La corona: un círculo de 44 px con degradado ámbar y brillo arriba (con Premium, un poco más intenso) */
+.chip-stat--crown {
+  justify-content: center; width: 44px; min-height: 44px; height: 44px; margin-left: 2px; padding: 0;
+  border-radius: var(--r-round); cursor: pointer;
+  background: linear-gradient(180deg, #FFE7A0, var(--ae-amber));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 6px rgba(242, 174, 46, 0.35);
+  color: var(--ink);
+}
+.chip-stat--crown .pic { width: 24px; height: 24px; }
+.chip-stat--crown .crown-label { display: none; }
+.chip-stat--crown.is-active { background: linear-gradient(180deg, #FFE27A, var(--gold)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 2px var(--gold-deep), 0 2px 8px rgba(242, 174, 46, 0.5); }
+.chip-stat--streak.is-hot b { color: var(--ae-streak-hot); }
 
 /* Barra de XP */
 .xpbar {
@@ -559,51 +555,64 @@ html[data-theme="dark"] .chip-stat--streak.is-hot { border-color: #8A5A2A; backg
 }
 .view--paper .xpbar--hero { height: 14px; margin: 10px 0 6px; border: 0; background: rgba(255, 255, 255, 0.75); }
 .view--paper .xpbar--hero .xpbar__fill { background: color-mix(in srgb, var(--rank-b) 80%, #fff); border-right: 0; border-radius: var(--r-pill); }
-.hud .xpbar { background: var(--track); border: 0; height: 12px; }
-.hud .xpbar__fill { border-right: 0; border-radius: var(--r-pill); }
+.hud .xpbar { background: var(--ae-track); border: 0; height: 6px; border-radius: 3px; }
+.hud .xpbar__fill { border-right: 0; border-radius: 3px; background: linear-gradient(90deg, var(--ae-amber), var(--gold-deep)); } /* (v6.0.0) ámbar → dorado */
 
-.chip-stat--crown .crown-label { font-size: 0.85rem; }
 
 .crown-inline svg { width: 22px; height: 22px; vertical-align: -3px; }
 
 /* =====================================================================
    Tabs: el menú
    ===================================================================== */
-/* Abajo en el celular (flotante) y a la izquierda en el computador */
+/* Abajo en el celular (flotante) y a la izquierda en el computador.
+   (v6.0.0) Liquid Glass (.ae-liquid en el HTML) con un reflejo arriba, y la pestaña activa en una
+   lente dorada (.ae-lens). Sin backdrop-filter, en el modo liviano o con «reducir transparencia» se ve opaca. */
 .tabs {
   position: fixed;
   z-index: 25;
   display: grid;
   grid-auto-flow: column; /* una columna por pestaña, sean las que sean */
   grid-auto-columns: minmax(0, 1fr);
-  left: 10px; right: 10px; bottom: calc(8px + var(--safe-b));
+  gap: 4px;
+  left: 14px; right: 14px; bottom: calc(24px + var(--safe-b));
+  height: 70px;
   padding: 6px;
-  border-radius: var(--r-card);
-  background: var(--card);
-  border: 2px solid var(--card-line);
-  box-shadow: var(--card-shadow);
-  backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-sizing: border-box;
+  overflow: hidden;
 }
+/* El reflejo: una franja de brillo arriba (34 % del alto, del 14 % al 86 % del ancho) */
+.tabs::before {
+  content: ""; position: absolute; left: 14%; right: 14%; top: 1px; height: 34%;
+  border-radius: var(--r-pill); pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
+}
+html[data-theme="dark"] .tabs::before { background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0)); }
+/* De noche, la barra es de cristal oscuro un poco más opaco para que el texto blanco se lea sobre la nieve */
+html[data-theme="dark"] .tabs.ae-liquid { background: linear-gradient(180deg, rgba(44, 60, 102, 0.78), rgba(14, 22, 44, 0.72)); }
 
 .tab {
-  display: grid; justify-items: center; gap: var(--sp-1);
-  padding: 6px 2px;
-  border-radius: var(--r-md);
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  height: 58px; min-width: 0; padding: 0 2px;
+  border-radius: var(--r-pill);
   text-decoration: none;
   font-weight: 800;
-  font-size: 0.72rem;
-  color: var(--card-muted);
+  font-size: 0.6875rem;
+  color: var(--ae-on-glass);
+  transition: background-color var(--ae-dur-fast) var(--ae-ease-out), transform var(--ae-dur-press) ease;
 }
+.tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab svg {
-  width: 26px; height: 26px;
-  fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+  width: 22px; height: 22px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
 }
-.tab[aria-current="page"] {
-  color: var(--text);
-  background: var(--gold);
-  box-shadow: inset 0 0 0 2.5px var(--ink), 0 3px 0 var(--gold-deep);
-}
-.tab:hover:not([aria-current="page"]) { background: var(--card-soft); color: var(--text); }
+.tab:active { transform: scale(0.97); }
+/* La pestaña activa: la lente dorada (mismos valores que .ae-lens) */
+.tab[aria-current="page"] { color: var(--ink); background: var(--ae-lens-bg); box-shadow: var(--ae-lens-shadow); }
+.tab[aria-current="page"] svg { stroke-width: 2.2; }
+.tab:hover:not([aria-current="page"]) { background: rgba(255, 255, 255, 0.28); }
+html[data-theme="dark"] .tab:hover:not([aria-current="page"]) { background: rgba(255, 255, 255, 0.08); }
+.tab:focus-visible { outline: 3px solid var(--focus, #2D68BC); outline-offset: -3px; }
 
 /* =====================================================================
    Pestañas pequeñas
@@ -1103,7 +1112,9 @@ html[data-theme="dark"] .tray-pet.is-current { background: rgba(245, 196, 81, 0.
    [data-sheet] se esconden y se abren como ventana al tocar su botón. En pantallas grandes no
    cambia nada: los botones nuevos no se ven y las secciones siguen igual. */
 .duration-chip, .sheet-tiles, .sheet-close { display: none; }
-@keyframes sheet-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* (v6.0.0) La hoja sube desde abajo (el resorte lo pone --ae-ease-spring donde se usa) */
+@keyframes sheet-in { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
+@keyframes ae-veil-in { from { opacity: 0; } }
 
 /* =====================================================================
    Progreso: rango, racha y escalera
@@ -1790,26 +1801,25 @@ html[data-theme="dark"] .rem-row input { background-color: var(--surface); color
   pointer-events: none;
 }
 
+/* (v6.0.0) Aviso de cristal (.ae-lq, se lo pone feedback.js): cápsula que flota arriba, con el texto
+   azul marino y el tono en un filo de color a la izquierda. Entra y sale en 300 ms. */
 .toast {
   display: flex; align-items: center; gap: var(--sp-5);
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  color: var(--text);
+  padding: 12px 16px;
+  border-radius: 22px;
+  color: var(--ae-on-glass);
   font-weight: 700;
-  animation: toast-in 0.35s cubic-bezier(.2, 1.3, .4, 1);
-  border: 2px solid var(--card-line); background: var(--card); box-shadow: var(--card-shadow);
+  animation: toast-in var(--ae-dur-ui) var(--ae-ease-out);
 }
-@keyframes toast-in { from { opacity: 0; transform: translateY(-14px) scale(0.96); } }
-.toast.is-leaving { animation: toast-out 0.3s ease forwards; }
-@keyframes toast-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-14px) scale(0.97); } }
+.toast.is-leaving { animation: toast-out var(--ae-dur-ui) ease forwards; }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-10px) scale(0.97); } }
 .toast__icon { font-size: 1.7rem; }
-.toast--good { background: #EFFFF8; border-color: #A6EBD3; }
-.toast--warn { background: #FFF8E1; border-color: #F5D77A; }
-.toast--raro { box-shadow: var(--card-shadow), inset 6px 0 0 #5B8CFF; }
-.toast--epico { box-shadow: var(--card-shadow), inset 6px 0 0 #B04BFF; }
-.toast--legendario { box-shadow: var(--card-shadow), inset 6px 0 0 #FF9F1C; }
-html[data-theme="dark"] .toast--good { background: #12352C; border-color: #2B7A63; }
-html[data-theme="dark"] .toast--warn { background: #3A3015; border-color: #8A6D1F; }
+.toast--good { box-shadow: var(--ae-lq-shadow), inset 5px 0 0 #2ED8A3; }
+.toast--warn { box-shadow: var(--ae-lq-shadow), inset 5px 0 0 var(--gold-deep); }
+.toast--raro { box-shadow: var(--ae-lq-shadow), inset 5px 0 0 #5B8CFF; }
+.toast--epico { box-shadow: var(--ae-lq-shadow), inset 5px 0 0 #B04BFF; }
+.toast--legendario { box-shadow: var(--ae-lq-shadow), inset 5px 0 0 #FF9F1C; }
 
 .float-text {
   position: fixed;
@@ -1865,14 +1875,17 @@ html[data-theme="dark"] .toast--warn { background: #3A3015; border-color: #8A6D1
 /* (v4.9.0) En el celular, el desenfoque detrás de cada ventana costaba mucho a la tarjeta gráfica
    (se recalcula sobre toda la pantalla): un fondo un poco más oscuro se ve casi igual */
 @media (pointer: coarse) { .dlg::backdrop { background: rgba(8, 22, 48, 0.8); backdrop-filter: none; -webkit-backdrop-filter: none; } }
-.dlg[open] { animation: dlg-in 0.3s cubic-bezier(.2, 1.3, .4, 1); }
-@keyframes dlg-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+/* (v6.0.0) Entra en 300 ms con --ae-ease-out, desde 97 % (nunca desde cero) */
+.dlg[open] { animation: dlg-in var(--ae-dur-ui) var(--ae-ease-out); }
+@keyframes dlg-in { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+/* (v6.0.0) Tarjeta centrada de radio 32. Los diálogos tienen mucho contenido: siguen sólidos (sin
+   Liquid Glass), con un filo de luz y la sombra suave del cristal */
 .dlg__box {
   max-height: 88dvh;
   overflow: auto;
-  padding: 20px;
-  border: 2px solid var(--card-line); border-radius: 24px; background: var(--card);
-  box-shadow: 0 24px 60px rgba(4, 10, 24, 0.35);
+  padding: 22px;
+  border: 0; border-radius: var(--ae-r-sheet); background: var(--ae-sheet);
+  box-shadow: inset 0 0 0 1px var(--ae-glass-edge), 0 24px 60px rgba(4, 10, 24, 0.35);
 }
 .dlg__title { font-family: var(--font-display); font-weight: var(--ae-display-weight); letter-spacing: -0.02em; font-size: 1.6rem; line-height: 1.1; margin-bottom: 10px; }
 .dlg__text { font-weight: 600; margin-bottom: 12px; }
@@ -2121,21 +2134,39 @@ html[data-theme="dark"] :is(.custom, .mission.is-ready, .tray-food.is-fav) { bac
   .panel--wide { grid-column: 1 / -1; }
 
   /* --- HUD: la barra de arriba --- */
+  /* (v6.0.0) En el computador cabe todo: el escudo, la barra de XP con «X XP para subir» y «Premium» */
   .hud { grid-area: hud; margin: 0; }
+  .hud__card { min-height: 64px; }
+  .hud__card--me { padding: 0 18px 0 8px; gap: 12px; }
+  .hud__who { grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; }
+  .hud__nick { font-size: 0.95rem; }
+  .hud__xp { gap: 10px; }
+  .hud__emblem { display: grid; }
+  .hud .xpbar { height: 10px; border-radius: 5px; }
+  .hud__xptext { display: block; }
+  .hud__stats { padding: 0 8px; gap: 2px; }
+  .chip-stat--crown { width: auto; padding: 0 14px 0 10px; gap: 6px; border-radius: var(--r-pill); }
+  .chip-stat--crown .crown-label { display: inline; font-size: 0.875rem; }
 
   /* --- Tabs: el menú --- */
+  /* La misma barra, vertical a la izquierda (tableros AW-*) */
   .tabs {
     grid-area: tabs;
     position: sticky;
-    top: 92px;
+    top: 96px;
+    left: auto; right: auto; bottom: auto;
     align-self: start;
     grid-auto-flow: row; /* en escritorio, una debajo de otra */
     grid-template-columns: 1fr;
-    gap: var(--sp-4);
+    gap: 6px;
+    height: auto;
     margin-top: 18px;
-    background: var(--card); border: 2px solid var(--card-line); box-shadow: var(--card-shadow);
+    padding: 8px;
+    border-radius: 34px;
   }
-  .tab { padding: 10px 4px; font-size: 0.8rem; }
+  .tabs::before { left: 10%; right: 10%; height: 18%; }
+  .tab { height: 84px; border-radius: 26px; font-size: 0.8rem; gap: 4px; }
+  .tab svg { width: 26px; height: 26px; }
 
   /* --- Enfocar: la duración --- */
   .presets { grid-template-columns: repeat(3, 1fr); }
@@ -2173,9 +2204,8 @@ html[data-theme="dark"] :is(.custom, .mission.is-ready, .tray-food.is-fav) { bac
   .food-tray__head .panel__title { font-size: 1.05rem; }
 
   /* --- HUD: la barra de arriba --- */
-  /* Barra de arriba más delgada: el rango y la barra de XP sin el texto "X XP para subir" */
-  .hud__xptext { display: none; }
-  .hud { padding-top: calc(6px + var(--safe-t)); padding-bottom: 8px; row-gap: var(--sp-2); }
+  /* (v6.0.0) Las cápsulas bajan lo que ocupe la barra de estado del celular */
+  .hud { top: calc(8px + var(--safe-t)); }
 
   /* --- Tabs: el menú --- */
   .sheet-open.sheet-full .tabs { visibility: hidden; }
@@ -2239,26 +2269,49 @@ html[data-theme="dark"] :is(.custom, .mission.is-ready, .tray-food.is-fav) { bac
     top: calc(8px + var(--safe-t));
     bottom: calc(var(--tabbar-h) + var(--safe-b) + 10px);
     margin: 0 !important;
-    padding: 14px;
+    padding: 16px;
     overflow: auto; overscroll-behavior: contain;
-    border-radius: var(--r-card, 22px);
-    background: var(--card);
-    border: 2px solid var(--card-line);
-    box-shadow: 0 18px 50px rgba(5, 14, 32, 0.45);
+    /* (v6.0.0) Hoja completa: sólida (tiene mucho texto), radio 32 y sube con resorte en 560 ms */
+    border-radius: var(--ae-r-sheet);
+    background: var(--ae-sheet);
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--ae-glass-edge), 0 18px 50px rgba(5, 14, 32, 0.45);
     color: var(--text);
-    animation: sheet-in 0.22s ease-out both;
+    animation: sheet-in 560ms var(--ae-ease-spring) both;
     align-content: start; /* (las secciones en grid no se estiran a lo alto) */
   }
-  [data-sheet][data-sheet-style="bottom"].is-open { top: auto; max-height: 64vh; }
+  /* (v6.0.0) Hoja inferior flotante (Duración): ya no toca los bordes. Va a 8 px de los lados y del borde
+     de abajo, con radio 40 en las cuatro esquinas, cristal grueso (Liquid Glass) y un asa de 40 × 5 */
+  [data-sheet][data-sheet-style="bottom"].is-open {
+    top: auto; bottom: calc(8px + var(--safe-b)); max-height: 64vh;
+    padding-top: 22px;
+    border-radius: 40px;
+    background: var(--ae-lq-thick-bg);
+    -webkit-backdrop-filter: var(--ae-lq-thick-filter); backdrop-filter: var(--ae-lq-thick-filter);
+    box-shadow: var(--ae-lq-thick-shadow);
+  }
+  [data-sheet][data-sheet-style="bottom"].is-open::before {
+    content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px;
+    border-radius: 3px; background: var(--ae-track);
+  }
+  html.perf-lite [data-sheet][data-sheet-style="bottom"].is-open { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
   [data-sheet].is-open .prog__title { color: var(--text); text-shadow: none; white-space: nowrap; font-size: 1.25rem; }
   [data-sheet].is-open .prog__head .sheet-close { margin-left: 0; flex: none; }
   [data-sheet].is-open .panel__head, [data-sheet].is-open .prog__head { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: nowrap; }
   [data-sheet].is-open :is(.panel__head, .prog__head) > :first-child { min-width: 0; }
-  /* lo de atrás se oscurece un poco, como en las otras ventanas */
-  .sheet-full [data-sheet].is-open {
-    box-shadow: 0 18px 50px rgba(5, 14, 32, 0.45), 0 0 0 100vmax rgba(6, 14, 34, 0.55);
-    bottom: calc(10px + var(--safe-b));
+  .sheet-full [data-sheet].is-open { bottom: calc(10px + var(--safe-b)); }
+  /* (v6.0.0) La transición de cristal (AN-cristal): al abrir una hoja completa, lo de atrás se desenfoca
+     (blur 14 px, saturación 1,25) bajo un velo oscuro. Es una capa aparte, dentro del contenedor (.shell), justo
+     debajo de la hoja: si se desenfocara la vista misma, la hoja (que vive dentro) quedaría atrapada.
+     El paisaje está en pausa mientras la hoja está abierta, así que el desenfoque se calcula una sola vez. */
+  .sheet-full .shell::before {
+    content: ""; position: fixed; inset: 0; z-index: 44;
+    background: rgba(6, 14, 34, 0.38);
+    -webkit-backdrop-filter: blur(14px) saturate(1.25); backdrop-filter: blur(14px) saturate(1.25);
+    animation: ae-veil-in 520ms var(--ae-ease-out) both;
   }
+  /* Con «Menos animaciones», el modo liviano o «reducir transparencia»: sin desenfoque, solo el velo de siempre */
+  :is(.reduce-motion, .perf-lite).sheet-full .shell::before { background: rgba(6, 14, 34, 0.55); -webkit-backdrop-filter: none; backdrop-filter: none; }
   [data-sheet].is-open .mini-seg__btn { white-space: nowrap; }
   /* Botones de las secciones escondidas */
   .sheet-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
@@ -2273,7 +2326,8 @@ html[data-theme="dark"] :is(.custom, .mission.is-ready, .tray-food.is-fav) { bac
   .sheet-tile__text { display: grid; min-width: 0; }
   .sheet-tile__text b { font-family: var(--font-display); font-weight: var(--ae-display-ui-weight); font-size: 1.05rem; line-height: 1.1; }
   .sheet-tile__text small { color: var(--card-muted); font-weight: 700; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sheet-close { display: grid; place-items: center; margin-left: auto; width: 40px; height: 40px; font-size: 1.5rem; line-height: 1; }
+  /* (v6.0.0) Cierre circular de 44 px */
+  .sheet-close { display: grid; place-items: center; margin-left: auto; width: 44px; height: 44px; border-radius: var(--r-round); font-size: 1.5rem; line-height: 1; }
 
   /* --- Gate: entrar y crear cuenta --- */
   /* Entrar y crear cuenta: la ventana arriba, más pequeña y compacta, para que debajo se vea el
@@ -2301,8 +2355,7 @@ html[data-theme="dark"] :is(.custom, .mission.is-ready, .tray-food.is-fav) { bac
    Celular: hasta 640 px de ancho
    ===================================================================== */
 @media (max-width: 640px) {
-  .hud { grid-template-columns: 1fr auto; grid-template-areas: "me stats" "xp xp"; }
-  .hud__nick { max-width: 16ch; }
+  /* (v6.0.0) El HUD ya cabe en una fila en cualquier celular: las dos cápsulas */
 }
 
 /* =====================================================================
@@ -2321,10 +2374,6 @@ html[data-theme="dark"] :is(.custom, .mission.is-ready, .tray-food.is-fav) { bac
    Celular: hasta 420 px de ancho
    ===================================================================== */
 @media (max-width: 420px) {
-  /* --- HUD: la barra de arriba --- */
-  .chip-stat--crown { padding: 4px 6px; }
-  .chip-stat--crown .crown-label { display: none; }
-
   /* --- Progreso: logros, estilos, historial y temporadas --- */
   .hist { grid-template-columns: 1fr auto auto; }
   .hist__tag { display: none; }

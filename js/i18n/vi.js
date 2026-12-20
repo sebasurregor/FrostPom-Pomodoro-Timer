@@ -8,6 +8,7 @@ export default Object.freeze({
   "Pomodoro polar con rangos, misiones y compañeros kawaii: cada minuto que estudias mantiene limpio tu polo.": "Đồng hồ Pomodoro vùng cực với cấp bậc, nhiệm vụ và những người bạn kawaii: mỗi phút bạn học giúp vùng cực của bạn luôn sạch.",
   "Saltar al contenido": "Bỏ qua đến nội dung",
   "Ver tu perfil": "Xem hồ sơ của bạn",
+  "Racha, gemas y Premium": "Chuỗi, đá quý và Premium",
   "Estudiante": "Học sinh",
   "Bronce III": "Đồng III",
   "Progreso al siguiente rango": "Tiến độ lên cấp tiếp theo",

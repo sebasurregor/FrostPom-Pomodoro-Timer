@@ -8,6 +8,7 @@ export default Object.freeze({
   "Pomodoro polar con rangos, misiones y compañeros kawaii: cada minuto que estudias mantiene limpio tu polo.": "مؤقّت بومودورو قطبي فيه رُتب ومهام ورفاق لطفاء: كل دقيقة تذاكر فيها تُبقي قطبك نظيفًا.",
   "Saltar al contenido": "انتقل إلى المحتوى",
   "Ver tu perfil": "عرض ملفك الشخصي",
+  "Racha, gemas y Premium": "السلسلة والجواهر وPremium",
   "Estudiante": "طالب",
   "Bronce III": "برونزي III",
   "Progreso al siguiente rango": "التقدّم نحو الرتبة التالية",

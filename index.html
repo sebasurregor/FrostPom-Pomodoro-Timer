@@ -59,52 +59,59 @@
 
   <div class="shell">
     <!-- ============ HUD: quién eres y cómo vas ============ -->
+    <!-- (v6.0.0) Aurora Editorial: dos cápsulas de cristal (Liquid Glass) que flotan sobre el paisaje.
+         A la izquierda tú (foto, nombre, barra de XP y rango); a la derecha racha, gemas y Premium. -->
     <header class="hud">
-      <a class="hud__me" href="#/perfil" aria-label="Ver tu perfil">
-        <span class="avatar" id="hudAvatar"><img class="pic pic--avatar" src="assets/icons/pinguino.webp" width="27" height="27" alt="" aria-hidden="true"></span>
-        <span class="hud__who">
+      <div class="hud__card hud__card--me ae-lq">
+        <a class="hud__me" href="#/perfil" aria-label="Ver tu perfil">
+          <span class="avatar" id="hudAvatar"><img class="pic pic--avatar" src="assets/icons/pinguino.webp" width="27" height="27" alt="" aria-hidden="true"></span>
+        </a>
+        <div class="hud__who">
           <span class="hud__nick" id="hudNick">Estudiante</span>
-          <span class="hud__rank" id="hudRank">Bronce III</span>
-        </span>
-      </a>
-      <div class="hud__xp">
-        <span class="hud__emblem" id="hudEmblem"></span>
-        <div class="xpbar" id="hudXpBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progreso al siguiente rango">
-          <span class="xpbar__fill" id="hudXpFill"></span>
+          <div class="hud__xp">
+            <span class="hud__emblem" id="hudEmblem"></span>
+            <div class="xpbar" id="hudXpBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progreso al siguiente rango">
+              <span class="xpbar__fill" id="hudXpFill"></span>
+            </div>
+            <span class="hud__rank" id="hudRank">Bronce III</span>
+            <span class="hud__xptext" id="hudXpText">0 XP</span>
+          </div>
         </div>
-        <span class="hud__xptext" id="hudXpText">0 XP</span>
       </div>
-      <div class="hud__stats">
+      <div class="hud__card hud__stats ae-lq" role="group" aria-label="Racha, gemas y Premium">
         <span class="chip-stat chip-stat--streak" id="hudStreak" title="Días seguidos estudiando">
           <img class="pic pic--fuego" src="assets/icons/fuego.webp" width="22" height="22" alt="" aria-hidden="true">
           <b id="hudStreakN">0</b><span class="sr-only"> días de racha</span>
         </span>
-        <button type="button" class="chip-stat chip-stat--crown" id="hudCrown" aria-label="FrostPom Premium">
-          <img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true"><b class="crown-label" id="hudCrownLabel">Premium</b>
-        </button>
+        <span class="hud__sep" aria-hidden="true"></span>
         <a class="chip-stat chip-stat--gems" id="hudGems" href="#/tienda" title="Gemas: úsalas en la tienda de Enfocar">
           <img class="pic pic--gema" src="assets/icons/gema.webp" width="22" height="22" alt="" aria-hidden="true">
           <b id="hudGemsN">0</b><span class="sr-only"> gemas</span>
         </a>
+        <button type="button" class="chip-stat chip-stat--crown" id="hudCrown" aria-label="FrostPom Premium">
+          <img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true"><b class="crown-label" id="hudCrownLabel">Premium</b>
+        </button>
       </div>
     </header>
 
     <!-- ============ Navegación ============ -->
-    <nav class="tabs" aria-label="Secciones">
+    <!-- (v6.0.0) Barra de cristal (Liquid Glass) con la pestaña activa en una lente dorada:
+         abajo en el celular y a la izquierda desde 900 px -->
+    <nav class="tabs ae-liquid" aria-label="Secciones">
       <a class="tab" href="#/enfocar" data-route="enfocar">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18.5 6.5l1.5-1.5"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>
         <span>Enfocar</span>
       </a>
       <a class="tab" href="#/progreso" data-route="progreso">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5.5a4 4 0 0 1-8 0zM8 6H4.5v1a3.5 3.5 0 0 0 3.6 3.4M16 6h3.5v1a3.5 3.5 0 0 1-3.6 3.4M12 13.5v4M8 20.5h8M9.5 17.5h5"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6M3 20h18"/></svg>
         <span>Progreso</span>
       </a>
       <a class="tab" href="#/ranking" data-route="ranking">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20.5V8h6v12.5M3.5 20.5V12.5H9M15 14.5h5.5v6M2.5 20.5h19"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg>
         <span>Ranking</span>
       </a>
       <a class="tab" href="#/perfil" data-route="perfil">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
         <span>Perfil</span>
       </a>
     </nav>
