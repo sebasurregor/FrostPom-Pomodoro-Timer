@@ -92,6 +92,12 @@ export function renderSound() {
   $('#toneGrid').replaceChildren(...C.TONE_PACKS.map((tone) => chip(tone, s.tonePack === tone.id, () => chooseTone(tone.id))));
   const vol = $('#ambientVol');
   if (document.activeElement !== vol) vol.value = String(s.ambientVolume);
+  // (v6.0.0) Las píldoras de Ajustes dicen lo elegido y abren la lista (AV-ajustes-reloj)
+  const amb = s.ambient ? C.AMBIENTS.find((a) => a.id === s.ambient) : null;
+  const tone = C.TONE_PACKS.find((x) => x.id === s.tonePack) || C.TONE_PACKS[0];
+  const pill = (el, name, label) => { el.textContent = tr(name); el.setAttribute('aria-label', `${tr(label)}: ${tr(name)}`); };
+  if ($('#ambientPill')) pill($('#ambientPill'), amb ? amb.name : 'Silencio', 'Sonido de concentración');
+  if ($('#tonePill')) pill($('#tonePill'), tone.name, 'Tono al terminar');
 }
 
 export function bindSound() {

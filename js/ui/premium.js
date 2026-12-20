@@ -56,7 +56,7 @@ export async function premiumDialog() {
   const storeUrl = (config.premium && config.premium.storeUrl) || '';
   if (isPremium()) {
     const r = await openDialog({
-      className: 'dlg--premium',
+      className: 'dlg--premium dlg--sheet',
       title: 'Eres Premium',
       body: [
         hero('amor'),
@@ -79,7 +79,7 @@ export async function premiumDialog() {
     return;
   }
   const r = await openDialog({
-    className: 'dlg--premium',
+    className: 'dlg--premium dlg--sheet',
     title: 'FrostPom Premium',
     body: [
       hero('saludo'),
@@ -133,7 +133,7 @@ export async function giftCompanionDialog() {
     },
   }, h('span', { class: 'gift-pet__art' }, companion(c.id, { size: 76, title: c.name })), h('span', { class: 'gift-pet__name', text: c.name })));
   const res = await openDialog({
-    className: 'dlg--gift',
+    className: 'dlg--gift dlg--sheet',
     title: 'Elige tu mascota de regalo',
     body: [
       h('p', { class: 'dlg__text', text: 'Elige una: el regalo es uno solo.' }),
@@ -300,7 +300,7 @@ async function playDialog({ only = '' } = {}) {
   clearTimeout(slow);
   if (!o.ok) {
     const again = await openDialog({
-      className: 'dlg--premium',
+      className: 'dlg--premium dlg--sheet',
       title: 'FrostPom Premium',
       body: [hero('saludo'), benefits(), h('p', { class: 'dlg__note', text: o.reason === 'offline'
         ? 'Sin conexión: no pudimos traer el precio de Google Play. Revisa tu internet e inténtalo de nuevo.'
@@ -350,7 +350,7 @@ async function playDialog({ only = '' } = {}) {
   }, 'Restaurar compras');
   const held = paidEntry() && paidEntry().status === 'on_hold';
   const r = await openDialog({
-    className: 'dlg--premium',
+    className: 'dlg--premium dlg--sheet',
     title: 'FrostPom Premium',
     body: [
       hero('saludo'),
@@ -407,7 +407,7 @@ async function playManageDialog(e) {
   // (v4.9.0) Con una suscripción, se ofrece pasarse a de por vida (y con de por vida no hay nada que administrar)
   const canUpgrade = !!(e && e.premium && !forever);
   const r = await openDialog({
-    className: 'dlg--premium',
+    className: 'dlg--premium dlg--sheet',
     title: 'Eres Premium',
     body: [
       hero('amor'),
@@ -431,7 +431,7 @@ async function playBlockedDialog(block) {
   const act = block.kind === 'connect' ? { label: 'Conectar mi cuenta', value: 'connect', variant: 'btn--gold', primary: true }
     : block.kind === 'relink' ? { label: 'Volver a entrar', value: 'relink', variant: 'btn--gold', primary: true } : null;
   const r = await openDialog({
-    className: 'dlg--premium',
+    className: 'dlg--premium dlg--sheet',
     title: 'FrostPom Premium',
     body: [hero('saludo'), benefits(), h('p', { class: 'dlg__note', id: 'playBlocked', text: block.text })],
     actions: [act ? { label: 'Ahora no', value: 'later' } : { label: 'Entendido', value: 'ok', variant: 'btn--gold', primary: true }, act].filter(Boolean),
@@ -514,7 +514,7 @@ export async function bootPlayPremium() {
 async function demoEnded() {
   store.pref.set('play_demo_end', '1');
   const r = await openDialog({
-    className: 'dlg--premium',
+    className: 'dlg--premium dlg--sheet',
     title: 'La prueba gratis de Premium terminó',
     body: [
       hero('saludo'),

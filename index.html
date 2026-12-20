@@ -284,14 +284,25 @@
 
       <!-- ============ PROGRESO ============ -->
       <section class="view view--paper" id="view-progreso" data-view="progreso" aria-labelledby="h-progreso" hidden>
-        <h1 class="sr-only" id="h-progreso">Progreso</h1>
+        <!-- (v6.0.0) Aurora: título grande y la píldora de la semana (abre Tu estudio) -->
+        <div class="view__head ae-head">
+          <h1 class="view__title" id="h-progreso">Progreso</h1>
+          <button type="button" class="ae-pill" id="weekPill" data-opens-sheet="Tu estudio" aria-haspopup="dialog" aria-label="Abrir calendario e historial">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+            <span id="weekRange"></span>
+          </button>
+        </div>
         <div class="prog">
           <div class="prog__main">
             <section class="showcase" id="showcase" aria-label="Tu rango y tu racha"></section>
-            <!-- v4.3: en el celular, "Tu estudio" y "Historial" se abren desde estos botones -->
-            <div class="sheet-tiles" id="progTiles"></div>
+            <!-- (v6.0.0) Minutos por día de esta semana (lunes a domingo) -->
+            <section class="day-chart" id="dayChart" aria-labelledby="h-chart">
+              <h2 class="day-chart__title" id="h-chart">Minutos por día</h2>
+              <button type="button" class="day-chart__link" data-opens-sheet="Historial" aria-haspopup="dialog">Historial <span aria-hidden="true">↗</span></button>
+              <div class="day-chart__plot" id="dayChartPlot"></div>
+            </section>
 
-            <section class="prog__block" aria-labelledby="h-semana" data-sheet="Tu estudio" data-sheet-icon="calendario" data-sheet-in="#progTiles">
+            <section class="prog__block" aria-labelledby="h-semana" data-sheet="Tu estudio" data-sheet-icon="calendario">
               <div class="prog__head">
                 <h2 class="prog__title" id="h-semana">Tu estudio</h2>
                 <div class="mini-seg" role="tablist" aria-label="Ver tu estudio por">
@@ -322,7 +333,7 @@
           </div>
 
           <div class="prog__side">
-            <section class="prog__block" aria-labelledby="h-misiones">
+            <section class="prog__block prog__block--missions" aria-labelledby="h-misiones">
               <div class="prog__head">
                 <h2 class="prog__title" id="h-misiones">Misiones de hoy</h2>
                 <span class="prog__meta" id="missionsMeta"></span>
@@ -330,7 +341,7 @@
               <ul class="missions prog__card" id="missionList"></ul>
             </section>
 
-            <section class="prog__block" aria-labelledby="h-historial" data-sheet="Historial" data-sheet-icon="reloj-pared" data-sheet-in="#progTiles">
+            <section class="prog__block" aria-labelledby="h-historial" data-sheet="Historial" data-sheet-icon="reloj-pared">
               <div class="prog__head">
                 <h2 class="prog__title" id="h-historial">Historial</h2>
                 <span class="prog__meta" id="historyMeta"></span>
@@ -340,17 +351,36 @@
                 <button type="button" class="link-btn history__more" id="historyMore" aria-controls="historyList" hidden></button>
               </div>
             </section>
+
+            <!-- (v6.0.0) Todos los rangos: se abre con la flecha de la tarjeta del rango -->
+            <section class="prog__block" aria-labelledby="h-rangos" data-sheet="Rangos" data-sheet-icon="trofeo">
+              <div class="prog__head">
+                <h2 class="prog__title" id="h-rangos">Todos los rangos</h2>
+              </div>
+              <div class="prog__card"><ol class="ladder__list" id="ladderList"></ol></div>
+            </section>
           </div>
         </div>
       </section>
 
       <section class="view" id="view-ranking" data-view="ranking" aria-labelledby="h-ranking" hidden>
-        <h1 class="view__title" id="h-ranking">Ranking</h1>
-        <div class="seg" role="tablist" aria-label="Periodo del ranking">
-          <button class="seg__btn" role="tab" type="button" data-period="week" aria-selected="true">Esta semana</button>
-          <button class="seg__btn" role="tab" type="button" data-period="season" id="seasonTab" aria-selected="false">Esta temporada</button>
+        <!-- (v6.0.0) Aurora: título grande; las reglas del ranking van en la (i) -->
+        <div class="view__head ae-head">
+          <h1 class="view__title" id="h-ranking">Ranking</h1>
+          <button type="button" class="ae-round" id="boardInfoBtn" aria-expanded="false" aria-controls="boardInfo" aria-label="Cómo funciona el ranking" title="Cómo funciona el ranking">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/></svg>
+          </button>
         </div>
-        <p class="notice" id="boardNotice"></p>
+        <div class="board-bar">
+          <div class="seg" role="tablist" aria-label="Periodo del ranking">
+            <button class="seg__btn" role="tab" type="button" data-period="week" aria-selected="true">Esta semana</button>
+            <button class="seg__btn" role="tab" type="button" data-period="season" id="seasonTab" aria-selected="false">Esta temporada</button>
+          </div>
+          <span class="ae-pill board-left" id="boardLeft" hidden></span>
+        </div>
+        <div class="board-info" id="boardInfo" hidden>
+          <p class="notice" id="boardNotice"></p>
+        </div>
         <div id="boardSoon"></div>
         <div class="podium" id="podium"></div>
         <ol class="board" id="board"></ol>
@@ -358,26 +388,30 @@
 
       <!-- ============ PERFIL ============ -->
       <section class="view" id="view-perfil" data-view="perfil" aria-labelledby="h-perfil" hidden>
-        <div class="view__head">
-          <h1 class="view__title" id="h-perfil">Tu perfil</h1>
-          <a class="btn btn--paper btn--sm btn--icon" href="#/ajustes">
+        <!-- (v6.0.0) Aurora (AE-Perfil): título grande, Premium y el engranaje de Ajustes -->
+        <div class="view__head ae-head">
+          <h1 class="view__title" id="h-perfil">Perfil</h1>
+          <button type="button" class="ae-pill ae-pill--gold" id="profilePremiumBtn"><img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true">Premium</button>
+          <a class="ae-round" id="profileSettingsBtn" href="#/ajustes" aria-label="Ajustes" title="Ajustes">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/></svg>
-            Ajustes
           </a>
         </div>
         <div class="profile-grid">
           <div class="col">
           <section class="profile-card ord-1" id="profileCard" aria-label="Tu personaje"></section>
+          <!-- (v6.0.0) Tres cifras (abren el resumen completo), el carrusel de compañeros, los logros, los temas y las temporadas -->
+          <div class="profile-previews ord-2" id="profilePreviews"></div>
 
-          <section class="panel ord-3" aria-labelledby="h-companeros" data-sheet="Compañeros" data-sheet-icon="pinguino" data-sheet-meta="#compMeta" data-sheet-in="#profileTiles">
+          <section class="panel ord-3" aria-labelledby="h-companeros" data-sheet="Compañeros" data-sheet-icon="pinguino" data-sheet-meta="#compMeta">
             <div class="panel__head">
               <h2 class="panel__title" id="h-companeros">Compañeros</h2>
               <span class="panel__meta" id="compMeta"></span>
             </div>
+            <p class="panel__sub">Tu compañero te acompaña en el reloj y en la bandeja.</p>
             <ul class="companions" id="companionGrid"></ul>
           </section>
 
-          <section class="panel ord-5" aria-labelledby="h-temporadas" data-sheet="Temporadas" data-sheet-icon="trofeo" data-sheet-meta="#seasonMeta" data-sheet-in="#profileTiles">
+          <section class="panel ord-5" aria-labelledby="h-temporadas" data-sheet="Temporadas" data-sheet-icon="trofeo" data-sheet-meta="#seasonMeta">
             <div class="panel__head">
               <h2 class="panel__title" id="h-temporadas">Temporadas
                 <button type="button" class="info-btn" id="seasonInfoBtn" aria-expanded="false" aria-controls="seasonInfo" aria-label="Cómo funcionan las temporadas"><img class="pic pic--info" src="assets/icons/info.webp" width="24" height="24" alt="" aria-hidden="true"></button>
@@ -398,12 +432,12 @@
           </div>
 
           <div class="col">
-          <section class="panel ord-2" aria-labelledby="h-resumen">
-            <h2 class="panel__title" id="h-resumen">Resumen</h2>
+          <section class="panel ord-2" aria-labelledby="h-resumen" data-sheet="Resumen" data-sheet-icon="medalla">
+            <div class="panel__head"><h2 class="panel__title" id="h-resumen">Resumen</h2></div>
             <dl class="stats" id="statsGrid"></dl>
           </section>
 
-          <section class="panel ord-4" aria-labelledby="h-tienda" data-sheet="Temas" data-sheet-icon="paleta" data-sheet-meta="#shopMeta" data-sheet-in="#profileTiles">
+          <section class="panel ord-4" aria-labelledby="h-tienda" data-sheet="Temas" data-sheet-icon="paleta" data-sheet-meta="#shopMeta">
             <div class="panel__head">
               <h2 class="panel__title" id="h-tienda">Temas del temporizador</h2>
               <span class="panel__meta" id="shopMeta"></span>
@@ -412,10 +446,8 @@
           </section>
           </div>
 
-          <!-- v4.3: en el celular, compañeros, temas, temporadas y logros se abren desde estos botones -->
-          <div class="sheet-tiles ord-3" id="profileTiles"></div>
 
-          <section class="panel panel--wide ord-9" aria-labelledby="h-logros" data-sheet="Logros" data-sheet-icon="medalla" data-sheet-meta="#achMeta" data-sheet-in="#profileTiles">
+          <section class="panel panel--wide ord-9" aria-labelledby="h-logros" data-sheet="Logros" data-sheet-icon="medalla" data-sheet-meta="#achMeta">
             <div class="panel__head">
               <h2 class="panel__title" id="h-logros">Logros</h2>
               <span class="panel__meta" id="achMeta"></span>
@@ -428,61 +460,67 @@
 
       <!-- ============ AJUSTES ============ -->
       <section class="view" id="view-ajustes" data-view="ajustes" aria-labelledby="h-ajustes" hidden>
-        <div class="view__head">
+        <!-- (v6.0.0) Aurora (AV-ajustes-cuenta y AV-ajustes-reloj): «‹ Perfil» y el título grande -->
+        <div class="view__head ae-head">
+          <a class="ae-pill ae-back" href="#/perfil" id="settingsBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Perfil</a>
           <h1 class="view__title" id="h-ajustes">Ajustes</h1>
-          <a class="btn btn--paper btn--sm" href="#/perfil">Volver al perfil</a>
         </div>
         <div class="settings-grid">
           <div class="col">
           <section class="panel ord-1" aria-labelledby="h-cuenta">
             <h2 class="panel__title" id="h-cuenta">Tu cuenta</h2>
             <p class="panel__text" id="accStatus"></p>
-            <div class="btn-row">
+            <div class="btn-row btn-row--pair">
               <button class="btn btn--gold btn--sm" type="button" id="accPassBtn"><img class="pic pic--llave" src="assets/icons/llave.webp" width="20" height="20" alt="" aria-hidden="true"><span id="accPassLabel">Cambiar contraseña</span></button>
               <button class="btn btn--paper btn--sm" type="button" id="accLogoutBtn">Cerrar sesión</button>
-            </div>
-            <div class="acc-cloud" id="accCloudRow" hidden>
-              <p class="acc-cloud__text" id="accCloudText"></p>
-              <div class="btn-row"><button class="btn btn--paper btn--sm" type="button" id="accCloudBtn">Conectar</button></div>
-            </div>
-            <div class="acc-mail" id="accMailRow" hidden>
-              <p class="acc-mail__text"><b>Correo de recuperación</b> <span id="accMailText"></span></p>
-              <div class="acc-mail__actions">
-                <button class="btn btn--paper btn--sm" type="button" id="accMailBtn">Agregar correo</button>
-                <button class="link-btn" type="button" id="accMailRemove">Quitar</button>
-              </div>
-            </div>
-            <div class="field field--spaced">
-              <label for="setRegion">Tu país o región</label>
-              <select id="setRegion"></select>
-            </div>
-            <div class="field field--spaced">
-              <label for="setLang">Idioma · Language</label>
-              <select id="setLang" translate="no"><option value="es">Español</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="pt-BR">Português (BR)</option><option value="ru">Русский</option><option value="it">Italiano</option><option value="id">Indonesia</option><option value="ar">عربي</option><option value="tr">Türkçe</option><option value="vi">Tiếng Việt</option><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option></select>
-            </div>
-            <div class="field field--spaced">
-              <label for="setTheme">Apariencia</label>
-              <select id="setTheme"><option value="auto">Automática (como tu sistema)</option><option value="light">Clara</option><option value="dark">Oscura</option></select>
             </div>
             <label class="switch" id="rememberRow"><input type="checkbox" id="setRemember"><span class="switch__ui" aria-hidden="true"></span><span class="switch__text"><b>Mantener mi sesión iniciada</b></span></label>
             <p class="acc-delete"><button class="link-btn link-btn--danger" type="button" id="accDeleteBtn">Eliminar mi cuenta</button></p>
           </section>
 
-          <section class="panel ord-3" aria-labelledby="h-sonido">
-            <h2 class="panel__title panel__title--pic" id="h-sonido"><img class="pic pic--musica" src="assets/icons/musica.webp" width="26" height="26" alt="" aria-hidden="true">Sonido</h2>
-            <h3 class="panel__sub">Sonido de concentración</h3>
-            <div class="sound-grid" id="ambientGrid" role="radiogroup" aria-label="Sonido de concentración"></div>
-            <div class="volume">
-              <label for="ambientVol">Volumen</label>
-              <input type="range" id="ambientVol" min="0" max="100" step="5">
+          <!-- Conecta tu cuenta y el correo de recuperación: cada uno en su tarjeta (se esconden si no aplican) -->
+          <section class="panel ord-1 panel--row" aria-labelledby="h-conectar">
+            <div class="acc-cloud" id="accCloudRow" hidden>
+              <h2 class="panel__title" id="h-conectar">Conecta tu cuenta</h2>
+              <div class="acc-row">
+                <p class="acc-cloud__text" id="accCloudText"></p>
+                <button class="btn btn--paper btn--sm" type="button" id="accCloudBtn">Conectar</button>
+              </div>
             </div>
-            <h3 class="panel__sub">Tono de los avisos</h3>
-            <div class="sound-grid sound-grid--tones" id="toneGrid" role="radiogroup" aria-label="Tono de los avisos"></div>
+          </section>
+          <section class="panel ord-1 panel--row" aria-labelledby="h-correo">
+            <div class="acc-mail" id="accMailRow" hidden>
+              <h2 class="panel__title" id="h-correo">Correo de recuperación</h2>
+              <div class="acc-row">
+                <p class="acc-mail__text"><span id="accMailText"></span></p>
+                <div class="acc-mail__actions">
+                  <button class="btn btn--paper btn--sm" type="button" id="accMailBtn">Agregar correo</button>
+                  <button class="link-btn" type="button" id="accMailRemove">Quitar</button>
+                </div>
+              </div>
+            </div>
           </section>
 
-          <section class="panel ord-7" aria-labelledby="h-datos">
-            <h2 class="panel__title" id="h-datos">Guardado automático</h2>
-            <p class="save-status" id="saveStatus"></p>
+          <section class="panel ord-1" aria-labelledby="h-region">
+            <h2 class="panel__title" id="h-region">Región, idioma y apariencia</h2>
+            <div class="field-pair">
+              <div class="field">
+                <label for="setRegion">País o región</label>
+                <select id="setRegion"></select>
+              </div>
+              <div class="field">
+                <label for="setLang">Idioma · Language</label>
+                <select id="setLang" translate="no"><option value="es">Español</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="pt-BR">Português (BR)</option><option value="ru">Русский</option><option value="it">Italiano</option><option value="id">Indonesia</option><option value="ar">عربي</option><option value="tr">Türkçe</option><option value="vi">Tiếng Việt</option><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option></select>
+              </div>
+            </div>
+            <div class="field field--spaced">
+              <span class="field__label" id="lbl-theme">Apariencia</span>
+              <div class="ae-seg" id="setTheme" role="radiogroup" aria-labelledby="lbl-theme">
+                <button type="button" class="ae-seg__btn" role="radio" data-theme-opt="auto" aria-checked="false">Automática</button>
+                <button type="button" class="ae-seg__btn" role="radio" data-theme-opt="light" aria-checked="false">Clara</button>
+                <button type="button" class="ae-seg__btn" role="radio" data-theme-opt="dark" aria-checked="false">Oscura</button>
+              </div>
+            </div>
           </section>
 
           <section class="panel ord-9 panel--quiet" aria-labelledby="h-acerca">
@@ -506,9 +544,62 @@
             <div class="btn-row" id="premiumActions"></div>
           </section>
 
-          <section class="panel ord-4" aria-labelledby="h-recordatorios">
+          <section class="panel ord-3" aria-labelledby="h-temp">
+            <h2 class="panel__title" id="h-temp">Temporizador</h2>
+            <!-- v4.3: un solo ajuste para el estudio y el descanso. (v6.0.0) Un interruptor, como el tablero -->
+            <label class="switch switch--row"><input type="checkbox" id="setAutoNext"><span class="switch__text"><b>Lo siguiente empieza solo</b><small>Si lo apagas, el reloj te espera</small></span><span class="switch__ui" aria-hidden="true"></span></label>
+            <label class="switch switch--row"><input type="checkbox" id="setSound"><span class="switch__text"><b>Sonidos</b></span><span class="switch__ui" aria-hidden="true"></span></label>
+            <label class="switch switch--row"><input type="checkbox" id="setVibrate"><span class="switch__text"><b>Vibración</b></span><span class="switch__ui" aria-hidden="true"></span></label>
+            <label class="switch switch--row"><input type="checkbox" id="setAwake"><span class="switch__text"><b>Pantalla encendida</b></span><span class="switch__ui" aria-hidden="true"></span></label>
+            <label class="switch switch--row"><input type="checkbox" id="setMotion"><span class="switch__text"><b>Menos animaciones</b></span><span class="switch__ui" aria-hidden="true"></span></label>
+            <!-- v4.9.0: solo en la app de Android. Apagado = notificación normal (no se abre sola arriba) -->
+            <label class="switch switch--row" id="playerRow" hidden><input type="checkbox" id="setPlayer"><span class="switch__text"><b>Notificación tipo reproductor</b><small>Como la de la música: grande y arriba al bajar la cortina.</small></span><span class="switch__ui" aria-hidden="true"></span></label>
+            <div class="btn-row">
+              <button class="btn btn--paper btn--sm" type="button" id="notifBtn">Activar notificaciones</button>
+            </div>
+          </section>
+
+          <section class="panel ord-3" aria-labelledby="h-sonido">
+            <h2 class="panel__title" id="h-sonido">Sonido</h2>
+            <div class="set-row">
+              <span class="set-row__label">Sonido de concentración</span>
+              <button type="button" class="set-pill" id="ambientPill" data-opens-sheet="Sonido de concentración" aria-haspopup="dialog"></button>
+            </div>
+            <div class="set-row">
+              <span class="set-row__label">Tono al terminar</span>
+              <button type="button" class="set-pill" id="tonePill" data-opens-sheet="Tono al terminar" aria-haspopup="dialog"></button>
+            </div>
+          </section>
+          <!-- En el celular, cada lista se abre como ventana desde su píldora; en pantallas grandes se ve aquí -->
+          <section class="panel ord-3" aria-labelledby="h-ambiente" data-sheet="Sonido de concentración" data-sheet-icon="musica" data-sheet-style="bottom">
+            <div class="panel__head"><h2 class="panel__title" id="h-ambiente">Sonido de concentración</h2></div>
+            <div class="sound-grid" id="ambientGrid" role="radiogroup" aria-label="Sonido de concentración"></div>
+            <div class="volume">
+              <label for="ambientVol">Volumen</label>
+              <input type="range" id="ambientVol" min="0" max="100" step="5">
+            </div>
+          </section>
+          <section class="panel ord-3" aria-labelledby="h-tono" data-sheet="Tono al terminar" data-sheet-icon="nota" data-sheet-style="bottom">
+            <div class="panel__head"><h2 class="panel__title" id="h-tono">Tono al terminar</h2></div>
+            <div class="sound-grid sound-grid--tones" id="toneGrid" role="radiogroup" aria-label="Tono de los avisos"></div>
+          </section>
+
+          <section class="panel ord-4" aria-labelledby="h-bienestar">
+            <h2 class="panel__title" id="h-bienestar">Bienestar y ranking</h2>
+            <div class="stepper stepper--wide" id="capStepper">
+              <span class="stepper__label"><b id="lbl-cap">Límite diario saludable</b><small>Te avisamos al llegar</small></span>
+              <div class="stepper__ctl">
+                <button type="button" class="stepper__btn" data-cap="-30" aria-label="Bajar el límite 30 minutos">−</button>
+                <output class="stepper__out" id="capValue" aria-labelledby="lbl-cap">4 h</output>
+                <button type="button" class="stepper__btn" data-cap="30" aria-label="Subir el límite 30 minutos">+</button>
+              </div>
+            </div>
+            <label class="switch switch--row"><input type="checkbox" id="setBoard"><span class="switch__text"><b>Aparecer en el ranking</b></span><span class="switch__ui" aria-hidden="true"></span></label>
+          </section>
+
+          <section class="panel ord-5" aria-labelledby="h-recordatorios">
             <h2 class="panel__title" id="h-recordatorios"><span class="crown-inline"><img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true"></span> Recordatorios de enfoque</h2>
-            <label class="switch"><input type="checkbox" id="remOn"><span class="switch__ui" aria-hidden="true"></span><span class="switch__text"><b>Recordarme estudiar</b><small id="remNote">Funciona mientras la app está abierta o instalada.</small></span></label>
+            <label class="switch switch--row"><input type="checkbox" id="remOn"><span class="switch__text"><b>Recordarme estudiar</b><small id="remNote">Funciona mientras la app está abierta o instalada.</small></span><span class="switch__ui" aria-hidden="true"></span></label>
             <div class="rem-row">
               <label for="remTime">Hora</label>
               <input type="time" id="remTime">
@@ -516,37 +607,17 @@
             <div class="rem-days" id="remDays" role="group" aria-label="Días del recordatorio"></div>
           </section>
 
-          <section class="panel ord-5" aria-labelledby="h-temp">
-            <h2 class="panel__title" id="h-temp">Temporizador</h2>
-            <!-- v4.3: un solo ajuste para el estudio y el descanso (se quitó "Volver a estudiar solo") -->
-            <fieldset class="choice">
-              <legend class="choice__legend">Al terminar el estudio o el descanso</legend>
-              <label class="choice__opt"><input type="radio" name="afterStudy" value="auto" id="afterStudyAuto"><span class="choice__dot" aria-hidden="true"></span><b>Lo siguiente empieza solo</b></label>
-              <label class="choice__opt"><input type="radio" name="afterStudy" value="wait" id="afterStudyWait"><span class="choice__dot" aria-hidden="true"></span><b>El reloj me espera</b></label>
-            </fieldset>
-            <label class="switch"><input type="checkbox" id="setSound"><span class="switch__ui" aria-hidden="true"></span><span class="switch__text"><b>Sonidos</b></span></label>
-            <label class="switch"><input type="checkbox" id="setVibrate"><span class="switch__ui" aria-hidden="true"></span><span class="switch__text"><b>Vibración</b></span></label>
-            <label class="switch"><input type="checkbox" id="setAwake"><span class="switch__ui" aria-hidden="true"></span><span class="switch__text"><b>Pantalla encendida</b></span></label>
-            <label class="switch"><input type="checkbox" id="setMotion"><span class="switch__ui" aria-hidden="true"></span><span class="switch__text"><b>Menos animaciones</b></span></label>
-            <!-- v4.9.0: solo en la app de Android. Apagado = notificación normal (no se abre sola arriba) -->
-            <label class="switch" id="playerRow" hidden><input type="checkbox" id="setPlayer"><span class="switch__ui" aria-hidden="true"></span><span class="switch__text"><b>Notificación tipo reproductor</b><small>Como la de la música: grande y arriba al bajar la cortina.</small></span></label>
-            <div class="btn-row">
-              <button class="btn btn--paper btn--sm" type="button" id="notifBtn">Activar notificaciones</button>
-            </div>
+          <section class="panel ord-6" aria-labelledby="h-datos">
+            <h2 class="panel__title" id="h-datos">Guardado automático</h2>
+            <p class="save-status" id="saveStatus"></p>
           </section>
 
-          <section class="panel ord-6" aria-labelledby="h-bienestar">
-            <h2 class="panel__title" id="h-bienestar">Bienestar y ranking</h2>
-            <div class="stepper stepper--wide" id="capStepper">
-              <span class="stepper__label" id="lbl-cap">Límite saludable diario</span>
-              <div class="stepper__ctl">
-                <button type="button" class="stepper__btn" data-cap="-30" aria-label="Bajar el límite 30 minutos">−</button>
-                <output class="stepper__out" id="capValue" aria-labelledby="lbl-cap">4 h</output>
-                <button type="button" class="stepper__btn" data-cap="30" aria-label="Subir el límite 30 minutos">+</button>
-              </div>
-            </div>
-            <label class="switch"><input type="checkbox" id="setBoard"><span class="switch__ui" aria-hidden="true"></span><span class="switch__text"><b>Aparecer en el ranking</b></span></label>
-          </section>
+          <!-- Los enlaces legales como píldoras (AV-ajustes-reloj) -->
+          <nav class="legal-pills ord-8" aria-label="Documentos legales">
+            <a class="ae-pill" href="terminos.html" data-page="terminos.html">Términos</a>
+            <a class="ae-pill" href="privacidad.html" data-page="privacidad.html">Privacidad</a>
+            <a class="ae-pill" href="normas.html" data-page="normas.html">Normas</a>
+          </nav>
           </div>
 
         </div>

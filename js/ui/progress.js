@@ -16,7 +16,75 @@ import { seasonFor, daysLeft } from '../season.js';
 import { renderActivity } from './activity.js';
 import { pic } from './pics.js';
 import { lostNow, lostStreakDialog } from './streak.js';
-import { t, tr } from '../i18n.js';
+import { t, tr, locale, isSpanish, isEnglish } from '../i18n.js';
+import { penguin } from './companions.js';
+
+// ---------------------------------------------------------------------
+// (v6.0.0) Aurora: la semana de lunes a domingo, cifras compactas y la gráfica de minutos por día
+// ---------------------------------------------------------------------
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}) => {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  return el;
+};
+
+/** Las 7 claves de esta semana, de lunes a domingo. */
+function weekKeys(now = new Date()) {
+  const monday = U.addDays(now, -((now.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => U.dateKey(U.addDays(monday, i)));
+}
+const dayOf = (k) => state.daily[k] || G.emptyDay();
+const dayMin = (k) => Math.round((dayOf(k).studySec || 0) / 60);
+const daySessions = (k) => (dayOf(k).sessions || 0) + (dayOf(k).partials || 0);
+
+/** "50 min", "6 h 40", "2 h" (para que quepa en el mosaico grande). */
+function compactMin(min) {
+  min = Math.max(0, Math.round(min));
+  if (min < 60) return `${min} min`;
+  const hh = Math.floor(min / 60);
+  const mm = min % 60;
+  return mm ? `${hh} h ${String(mm).padStart(2, '0')}` : `${hh} h`;
+}
+
+/** "7–13 dic" (o la forma de cada idioma). */
+function weekRangeLabel(keys) {
+  const a = U.parseDateKey(keys[0]);
+  const b = U.parseDateKey(keys[6]);
+  if (isSpanish || isEnglish) {
+    const m1 = U.MONTHS_SHORT[a.getMonth()]; const m2 = U.MONTHS_SHORT[b.getMonth()];
+    if (isEnglish) return m1 === m2 ? `${m1} ${a.getDate()}–${b.getDate()}` : `${m1} ${a.getDate()} – ${m2} ${b.getDate()}`;
+    return m1 === m2 ? `${a.getDate()}–${b.getDate()} ${m2}` : `${a.getDate()} ${m1} – ${b.getDate()} ${m2}`;
+  }
+  try {
+    const fmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+    if (typeof fmt.formatRange === 'function') return fmt.formatRange(a, b).replace(/\.$/, '');
+  } catch { /* sin Intl */ }
+  return a.getMonth() === b.getMonth()
+    ? `${a.getDate()}–${b.getDate()} ${U.MONTHS_SHORT[b.getMonth()]}`
+    : `${a.getDate()} ${U.MONTHS_SHORT[a.getMonth()]} – ${b.getDate()} ${U.MONTHS_SHORT[b.getMonth()]}`;
+}
+
+/** Letras de los días (L M X J V S D en español). */
+function weekdayLetters(keys) {
+  if (isSpanish) return ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  try {
+    const fmt = new Intl.DateTimeFormat(locale, { weekday: 'narrow' });
+    return keys.map((k) => fmt.format(U.parseDateKey(k)).toLocaleUpperCase(locale));
+  } catch {
+    return keys.map((k) => U.WEEKDAY_SHORT[U.parseDateKey(k).getDay()].slice(0, 1));
+  }
+}
+
+/** ¿Todavía no hay ninguna sesión? (Progreso vacío, AV-progreso-vacio) */
+const isEmpty = () => !state.sessions.length && !Object.values(state.daily).some((d) => (d.studySec || 0) > 0);
+
+/** Un mosaico de cifra: ícono + nombre arriba, número grande y una línea abajo. */
+const statTile = (cls, icon, label, value, sub, extra = null) => h('div', { class: `stat-tile ${cls}` },
+  h('span', { class: 'stat-tile__top' }, h('span', { class: 'stat-tile__icon' }, icon), label),
+  h('span', { class: 'stat-tile__body' },
+    h('b', { class: 'stat-tile__value', text: value }),
+    h('span', { class: 'stat-tile__sub' }, sub, extra)));
 
 function renderShowcase() {
   const r = G.rankForXp(state.progress.xp);
@@ -24,42 +92,122 @@ function renderShowcase() {
   const best = Math.max(state.progress.bestStreak, streak.current);
   const lost = lostNow();
   const pct = Math.round(r.progress * 100);
-  const season = seasonFor(new Date(), config.season.months);
-  const left = daysLeft(season, today());
-  const goStudy = () => { location.hash = '#/enfocar'; };
-  $('#showcase').replaceChildren(
-    // Banda de color del rango (como la racha de Duolingo): nombre grande a la izquierda, escudo nevado a la derecha
-    h('div', { class: 'hero', vars: { '--rank-a': r.colors.a, '--rank-b': r.colors.b } },
-      h('div', { class: 'hero__info' },
-        h('h2', { class: 'hero__name', text: r.name }),
-        h('p', { class: 'hero__xp', text: t('{n} XP esta temporada', { n: fmtInt(state.progress.xp) }) }),
-        h('div', { class: 'xpbar xpbar--hero', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct), 'aria-label': t('Progreso hacia {rank}', { rank: r.nextName }) },
-          h('span', { class: 'xpbar__fill', vars: { '--p': `${pct}%` } })),
-        h('p', { class: 'hero__next', text: t('Te faltan {n} XP para {rank}', { n: fmtInt(r.xpToNext), rank: r.nextName }) }),
-        h('p', { class: 'hero__season' }, pic('copo', 18), `${season.name}: ${left === 1 ? tr('último día') : t('quedan {n} días', { n: left })}`)),
-      h('div', { class: 'hero__emblem' }, emblem(r, { size: 132, snow: true }))),
-    // Tarjeta blanca de la racha
-    h('div', { class: `streak-card${streak.activeToday ? ' is-hot' : ''}` },
-      // (v4.5.2) Sin estudiar hoy, el fuego se ve congelado (antes, en gris)
-      h('span', { class: 'streak-card__icon' }, pic(streak.activeToday ? 'fuego' : 'fuego-congelado', 44)),
-      h('div', { class: 'streak-card__body' },
-        h('p', { class: 'streak-card__n', text: U.plural(streak.current, 'día seguido', 'días seguidos') }),
-        // (v4.5.2) Si se apagó ayer, todavía se puede revivir (js/ui/streak.js)
-        lost
-          ? h('p', { class: 'streak-card__sub', text: t('Tu racha de {n} días se apagó. Todavía puedes revivirla.', { n: lost.length }) })
-          : h('p', { class: 'streak-card__sub', text: streak.activeToday ? t('Hoy ya cuenta. Mejor racha: {n}.', { n: best }) : 'Estudia 10 minutos hoy para mantenerla.' }),
-        lost ? h('button', { type: 'button', class: 'link-btn streak-card__go', id: 'streakRevive', onclick: () => lostStreakDialog() }, 'Revivir mi racha')
-          : streak.activeToday ? null : h('button', { type: 'button', class: 'link-btn streak-card__go', onclick: goStudy }, 'Estudiar ahora'))),
-    h('details', { class: 'ladder' },
-      h('summary', { text: 'Ver todos los rangos' }),
-      h('ol', { class: 'ladder__list' }, G.rankLadder().map((step) => {
-        const reached = state.progress.xp >= step.minXp;
-        return h('li', { class: `ladder__item${reached ? ' is-reached' : ''}${step.index === r.index ? ' is-current' : ''}` },
-          emblem({ ...G.rankForXp(step.minXp), stars: 0 }, { size: 34, label: false }),
-          h('span', { class: 'ladder__name', text: step.name }),
-          h('span', { class: 'ladder__xp', text: `${fmtInt(step.minXp)} XP` }));
-      }))),
-  );
+  const keys = weekKeys();
+  const t0 = today();
+  const weekMin = keys.reduce((a, k) => a + dayMin(k), 0);
+  const weekSes = keys.reduce((a, k) => a + daySessions(k), 0);
+  const empty = isEmpty();
+  $('#weekRange').textContent = weekRangeLabel(keys);
+  $('#view-progreso .prog').classList.toggle('is-empty', empty);
+
+  const rankHead = h('div', { class: 'hero__row' },
+    h('span', { class: 'hero__emblem' }, emblem(r, { size: 44, label: false })),
+    h('span', { class: 'hero__info' },
+      h('h2', { class: 'hero__name', text: r.name }),
+      h('span', { class: 'hero__next', text: empty ? t('{n} XP · tu primera sesión te da puntos', { n: fmtInt(state.progress.xp) }) : t('{n} XP para {rank}', { n: fmtInt(r.xpToNext), rank: r.nextName }) }),
+      h('span', { class: 'xpbar xpbar--hero', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct), 'aria-label': t('Progreso hacia {rank}', { rank: r.nextName }) },
+        h('span', { class: 'xpbar__fill', vars: { '--p': `${pct}%` } }))),
+    h('button', { type: 'button', class: 'hero__more', 'data-opens-sheet': 'Rangos', 'aria-haspopup': 'dialog', 'aria-label': tr('Ver todos los rangos'), title: tr('Ver todos los rangos') },
+      (() => { const a = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }); a.append(svgEl('path', { d: 'M8 16 16 8M9.5 8H16v6.5' })); return a; })()));
+
+  // La racha (con la opción de revivirla si se apagó ayer: js/ui/streak.js)
+  const streakSub = lost ? tr('Se apagó.') : streak.activeToday ? t('mejor: {n}', { n: best }) : tr('Estudia hoy para mantenerla');
+  const streakExtra = lost ? [' ', h('button', { type: 'button', class: 'link-btn streak-card__go', id: 'streakRevive', onclick: () => lostStreakDialog() }, 'Revivir')] : null;
+  const streakTile = h('div', { class: `stat-tile stat-tile--streak streak-card${streak.activeToday ? ' is-hot' : ''}` },
+    h('span', { class: 'stat-tile__top' }, h('span', { class: 'stat-tile__icon streak-card__icon' }, pic(streak.activeToday ? 'fuego' : 'fuego-congelado', 20)), tr('Racha')),
+    h('span', { class: 'stat-tile__body' },
+      h('b', { class: 'stat-tile__value streak-card__n', text: U.plural(streak.current, 'día', 'días') }),
+      h('span', { class: 'stat-tile__sub', title: lost ? t('Tu racha de {n} días se apagó. Todavía puedes revivirla.', { n: lost.length }) : null }, streakSub, streakExtra)));
+
+  if (empty) {
+    $('#showcase').replaceChildren(
+      h('div', { class: 'hero hero--compact' }, rankHead),
+      h('div', { class: 'prog-empty' },
+        h('span', { class: 'prog-empty__art' }, penguin('saludo', { size: 112 })),
+        h('h2', { class: 'prog-empty__title', text: 'Aún no hay sesiones' }),
+        h('p', { class: 'prog-empty__text', text: 'Cuando termines tu primer pomodoro, aquí verás tu racha, tus minutos y tu calendario.' }),
+        h('a', { class: 'btn btn--gold prog-empty__go', href: '#/enfocar' }, 'Empezar a estudiar')),
+      h('div', { class: 'streak-row streak-card' },
+        h('span', { class: 'streak-row__icon streak-card__icon' }, pic('fuego-congelado', 26)),
+        h('span', { class: 'streak-row__text' },
+          h('b', { text: t('Racha: {n}', { n: U.plural(streak.current, 'día', 'días') }) }),
+          h('small', { text: 'Estudia hoy para encenderla' }))));
+  } else {
+    $('#showcase').replaceChildren(
+      h('div', { class: 'hero', vars: { '--rank-a': r.colors.a, '--rank-b': r.colors.b } },
+        rankHead,
+        h('div', { class: 'stat-tiles' },
+          statTile('stat-tile--today', pic('fuego', 20), tr('Hoy'), compactMin(dayMin(t0)), U.plural(daySessions(t0), 'sesión', 'sesiones')),
+          streakTile,
+          statTile('stat-tile--week', pic('reloj', 18), tr('Semana'), compactMin(weekMin), tr('tiempo estudiado')),
+          statTile('stat-tile--sessions', pic('copo', 20), tr('Sesiones'), fmtInt(weekSes), weekSes ? t('media {time}', { time: U.formatMinutes(weekMin / weekSes) }) : tr('esta semana')))));
+  }
+
+  // Todos los rangos (ventana «Rangos»)
+  $('#ladderList').replaceChildren(...G.rankLadder().map((step) => {
+    const reached = state.progress.xp >= step.minXp;
+    return h('li', { class: `ladder__item${reached ? ' is-reached' : ''}${step.index === r.index ? ' is-current' : ''}` },
+      emblem({ ...G.rankForXp(step.minXp), stars: 0 }, { size: 34, label: false }),
+      h('span', { class: 'ladder__name', text: step.name }),
+      h('span', { class: 'ladder__xp', text: `${fmtInt(step.minXp)} XP` }));
+  }));
+}
+
+/** (v6.0.0) Gráfica de línea: minutos de cada día de esta semana; la línea llega hasta hoy. */
+function renderChart() {
+  const keys = weekKeys();
+  const t0 = today();
+  const upto = keys.indexOf(t0); // hoy (los días que vienen no se dibujan)
+  const mins = keys.map(dayMin);
+  const letters = weekdayLetters(keys);
+  const W = 369; const H = 142; const X0 = 18; const STEP = 52; const TOP = 34; const BASE = 116;
+  const max = Math.max(60, ...mins);
+  const pts = mins.map((m, i) => [X0 + i * STEP, BASE - (m / max) * (BASE - TOP)]);
+  const shown = pts.slice(0, upto + 1);
+  const svg = svgEl('svg', { class: 'day-chart__svg', viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true', focusable: 'false' });
+  const defs = svgEl('defs');
+  const grad = svgEl('linearGradient', { id: 'dayChartFill', x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad.append(svgEl('stop', { offset: 0, class: 'day-chart__stop-a' }), svgEl('stop', { offset: 1, class: 'day-chart__stop-b' }));
+  defs.append(grad);
+  svg.append(defs);
+  if (shown.length) {
+    const line = shown.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
+    const last = shown[shown.length - 1];
+    svg.append(
+      svgEl('path', { class: 'day-chart__area', d: `M${line} L${last[0]},${BASE} L${X0},${BASE} Z`, fill: 'url(#dayChartFill)' }),
+      svgEl('path', { class: 'day-chart__line', d: `M${line}`, fill: 'none' }),
+      svgEl('circle', { class: 'day-chart__dot', cx: last[0], cy: last[1].toFixed(1), r: 5 }));
+  }
+  letters.forEach((l, i) => {
+    const tx = svgEl('text', { class: `day-chart__day${i === upto ? ' is-today' : ''}`, x: X0 + i * STEP, y: H - 6, 'text-anchor': 'middle' });
+    tx.textContent = l;
+    svg.append(tx);
+  });
+  const plot = $('#dayChartPlot');
+  const kids = [svg];
+  if (upto >= 0) {
+    const bubble = h('span', { class: `day-chart__bubble${upto >= 4 && document.documentElement.dir !== 'rtl' ? ' is-right' : ''}`, text: t('Hoy {n}', { n: mins[upto] }) });
+    const rtl = document.documentElement.dir === 'rtl'; // la gráfica se dibuja al revés (de derecha a izquierda)
+    bubble.style.left = `${((rtl ? W - pts[upto][0] : pts[upto][0]) / W) * 100}%`;
+    if (rtl) bubble.classList.toggle('is-right', upto < 3);
+    const y = pts[upto][1];
+    bubble.style.top = `${((y - 34 < 30 ? y + 10 : y - 34) / H) * 100}%`; // sin tapar el título
+    kids.push(bubble);
+  }
+  // Para lectores de pantalla: la misma información en texto
+  const fmtDay = (k) => { try { return new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(U.parseDateKey(k)); } catch { return k; } };
+  kids.push(h('p', { class: 'sr-only', text: keys.slice(0, upto + 1).map((k, i) => `${fmtDay(k)}: ${U.formatMinutes(mins[i])}`).join('; ') }));
+  plot.replaceChildren(...kids);
+}
+
+/** Anillo de progreso de una misión (verde al completarla). */
+function missionRing(cur, target, done) {
+  const C = 2 * Math.PI * 11;
+  const p = Math.max(0, Math.min(1, cur / target));
+  const svg = svgEl('svg', { class: `mission__ring${done ? ' is-done' : ''}`, viewBox: '0 0 28 28', width: 28, height: 28, 'aria-hidden': 'true', focusable: 'false' });
+  svg.append(svgEl('circle', { class: 'mission__ring-track', cx: 14, cy: 14, r: 11 }),
+    svgEl('circle', { class: 'mission__ring-fill', cx: 14, cy: 14, r: 11, 'stroke-dasharray': `${(C * (done ? 1 : p)).toFixed(1)} ${C.toFixed(1)}`, transform: 'rotate(-90 14 14)' }));
+  return svg;
 }
 
 function renderMissions() {
@@ -71,18 +219,13 @@ function renderMissions() {
   $('#missionList').replaceChildren(...missions.map((m) => {
     const prog = G.missionProgress(m, day);
     const claimed = !!state.progress.claimed[m.id];
-    const pct = Math.round((prog.current / prog.target) * 100);
     let action;
-    if (claimed) action = h('span', { class: 'mission__done' }, pic('check', 22), 'Reclamada');
+    if (claimed) action = h('span', { class: 'mission__done' }, pic('check', 20), 'Reclamada');
     else if (prog.done) action = h('button', { type: 'button', class: 'btn btn--gold btn--sm mission__claim', onclick: (e) => claimMission(m.id, e.currentTarget) }, 'Reclamar');
-    else action = h('span', { class: 'mission__count', text: `${prog.current}/${prog.target}` });
+    else action = h('span', { class: 'mission__reward', text: t('+{xp} XP y +{gems} gemas', { xp: m.reward.xp, gems: m.reward.gems }) });
     return h('li', { class: `mission${claimed ? ' is-claimed' : prog.done ? ' is-ready' : ''}` },
-      h('span', { class: 'mission__icon', 'aria-hidden': 'true' }, pic(m.icon, 30)),
-      h('div', { class: 'mission__body' },
-        h('p', { class: 'mission__text', text: m.text }),
-        h('div', { class: 'meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(prog.target), 'aria-valuenow': String(prog.current), 'aria-label': m.text },
-          h('span', { class: 'meter__fill', vars: { '--p': `${pct}%` } })),
-        h('p', { class: 'mission__reward', text: t('Premio: +{xp} XP y +{gems} gemas', { xp: m.reward.xp, gems: m.reward.gems }) })),
+      h('span', { class: 'mission__icon', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(prog.target), 'aria-valuenow': String(prog.current), 'aria-label': m.text }, missionRing(prog.current, prog.target, prog.done || claimed)),
+      h('p', { class: 'mission__text' }, m.text, h('span', { class: 'mission__count', text: ` · ${prog.current}/${prog.target}` })),
       action);
   }));
 }
@@ -127,6 +270,7 @@ async function deleteSession(s) {
 
 export function renderProgress() {
   renderShowcase();
+  renderChart();
   renderMissions();
   renderActivity();
   renderHistory();

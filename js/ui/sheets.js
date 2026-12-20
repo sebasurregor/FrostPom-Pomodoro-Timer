@@ -86,6 +86,17 @@ export function initSheets() {
     head.append(h('button', { type: 'button', class: 'icon-btn sheet-close', 'aria-label': tr('Cerrar'), title: tr('Cerrar'), onclick: () => closeSheet() }, '×'));
   });
   renderSheetTiles();
+  // (v6.0.0) Cualquier elemento con data-opens-sheet="Título" abre esa ventana (la píldora de la semana,
+  // «Historial ↗», el carrusel de compañeros…). En pantallas grandes la sección ya está a la vista: se lleva hasta ella.
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest && e.target.closest('[data-opens-sheet]');
+    if (!el) return;
+    const sec = document.querySelector(`[data-sheet="${CSS.escape(el.dataset.opensSheet)}"]`);
+    if (!sec) return;
+    e.preventDefault();
+    if (isPhone()) openSheet(sec, el);
+    else sec.scrollIntoView({ behavior: document.documentElement.classList.contains('reduce-motion') ? 'auto' : 'smooth', block: 'start' });
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && current && !document.querySelector('dialog[open]')) closeSheet();
   });

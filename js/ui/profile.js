@@ -39,32 +39,108 @@ async function changeCountryFlow() {
 // La sección de la foto sigue abierta después de guardar o quitar la foto (la tarjeta se vuelve a dibujar).
 let photoOpen = false;
 
+// (v6.0.0) Color de la tarjeta de cada compañero en el carrusel (AE-Perfil)
+const COMP_TINT = { 'zorro-artico': 'mint', pinguino: 'lilac', 'oso-polar': 'gold', 'oso-marino': 'peach', 'tiburon-martillo': 'blue' };
+const svgIcon = (d, cls = 'ae-ico') => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(ns, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', cls);
+  const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); s.append(p);
+  return s;
+};
+const CAMERA = 'M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5zM12 9.3a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z';
+const PENCIL = 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4';
+
 function renderProfileCard() {
   const r = G.rankForXp(state.progress.xp);
   const comp = state.profile.companion ? C.COMPANION_BY_ID[state.profile.companion] : null;
+  const nick = state.profile.nick || tr('Estudiante');
   $('#profileCard').replaceChildren(
     h('div', { class: 'profile-card__top', vars: { '--rank-a': r.colors.a, '--rank-b': r.colors.b } },
-      h('span', { class: `avatar avatar--profile${comp || state.profile.photo ? ' has-companion' : ''}` }, avatarContent(120)),
+      h('div', { class: 'profile-card__face' },
+        h('span', { class: `avatar avatar--profile${comp || state.profile.photo ? ' has-companion' : ''}` }, avatarContent(84)),
+        // La cámara abre las opciones de la foto (subir, cambiar o quitar)
+        h('details', { class: 'avatar-picker', open: photoOpen, ontoggle: (e) => { photoOpen = e.currentTarget.open; } },
+          h('summary', { class: 'avatar-picker__cam', 'aria-label': tr('Cambiar foto de perfil'), title: tr('Cambiar foto de perfil') }, svgIcon(CAMERA), h('span', { class: 'sr-only', text: 'Tu foto de perfil' })),
+          h('div', { class: 'avatar-picker__pop' },
+            h('div', { class: 'btn-row photo-row' },
+              h('button', { type: 'button', class: 'btn btn--gold btn--sm', id: 'photoBtn', onclick: uploadPhoto }, pic('foto', 22), state.profile.photo ? 'Cambiar foto' : 'Subir una foto'),
+              state.profile.photo ? h('button', { type: 'button', class: 'btn btn--paper btn--sm', id: 'photoRemoveBtn', onclick: () => mutate((st) => { st.profile.photo = ''; }) }, 'Quitar foto') : null),
+            h('p', { class: 'photo-note', text: state.profile.photo
+              ? 'Tu foto se queda solo en este dispositivo. En el ranking, los demás ven tu animal.'
+              : t('Sin foto, te acompaña tu animal ({animal}). La foto se queda solo en este dispositivo.', { animal: tr(animalName(state.profile.avatar) || 'Pingüino') }) })))),
       h('div', { class: 'profile-card__who' },
-        h('p', { class: 'profile-card__nick' }, flagEl(state.profile.country, 'flag--lg'), ' ', state.profile.nick || 'Estudiante'),
+        h('button', { type: 'button', class: 'profile-card__nick', 'aria-label': t('Cambiar nombre: {name}', { name: nick }), title: tr('Cambiar nombre'), onclick: renameFlow },
+          h('span', { class: 'profile-card__nick-text', text: nick }), svgIcon(PENCIL, 'ae-ico profile-card__pen')),
+        h('p', { class: 'profile-card__rank' }, h('span', { class: 'profile-card__emblem' }, emblem(r, { size: 22, label: false })), r.name),
         h('p', { class: 'profile-card__country' },
-          state.profile.country ? countryName(state.profile.country) : 'Sin nacionalidad',
-          ' · ',
-          h('button', { type: 'button', class: 'link-btn', onclick: changeCountryFlow }, state.profile.country ? 'Cambiar' : 'Elegir país')),
-        h('p', { class: 'profile-card__rank' }, h('span', { class: 'profile-card__emblem' }, emblem(r, { size: 28, label: false })), r.name),
-        comp ? h('p', { class: 'profile-card__comp', text: `Con ${comp.name}` }) : null,
-        h('div', { class: 'btn-row' },
-          h('button', { type: 'button', class: 'btn btn--paper btn--sm', onclick: renameFlow }, 'Cambiar nombre'),
-          comp ? h('button', { type: 'button', class: 'btn btn--paper btn--sm', onclick: () => mutate((s) => E.equipCompanion(s, null)) }, 'Quitar compañero') : null))),
-    // Solo foto: el animal se asigna al azar al crear la cuenta y no se elige de una lista.
-    h('details', { class: 'avatar-picker', open: photoOpen, ontoggle: (e) => { photoOpen = e.currentTarget.open; } },
-      h('summary', { text: 'Tu foto de perfil' }),
-      h('div', { class: 'btn-row photo-row' },
-        h('button', { type: 'button', class: 'btn btn--gold btn--sm', id: 'photoBtn', onclick: uploadPhoto }, pic('foto', 22), state.profile.photo ? 'Cambiar foto' : 'Subir una foto'),
-        state.profile.photo ? h('button', { type: 'button', class: 'btn btn--paper btn--sm', id: 'photoRemoveBtn', onclick: () => mutate((st) => { st.profile.photo = ''; }) }, 'Quitar foto') : null),
-      h('p', { class: 'photo-note', text: state.profile.photo
-        ? 'Tu foto se queda solo en este dispositivo. En el ranking, los demás ven tu animal.'
-        : t('Sin foto, te acompaña tu animal ({animal}). La foto se queda solo en este dispositivo.', { animal: tr(animalName(state.profile.avatar) || 'Pingüino') }) })));
+          h('button', { type: 'button', class: 'link-btn profile-card__flagbtn', 'aria-label': state.profile.country ? t('Cambiar nacionalidad: {country}', { country: countryName(state.profile.country) }) : tr('Elegir país'), onclick: changeCountryFlow },
+            flagEl(state.profile.country), ' ', state.profile.country ? countryName(state.profile.country) : tr('Elegir país'))))));
+}
+
+/** (v6.0.0) Lo que en AE-Perfil va debajo de la tarjeta: cifras, compañeros, logros, temas y temporadas. */
+function renderPreviews() {
+  const tot = state.progress.totals;
+  const streak = G.computeStreak(state.daily, today());
+  const best = Math.max(state.progress.bestStreak, streak.current);
+  const { achievements, gifted } = state.progress;
+  const hrs = tot.studySec / 3600;
+  const timeTotal = hrs >= 1 ? `${fmtInt(Math.floor(hrs))} h` : U.formatMinutes(tot.studySec / 60);
+  const opener = (name, cls, attrs, ...kids) => h('button', { type: 'button', class: cls, 'data-opens-sheet': name, 'aria-haspopup': 'dialog', ...attrs }, ...kids);
+  const stat = (v, k) => h('span', { class: 'pstat' }, h('b', { text: v }), h('span', { text: k }));
+
+  // Compañeros: tarjetas grandes en una fila que se desliza
+  const comps = C.COMPANIONS.map((c) => {
+    const unlocked = C.companionUnlocked(c.id, achievements, gifted);
+    const using = state.profile.companion === c.id || (!state.profile.companion && c.starter);
+    const dead = unlocked && P.isDead(state, c.id);
+    const art = dead
+      ? h('img', { class: 'companion companion--img companion--tomb', src: 'assets/sprites/tumba.webp', width: '96', height: '96', alt: '', decoding: 'async' })
+      : companion(c.id, { size: 96, locked: !unlocked });
+    return opener('Compañeros', `pcomp pcomp--${COMP_TINT[c.id] || 'blue'}${unlocked ? '' : ' is-locked'}`,
+      { 'aria-label': unlocked ? `${c.name}${using ? `, ${tr('Activo')}` : ''}` : t('{name}, bloqueado', { name: c.name }) },
+      h('span', { class: 'pcomp__art', 'aria-hidden': 'true' }, art),
+      h('b', { class: 'pcomp__name', text: unlocked ? (P.petName(state, c.id) || c.name) : '???' }),
+      using ? h('span', { class: 'pcomp__badge', text: 'Activo' }) : null,
+      !unlocked ? h('span', { class: 'pcomp__lock', 'aria-hidden': 'true' }, pic('candado', 18)) : null);
+  });
+
+  // Logros: los conseguidos primero (los más recientes), hasta 5; el resto con candado
+  const got = G.ACHIEVEMENTS.filter((a) => achievements[a.id]).sort((a, b) => String(achievements[b.id]).localeCompare(String(achievements[a.id])));
+  const badges = Array.from({ length: 5 }, (_, i) => h('span', { class: `pbadge${got[i] ? '' : ' is-locked'}` }, pic(got[i] ? got[i].icon : 'candado', 28)));
+
+  // Temas del reloj: el que usas y dos más
+  const { study } = C.sessionDurations(state.settings, state.premium.active);
+  const clock = `${study}:00`;
+  const mine = C.SKINS.find((s) => s.id === state.settings.skin) || C.SKINS[0];
+  const three = [mine, ...C.SKINS.filter((s) => s.id !== mine.id)].slice(0, 3);
+  const swatches = three.map((s, i) => {
+    const el = h('span', { class: `pskin${i === 0 ? ' is-using' : ''}`, text: clock });
+    el.style.setProperty('--a', s.a);
+    el.style.setProperty('--b', s.b);
+    return el;
+  });
+
+  const cur = seasonFor(new Date(), config.season.months);
+  const left = daysLeft(cur, today());
+
+  $('#profilePreviews').replaceChildren(
+    opener('Resumen', 'pstats', { 'aria-label': t('{a} de tiempo total, mejor racha de {b}, {c} sesiones. Ver el resumen', { a: timeTotal, b: U.plural(best, 'día', 'días'), c: fmtInt(tot.sessions) }) },
+      stat(timeTotal, tr('tiempo total')), stat(fmtInt(best), tr('mejor racha')), stat(fmtInt(tot.sessions), tr('sesiones'))),
+    h('div', { class: 'psec-head' },
+      h('h2', { class: 'psec-head__title', text: 'Compañeros' }),
+      state.premium.giftPending
+        ? h('button', { type: 'button', class: 'btn btn--crown btn--sm', onclick: giftCompanionDialog }, pic('cofre', 20), 'Elige tu mascota')
+        : opener('Compañeros', 'psec-head__link', {}, t('Ver los {n}', { n: C.COMPANIONS.length }))),
+    h('div', { class: 'pcomps', role: 'group', 'aria-label': tr('Compañeros') }, ...comps),
+    opener('Logros', 'pbadges', { 'aria-label': t('Logros: {a} de {b}', { a: got.length, b: G.ACHIEVEMENTS.length }) },
+      h('span', { class: 'pbadges__row', 'aria-hidden': 'true' }, ...badges),
+      h('span', { class: 'pbadges__count' }, h('b', { text: `${got.length}/${G.ACHIEVEMENTS.length}` }), h('span', { text: 'logros' }))),
+    h('div', { class: 'pduo' },
+      opener('Temas', 'pskins', {}, h('b', { class: 'pskins__title', text: 'Temas del reloj' }), h('span', { class: 'pskins__row', 'aria-hidden': 'true' }, ...swatches)),
+      opener('Temporadas', 'pseason', {}, h('span', { class: 'pseason__title', text: 'Temporadas' }),
+        h('b', { class: 'pseason__name', text: cur.name }),
+        h('span', { class: 'pseason__left', text: left === 1 ? tr('¡Último día!') : t('Quedan {n} días', { n: left }) }))));
 }
 
 async function uploadPhoto() {
@@ -103,7 +179,8 @@ function renderCompanions() {
     const ach = c.unlock ? G.ACHIEVEMENT_BY_ID[c.unlock] : null;
     const rarity = ach ? ach.rarity : 'comun';
     let action;
-    if (using) action = h('span', { class: 'skin__using', text: 'Contigo' });
+    if (using) action = h('span', { class: 'companion-card__using' }, h('span', { class: 'skin__using', text: 'Contigo' }),
+      state.profile.companion === c.id ? h('button', { type: 'button', class: 'link-btn companion-card__drop', onclick: () => mutate((s) => E.equipCompanion(s, null)) }, 'Quitar compañero') : null);
     else if (unlocked) action = h('button', { type: 'button', class: 'btn btn--gold btn--sm', onclick: () => mutate((s) => E.equipCompanion(s, c.id)) }, 'Elegir');
     else action = h('span', { class: 'companion-card__lock' }, pic('candado', 18), t('Logro: {name}', { name: ach.name }));
     // (v4.2) Su nombre (si se lo pusiste) y, si se murió de hambre, la tumba
@@ -233,10 +310,12 @@ function toggleSeasonInfo() {
 
 export function bindProfile() {
   $('#seasonInfoBtn').addEventListener('click', toggleSeasonInfo);
+  $('#profilePremiumBtn').addEventListener('click', () => premiumDialog());
 }
 
 export function renderProfile() {
   renderProfileCard();
+  renderPreviews();
   renderStats();
   renderCompanions();
   renderSkins();

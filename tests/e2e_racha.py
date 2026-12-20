@@ -178,7 +178,7 @@ with sync_playwright() as p:
     check(not title(pg), 'la vista sale una sola vez')
     pg.goto(URL + '#/progreso'); pg.wait_for_timeout(700)
     card = pg.inner_text('.streak-card')
-    check('se apagó' in card and pg.query_selector('#streakRevive'), 'en Progreso sigue la opción de revivirla')
+    check('se apagó' in card.lower() and pg.query_selector('#streakRevive'), 'en Progreso sigue la opción de revivirla')
     check('fuego-congelado' in pg.get_attribute('.streak-card__icon img', 'src'), 'la tarjeta de la racha muestra el fuego congelado')
     pg.click('#streakRevive'); pg.wait_for_timeout(500)
     check(title(pg) == 'Tu racha se apagó', 'desde Progreso se abre la misma vista')

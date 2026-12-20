@@ -150,7 +150,7 @@ export async function gemsDialog() {
     }));
   }
   const r = await openDialog({
-    className: 'dlg--rankup dlg--gems',
+    className: 'dlg--gems dlg--sheet',
     body: [
       gemHero(150, '', '¿Necesitas más gemas?', balanceText()),
       h('div', { class: 'gemopts', role: 'list' }, opts),
@@ -188,7 +188,7 @@ async function blockedDialog(block) {
   const act = block.kind === 'connect' ? { label: 'Conectar mi cuenta', value: 'connect', variant: 'btn--gold', primary: true }
     : block.kind === 'relink' ? { label: 'Volver a entrar', value: 'relink', variant: 'btn--gold', primary: true } : null;
   const r = await openDialog({
-    className: 'dlg--rankup dlg--gems',
+    className: 'dlg--gems dlg--sheet',
     body: [gemHero(110, '', 'Comprar gemas'), h('p', { class: 'gemhero__note', id: 'gemsBlocked', text: block.text })],
     actions: [act ? { label: 'Ahora no', value: 'later' } : { label: 'Entendido', value: 'ok', variant: 'btn--gold', primary: true }, act].filter(Boolean),
     onOpen: focusPrimary,
@@ -229,7 +229,7 @@ async function packsDialog() {
   if (!offers.length) {
     console.info('[FrostPom] gemas: Google Play no devolvió los paquetes:', res.ok ? 'ninguno activo' : res.reason);
     const again = await openDialog({
-      className: 'dlg--rankup dlg--gems',
+      className: 'dlg--gems dlg--sheet',
       body: [gemHero(110, '', 'Comprar gemas'), h('p', { class: 'gemhero__note', text: res.reason === 'offline'
         ? 'Sin conexión: no pudimos traer los paquetes de Google Play. Revisa tu internet e inténtalo de nuevo.'
         : 'No pudimos traer los paquetes de Google Play. Inténtalo de nuevo en un rato.' })],
@@ -257,7 +257,7 @@ async function packsDialog() {
     o.pack.bonus ? h('small', { class: 'gempack__bonus', text: t('+{n} de regalo', { n: fmtInt(o.pack.bonus) }) }) : null),
   h('span', { class: 'gempack__price', text: o.product.priceString || '' })));
   const r = await openDialog({
-    className: 'dlg--rankup dlg--gems',
+    className: 'dlg--gems dlg--sheet',
     back: 'back',
     body: [
       gemHero(96, '', 'Paquetes de gemas', balanceText()),

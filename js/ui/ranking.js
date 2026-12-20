@@ -13,10 +13,11 @@ import * as E from '../engine.js';
 import * as BOARD from '../board.js';
 import { getProvider } from '../leaderboard.js';
 import { rankForXp } from '../game.js';
+import { currentAvatar } from '../identity.js';
+import { companion } from './companions.js';
 import { config } from '../config.js';
-import { seasonFor } from '../season.js';
+import { seasonFor, daysLeft } from '../season.js';
 import { $, $$, h } from './dom.js';
-import { emblem } from './emblems.js';
 import { pic } from './pics.js';
 import { avatarContent, avatarPic, flagEl } from './widgets.js';
 import { joinDialog, ensureJoined, onBoardToggle, boardBlocker, relinkFlow } from './board-ui.js';
@@ -58,15 +59,21 @@ const hidePerson = (nick) => setHiddenNames([...hiddenNames(), nick]);
 /** Botón ⋯ de un nombre (no está en tu propia fila ni en el ranking local). */
 const moreBtn = (r) => (r.canAct ? h('button', {
   type: 'button', class: 'row__more', 'aria-label': t('Opciones para {name}', { name: r.nick }), title: t('Opciones para {name}', { name: r.nick }),
-  onclick: () => personMenu(r.nick),
+  onclick: () => personMenu(r.nick, r),
 }, '⋯') : null);
 
-async function personMenu(nick) {
+async function personMenu(nick, r = null) {
+  // (v6.0.0) AV-opciones-fila: hoja de abajo con el animal, el puesto y el tiempo de esa persona
+  const head = r ? h('div', { class: 'person-head' },
+    h('span', { class: 'row__tile person-head__tile' }, avatarPic(r.avatar, 44)),
+    h('span', { class: 'person-head__who' },
+      h('span', { class: 'person-head__meta' }, flagEl(r.country), ' ', t('Puesto {n} · {time}', { n: r.position, time: U.formatMinutes(r.minutes) })))) : null;
   const v = await openDialog({
     title: t('Opciones para {name}', { name: nick }),
-    body: [h('p', { class: 'dlg__text', text: '¿Qué quieres hacer con este nombre? Si no cumple las normas de la comunidad, repórtalo.' })],
+    className: 'dlg--sheet dlg--list dlg--person',
+    body: [head, h('p', { class: 'dlg__text', text: '¿Qué quieres hacer con este nombre? Si no cumple las normas de la comunidad, repórtalo.' })],
     actions: [
-      { label: 'Reportar nombre', value: 'report', variant: 'btn--coral' },
+      { label: 'Reportar nombre', value: 'report', variant: 'btn--danger-soft' },
       { label: 'No ver más a esta persona', value: 'hide' },
       { label: 'Cancelar', value: 'cancel' },
     ],
@@ -97,6 +104,7 @@ async function reportFlow(nick) {
       h('span', { text: label }))));
   const res = await openDialog({
     title: t('Reportar a {name}', { name: nick }),
+    className: 'dlg--report',
     body: [h('p', { class: 'dlg__text', text: '¿Por qué lo reportas? Lo revisaremos según las normas de la comunidad. Esa persona no sabrá que fuiste tú.' }), group, err],
     actions: [
       { label: 'Cancelar', value: 'cancel' },
@@ -151,16 +159,50 @@ function hiddenFooter() {
     }, 'Mostrar de nuevo'));
 }
 
-const rowEl = (r, pos = String(r.position)) => {
+// (v6.0.0) Colores de los mosaicos de los animales en la tabla (AE-Ranking)
+const TILE_COLORS = ['#CDBAFF', '#B5D9FF', '#FFCC9E', '#BDE8C4'];
+const rowEl = (r, pos = String(r.position), i = 0) => {
   const w = who(r);
+  const tile = h('span', { class: 'avatar avatar--sm row__tile' }, w.avatar(40));
+  tile.style.setProperty('--tile', TILE_COLORS[i % TILE_COLORS.length]);
   return h('li', { class: `row${r.isYou ? ' is-you' : ''}${r.canAct ? ' has-more' : ''}` },
     h('span', { class: 'row__pos', text: pos }),
-    h('span', { class: 'avatar avatar--sm' }, w.avatar(28)),
-    h('span', { class: 'row__nick' }, w.name),
-    h('span', { class: 'row__emblem' }, emblem(r.rank, { size: 30 })),
+    tile,
+    h('span', { class: 'row__nick' }, r.isYou ? tr('Tú') : r.nick, ' ', flagEl(r.isYou ? state.profile.country : r.country)),
     h('span', { class: 'row__min', text: U.formatMinutes(r.minutes) }),
     moreBtn(r));
 };
+
+/** (v6.0.0) Arte grande de una persona del podio: su compañero (si su animal tiene dibujo) o su animal. */
+const ART_OF = { '🐧': 'pinguino', '🐻‍❄️': 'oso-polar', '🦈': 'tiburon-martillo' };
+function podiumArt(r, size) {
+  if (r.isYou) {
+    if (state.profile.companion && !state.profile.photo) return companion(state.profile.companion, { size });
+    return h('span', { class: 'avatar podium__face' }, avatarContent(Math.round(size * 0.7)));
+  }
+  const id = ART_OF[currentAvatar(r.avatar)];
+  return id ? companion(id, { size }) : avatarPic(r.avatar, Math.round(size * 0.9));
+}
+
+/** (v6.0.0) Cuánto falta para que se reinicie la semana o termine la temporada ("3 d 6 h"). */
+function timeLeftLabel() {
+  if (period === 'week') {
+    const ms = BOARD.nextWeekReset().getTime() - Date.now();
+    if (ms <= 0) return '';
+    const hrs = Math.floor(ms / 3600_000);
+    return hrs >= 24 ? `${Math.floor(hrs / 24)} d ${hrs % 24} h` : `${hrs} h ${Math.floor((ms % 3600_000) / 60_000)} min`;
+  }
+  const left = daysLeft(seasonFor(new Date(), config.season.months), U.dateKey());
+  return `${left} d`;
+}
+
+function renderTimeLeft() {
+  const pill = $('#boardLeft');
+  const label = timeLeftLabel();
+  pill.hidden = !label;
+  pill.replaceChildren(pic('reloj', 14), h('span', { class: 'sr-only', text: period === 'week' ? 'La semana se reinicia en' : 'La temporada termina en' }), ' ', label);
+  pill.title = period === 'week' ? tr('La semana se reinicia en') : tr('La temporada termina en');
+}
 
 /** Globo con birrete animado (con "Menos animaciones", la versión quieta). */
 function globe() {
@@ -241,7 +283,11 @@ async function renderGlobal(mine, { you, season }) {
   try { when = BOARD.nextWeekReset().toLocaleString(locale, { weekday: 'long', hour: 'numeric', minute: '2-digit' }); } catch { /* sin Intl */ }
   $('#boardNotice').textContent = (period === 'week' && when ? `${t('La semana se reinicia el {when} (tu hora).', { when })} ` : '')
     + t('Cada persona suma como máximo {cap} al día. Solo cuentan los pomodoros que empiezas con internet.', { cap });
-  $('#boardSoon').replaceChildren(...[statusCard()].filter(Boolean));
+  // (v6.0.0) «Todo en orden» va dentro de la (i), junto a las reglas; los avisos siguen a la vista
+  const sc = statusCard();
+  const ok = sc && sc.id === 'boardOk';
+  $('#boardSoon').replaceChildren(...(sc && !ok ? [sc] : []));
+  $('#boardInfo').replaceChildren(...(ok ? [sc] : []), $('#boardNotice'));
   $('#board').setAttribute('aria-busy', 'true');
   let rows;
   try {
@@ -252,16 +298,15 @@ async function renderGlobal(mine, { you, season }) {
     // (v4.3) Ya no se muestra "llega pronto" aquí: el ranking ya existe; si el servidor no responde
     // la función (por ejemplo, falta correr el SQL nuevo), se dice que no se pudo cargar.
     if (e.kind === 'notready') console.warn('[FrostPom] El servidor no tiene la función del ranking (get_leaderboard). Revisa que corriste server/supabase/schema.sql.');
-    $('#boardNotice').textContent = e.kind === 'offline'
-      ? tr('No pudimos cargar el ranking global: no hay conexión. Esta es tu marca en este dispositivo.')
-      : tr('No pudimos cargar el ranking global en este momento. Esta es tu marca en este dispositivo.');
+    // (v6.0.0) AV-ranking-error: una tarjeta con el pingüino y «Reintentar» (tu tiempo sigue guardado)
     $('#podium').replaceChildren();
-    const local = await getProvider({}).fetchBoard({ period, you });
     $('#board').removeAttribute('start');
-    $('#board').replaceChildren(
-      h('li', { class: 'board__label', text: period === 'week' ? tr('Tu marca de esta semana') : t('Tu marca de la temporada ({name})', { name: season.label }) }),
-      ...local.map((r) => rowEl(r, '★')),
-      h('li', { class: 'board__retry' }, h('button', { type: 'button', class: 'btn btn--paper btn--sm', id: 'boardRetry', onclick: renderRanking }, 'Reintentar')));
+    $('#board').replaceChildren();
+    $('#boardSoon').replaceChildren(h('div', { class: 'panel board-error', role: 'status' },
+      h('span', { class: 'board-error__art', 'aria-hidden': 'true' }, companion('pinguino', { size: 120 })),
+      h('h2', { class: 'board-error__title', text: 'No pudimos cargar el ranking' }),
+      h('p', { class: 'board-error__text', text: e.kind === 'offline' ? 'Revisa tu conexión e inténtalo otra vez. Tu tiempo de estudio sigue guardado.' : 'Inténtalo otra vez en un momento. Tu tiempo de estudio sigue guardado.' }),
+      h('button', { type: 'button', class: 'btn btn--gold board-error__retry', id: 'boardRetry', onclick: renderRanking }, retryIcon(), 'Reintentar')));
     return;
   }
   if (mine !== token) return;
@@ -302,22 +347,39 @@ function renderLocal({ you, season, rows }) {
     ...rows.map((r) => rowEl(r, '★')));
 }
 
-/** Podio (los 3 primeros) y la tabla desde el 4.º; tu fila al final si quedaste más abajo. */
+/** (v6.0.0) Podio como en AE-Ranking: la tarjeta del líder y dos tarjetas (2.º y 3.º); la tabla desde el 4.º y tu fila aparte al final. */
 function renderTable(rows) {
   const top3 = rows.slice(0, 3);
-  $('#podium').replaceChildren(...[1, 0, 2].filter((i) => top3[i]).map((i) => {
+  const minLine = (r) => h('span', { class: 'podium__min' }, flagEl(r.isYou ? state.profile.country : r.country), ' ', U.formatMinutes(r.minutes));
+  const nick = (r) => h('span', { class: 'podium__nick', text: r.isYou ? t('{name} (tú)', { name: r.nick }) : r.nick });
+  const spots = [];
+  if (top3[0]) {
+    const r = top3[0];
+    spots.push(h('section', { class: `podium__spot podium__spot--1 podium__leader${r.isYou ? ' is-you' : ''}`, 'aria-label': tr('Primer puesto') },
+      h('span', { class: 'podium__label' }, pic('corona', 18), period === 'week' ? tr('Líder de la semana') : tr('Líder de la temporada')),
+      h('b', { class: 'podium__title' }, h('span', { class: 'podium__pos', text: '1 · ' }), nick(r)),
+      minLine(r),
+      h('span', { class: 'podium__art', 'aria-hidden': 'true' }, podiumArt(r, 140)),
+      moreBtn(r)));
+  }
+  const pair = [1, 2].filter((i) => top3[i]).map((i) => {
     const r = top3[i];
-    const w = who(r);
     return h('div', { class: `podium__spot podium__spot--${i + 1}${r.isYou ? ' is-you' : ''}` },
-      h('span', { class: 'avatar avatar--podium' }, w.avatar(46)),
-      h('span', { class: 'podium__nick' }, w.name),
-      h('span', { class: 'podium__min', text: U.formatMinutes(r.minutes) }),
-      moreBtn(r),
-      h('span', { class: 'podium__block' }, h('b', { text: String(r.position) })));
-  }));
+      h('b', { class: 'podium__block', text: String(r.position) }),
+      h('span', { class: 'podium__art', 'aria-hidden': 'true' }, podiumArt(r, 72)),
+      h('span', { class: 'podium__who' }, nick(r), minLine(r)),
+      moreBtn(r));
+  });
+  if (pair.length) spots.push(h('div', { class: 'podium__pair' }, ...pair));
+  $('#podium').replaceChildren(...spots);
+  const list = rows.slice(3, LIMIT);
   const youRow = rows.find((r) => r.isYou);
-  const extra = youRow && rows.indexOf(youRow) >= LIMIT ? [youRow] : [];
-  $('#board').replaceChildren(...rows.slice(3, LIMIT).map((r) => rowEl(r)), ...(extra.length ? [h('li', { class: 'row row--gap', 'aria-hidden': 'true', text: '…' }), ...extra.map((r) => rowEl(r))] : []));
+  const pinned = youRow && youRow.position > 3 ? youRow : null; // tu fila va aparte, abajo
+  const items = list.filter((r) => r !== pinned).map((r, i) => rowEl(r, String(r.position), i));
+  if (items.length) { items[0].classList.add('is-first'); items[items.length - 1].classList.add('is-last'); }
+  const you = pinned ? rowEl(pinned, String(pinned.position), 0) : null;
+  if (you) you.classList.add('is-pinned');
+  $('#board').replaceChildren(...items, ...(you ? [you] : []));
   $('#board').setAttribute('start', '4');
 }
 
@@ -328,9 +390,11 @@ export async function renderRanking() {
   const season = seasonFor(new Date(), months);
   const mins = E.boardMinutes(state, new Date(), months);
   const you = { nick: state.profile.nick, avatar: state.profile.avatar, xp: state.progress.xp, week: mins.week, season: mins.season, optIn: state.settings.leaderboardOn };
-  $('#seasonTab').textContent = tr('Esta temporada');
+  $('#seasonTab').textContent = tr('Temporada');
   $('#seasonTab').title = season.name;
   $$('.seg__btn').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.period === period)));
+  renderTimeLeft();
+  $('#boardInfo').replaceChildren($('#boardNotice'));
   if (BOARD.enabled()) return renderGlobal(mine, { you, season });
   let rows;
   try {
@@ -348,7 +412,26 @@ export async function renderRanking() {
   renderTable(rows);
 }
 
+/** Flecha circular de «Reintentar». */
+function retryIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(ns, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'board-error__icon');
+  const p = document.createElementNS(ns, 'path');
+  p.setAttribute('d', 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8M12 8v4.2l2.6 1.6');
+  s.append(p);
+  return s;
+}
+
+function toggleBoardInfo() {
+  const btn = $('#boardInfoBtn');
+  const open = btn.getAttribute('aria-expanded') !== 'true';
+  btn.setAttribute('aria-expanded', String(open));
+  $('#boardInfo').hidden = !open;
+}
+
 export function bindRanking() {
+  $('#boardInfoBtn').addEventListener('click', toggleBoardInfo);
   $$('.seg__btn').forEach((b) => b.addEventListener('click', () => { period = b.dataset.period; renderRanking(); }));
   // Algo del ranking global cambió (te uniste, terminaste un pomodoro…): si estás viendo el ranking, se repinta
   document.addEventListener('frostpom:board', () => { if (document.body.dataset.route === 'ranking') renderRanking(); });

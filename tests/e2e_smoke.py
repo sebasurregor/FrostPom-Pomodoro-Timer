@@ -265,6 +265,7 @@ with sync_playwright() as p:
 
     # Premium (modo prueba) y sonidos
     pg.goto(URL + "#/ajustes"); pg.clock.run_for(300)
+    pg.click("#ambientPill"); pg.clock.run_for(300); pg.wait_for_timeout(600)  # (v6.0.0) en el celular, la lista se abre desde su píldora
     pg.click("#ambientGrid .sound-chip:has-text('Olas')"); pg.clock.run_for(300)
     check(pg.evaluate("document.getElementById('dlg').open && document.querySelector('.dlg--premium') !== null"), "un sonido Premium abre la oferta Premium")
     gems_before = state(pg)["progress"]["gems"]
@@ -336,15 +337,17 @@ with sync_playwright() as p:
     pg.click('#durationPanel .preset[data-preset="clasico"]'); pg.clock.run_for(300)
     check(pg.evaluate("!document.getElementById('durationPanel').classList.contains('is-open')"), "al elegir un modo, la ventana se cierra sola")
     pg.goto(URL + "#/perfil"); pg.clock.run_for(400)
-    tiles = pg.evaluate("[...document.querySelectorAll('#profileTiles .sheet-tile b')].map(b => b.textContent)")
-    check(tiles == ["Compañeros", "Temporadas", "Temas", "Logros"], f"Perfil: compañeros, temporadas, temas y logros son botones ({', '.join(tiles)})")
+    # (v6.0.0) AE-Perfil: cifras, carrusel de compañeros, logros, temas y temporadas abren su ventana
+    opens = pg.evaluate("[...new Set([...document.querySelectorAll('#profilePreviews [data-opens-sheet]')].map(b => b.dataset.opensSheet))]")
+    check(opens == ["Resumen", "Compañeros", "Logros", "Temas", "Temporadas"], f"Perfil: resumen, compañeros, logros, temas y temporadas abren su ventana ({', '.join(opens)})")
+    check(pg.evaluate("document.querySelectorAll('#profilePreviews .pcomp').length") == 5, "Perfil muestra el carrusel de los 5 compañeros")
     check(pg.evaluate("getComputedStyle(document.querySelector('[data-sheet=\"Logros\"]')).display === 'none'"), "los logros están escondidos hasta tocar su botón")
-    pg.click("#profileTiles .sheet-tile:has-text('Logros')"); pg.clock.run_for(300)
+    pg.click("#profilePreviews .pbadges"); pg.clock.run_for(300)
     check(pg.evaluate("(() => { const s = document.querySelector('[data-sheet=\"Logros\"]'); const c = getComputedStyle(s); return s.classList.contains('is-open') && s.getAttribute('role') === 'dialog' && c.position === 'fixed' && parseFloat(c.top) < 20 && s.offsetHeight > 500 && document.documentElement.classList.contains('sheet-full'); })()"), "Logros se abre como ventana encima de todo")
     pg.keyboard.press("Escape"); pg.clock.run_for(200)
-    check(pg.evaluate("!document.querySelector('[data-sheet].is-open') && document.activeElement.classList.contains('sheet-tile')"), "Escape la cierra y vuelve a su botón")
+    check(pg.evaluate("!document.querySelector('[data-sheet].is-open') && document.activeElement.classList.contains('pbadges')"), "Escape la cierra y vuelve a su botón")
     pg.goto(URL + "#/progreso"); pg.clock.run_for(400)
-    pg.click("#progTiles .sheet-tile:has-text('Tu estudio')"); pg.clock.run_for(400)
+    pg.click("#weekPill"); pg.clock.run_for(400)  # (v6.0.0) la píldora de la semana abre Tu estudio
     pg.wait_for_timeout(700)  # (v6.0.0) la hoja sube con resorte en 560 ms (AN-cristal)
     check(pg.evaluate("(() => { const s = document.querySelector('[data-sheet=\"Tu estudio\"]'); const c = getComputedStyle(s); return s.classList.contains('is-open') && c.position === 'fixed' && parseFloat(c.top) < 20 && s.offsetHeight > 600 && s.getBoundingClientRect().top < 40 && s.getBoundingClientRect().width >= innerWidth - 20; })()"), "Tu estudio se abre encima de todo (no queda atrapado en su sección)")
     pg.click("[data-sheet='Tu estudio'] .sheet-close"); pg.clock.run_for(200)
@@ -405,8 +408,8 @@ with sync_playwright() as p:
     check(not pg4.evaluate("document.getElementById('dlg').open") and pg4.inner_text("#hudNick") == "zorrito.lector", "al volver a abrir la app no pide la contraseña")
     # v3.5: "El reloj me espera": al terminar el estudio, el descanso NO empieza solo
     pg4.goto(URL + "#/ajustes"); pg4.clock.run_for(400)
-    check(pg4.evaluate("document.getElementById('afterStudyAuto').checked") and pg4.evaluate("!document.getElementById('setAuto')"), "por defecto lo siguiente empieza solo (y ya no está 'Volver a estudiar solo')")
-    pg4.click("label:has(#afterStudyWait)"); pg4.clock.run_for(300)
+    check(pg4.evaluate("document.getElementById('setAutoNext').checked") and pg4.evaluate("!document.getElementById('setAuto')"), "por defecto lo siguiente empieza solo (y ya no está 'Volver a estudiar solo')")
+    pg4.click("label:has(#setAutoNext)"); pg4.clock.run_for(300)
     check(pg4.evaluate("JSON.parse(localStorage.getItem('st2_state')).settings.autoBreak") is False, "se puede elegir que el reloj espere")
     pg4.goto(URL + "#/enfocar"); pg4.clock.run_for(400)
     pg4.click('.preset[data-preset="mini"]'); pg4.clock.run_for(200)

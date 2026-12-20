@@ -147,3 +147,37 @@ test('Fase 5: Progreso, Ranking y Perfil con tarjetas de cristal y botones en p�
   const html = read('index.html');
   for (const id of ['view-progreso', 'view-ranking', 'view-perfil']) assert.match(html, new RegExp(`id="${id}"`), `#${id}`);
 });
+
+test('Fase 5b y 6: Progreso, Ranking, Perfil y Ajustes como los tableros (AE-*, AV-ajustes-*)', () => {
+  const html = read('index.html');
+  // Progreso: píldora de la semana, gráfica y la ventana de los rangos
+  for (const id of ['weekPill', 'weekRange', 'dayChart', 'dayChartPlot', 'ladderList', 'showcase', 'missionList', 'historyList', 'calGrid']) assert.match(html, new RegExp(`id="${id}"`), `#${id}`);
+  assert.match(html, /data-sheet="Rangos"/);
+  assert.doesNotMatch(html, /id="progTiles"|id="profileTiles"/, 'ya no hay botones genéricos: cada bloque abre su ventana');
+  // Ranking: la (i) con las reglas y el tiempo que falta
+  for (const id of ['boardInfoBtn', 'boardInfo', 'boardNotice', 'boardLeft', 'podium', 'board', 'boardSoon', 'seasonTab']) assert.match(html, new RegExp(`id="${id}"`), `#${id}`);
+  // Perfil: Premium, engranaje y las vistas previas
+  for (const id of ['profilePremiumBtn', 'profileSettingsBtn', 'profilePreviews', 'profileCard', 'companionGrid', 'badgeGrid', 'skinGrid', 'seasonList', 'statsGrid']) assert.match(html, new RegExp(`id="${id}"`), `#${id}`);
+  assert.match(html, /data-sheet="Resumen"/);
+  // Ajustes: «‹ Perfil», apariencia en tres botones, un interruptor para «lo siguiente empieza solo» y las píldoras de sonido
+  for (const id of ['settingsBack', 'setTheme', 'setAutoNext', 'ambientPill', 'tonePill', 'ambientGrid', 'toneGrid', 'accCloudRow', 'accMailRow', 'capStepper', 'setBoard']) assert.match(html, new RegExp(`id="${id}"`), `#${id}`);
+  assert.match(html, /data-theme-opt="auto"[\s\S]*data-theme-opt="light"[\s\S]*data-theme-opt="dark"/);
+  assert.doesNotMatch(html, /name="afterStudy"/, 'ya no hay dos botones de radio para el mismo ajuste');
+  // JS: la ventana se abre desde cualquier data-opens-sheet
+  assert.match(read('js/ui/sheets.js'), /closest\('\[data-opens-sheet\]'\)/);
+  assert.match(read('js/ui/progress.js'), /function renderChart\(\)/);
+  assert.match(read('js/ui/ranking.js'), /podium__leader/);
+  assert.match(read('js/ui/profile.js'), /function renderPreviews\(\)/);
+  // CSS: la barra de arriba no va en estas vistas del celular; diálogos como hoja de abajo
+  const comp = read('css/components.css');
+  assert.match(comp, /body:is\(\[data-route="progreso"\], \[data-route="ranking"\], \[data-route="perfil"\], \[data-route="ajustes"\]\) \.hud \{ display: none; \}/);
+  assert.match(comp, /\.dlg--sheet \{ width: calc\(100vw - 16px\);/);
+  assert.match(read('js/ui/premium.js'), /className: 'dlg--premium dlg--sheet'/);
+  // Los textos nuevos están en los 15 idiomas
+  for (const f of ['js/i18n-en.js', ...readdirSync(join(ROOT, 'js/i18n')).map((x) => `js/i18n/${x}`)]) {
+    const d = read(f);
+    for (const k of ['Minutos por día', 'Líder de la semana', 'Región, idioma y apariencia', 'Te avisamos al llegar', 'Aún no hay sesiones', 'No pudimos cargar el ranking', 'Ver los {n}']) {
+      assert.ok(d.includes(`'${k}':`) || d.includes(`"${k}":`), `${f}: «${k}»`);
+    }
+  }
+});

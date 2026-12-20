@@ -121,7 +121,7 @@ def main():
               '🔁 cambia "lo siguiente empieza solo" (el mismo ajuste de Ajustes)')
         pg.goto(URL + '#/ajustes')
         pg.wait_for_timeout(400)
-        check(pg.is_checked('#afterStudyAuto' if after else '#afterStudyWait'), 'y Ajustes muestra el cambio')
+        check(pg.is_checked('#setAutoNext') == after, 'y Ajustes muestra el cambio')
         pg.goto(URL + '#/enfocar')
         pg.wait_for_timeout(300)
         pip.click('button[data-act="reset"]')
