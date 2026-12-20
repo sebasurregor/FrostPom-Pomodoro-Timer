@@ -337,6 +337,32 @@ html[data-theme="dark"] {
   --ae-streak-hot: #FFAA4D;
 }
 
+/* (v6.0.0) Fase 5: las tarjetas pasan a cristal escarchado (Aurora Editorial). Los nombres de siempre
+   (--card, --card-line…) cambian de valor: así cambian a la vez paneles, tarjetas, listas y recuadros.
+   Tema claro: blanco al 82 % con un filo de luz. Tema oscuro: «la interfaz de noche» (FONDOS-NOCHE.md):
+   cristal oscuro, líneas blancas al 14 % y sombras negras. */
+:root {
+  --card: rgba(255, 255, 255, 0.82);
+  --card-line: rgba(255, 255, 255, 0.9);
+  --card-line-2: rgba(13, 35, 70, 0.08);
+  --card-soft: #EEF2F8;
+  --card-muted: #4A5A78;
+  --card-shadow: 0 8px 24px rgba(13, 35, 70, 0.10);
+  --shadow-chip: none;
+  --r-card: 24px;
+  --r-md: 18px;
+  --on-paper-muted: #4A5A78;
+}
+html[data-theme="dark"] {
+  --card: rgba(20, 32, 55, 0.80);
+  --card-line: rgba(255, 255, 255, 0.12);
+  --card-line-2: rgba(255, 255, 255, 0.14);
+  --card-soft: rgba(255, 255, 255, 0.07);
+  --card-muted: #A9B8D2;
+  --on-paper-muted: #A9B8D2;
+  --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
 /* =====================================================================
    Computador (900 px o más)
    ===================================================================== */

@@ -19,13 +19,16 @@
   font-family: var(--font-display); font-weight: var(--ae-display-weight); letter-spacing: -0.03em; /* (v6.0.0) Archivo ancho */
   font-size: clamp(1.9rem, 4vw + 1rem, 2.6rem);
   line-height: 1.05;
-  text-shadow: 0 4px 0 var(--ink);
+  /* (v6.0.0) Sin el contorno marino: azul marino sobre el cielo (de noche, claro con una sombra suave) */
+  color: var(--ink);
+  text-shadow: 0 1px 12px rgba(255, 255, 255, 0.55);
   margin: 4px 0 16px;
 }
+html[data-theme="dark"] .view__title { color: #EAF1FB; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55); }
 .view__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-6); flex-wrap: wrap; }
 .view__head .view__title { margin-bottom: 16px; }
 .view--focus { display: grid; gap: var(--sp-10); }
-.view--paper { --pp-line: #E3E9F2; --pp-muted: #5E6E86; --pp-orange: #FF9600; --pp-orange-soft: #FFE2BD; color: var(--text); }
+.view--paper { --pp-line: rgba(13, 35, 70, 0.10); --pp-muted: #4A5A78; --pp-orange: #FF9600; --pp-orange-soft: #FFE2BD; color: var(--text); }
 /* Backwards y no both: al terminar no se queda con un transform (si no, las ventanas del celular
    quedaban atrapadas dentro de la sección en vez de cubrir la pantalla) */
 .view--paper:not([hidden]) { animation: paper-in .28s ease-out backwards; }
@@ -33,7 +36,7 @@
 /* Y mientras la animación corre (0,28 s) tampoco: si tocabas un botón de sección justo al
    llegar a Progreso, la ventana salía chiquita y corrida (atrapada por el transform) hasta que terminaba */
 .sheet-open .view--paper:not([hidden]) { animation: none; }
-html[data-theme="dark"] .view--paper { --pp-line: #2A3B5F; --pp-muted: #A7B5CD; --pp-orange-soft: #5A3A12; }
+html[data-theme="dark"] .view--paper { --pp-line: rgba(255, 255, 255, 0.14); --pp-muted: #A9B8D2; --pp-orange-soft: #5A3A12; }
 
 /* =====================================================================
    Rejillas de cada vista

@@ -94,50 +94,52 @@
 /* =====================================================================
    Botones
    ===================================================================== */
+/* (v6.0.0) Aurora Editorial (COMPONENTES.md, «Botones»): píldoras sin el contorno marino.
+   · Dorado: degradado suave con su escalón dorado oscuro; al tocarlo se hunde 2 px, como antes.
+   · Cristal (--paper): fondo claro con un filo de luz, sin escalón.
+   · Menta y coral: los mismos colores de siempre, más suaves. Todo mide al menos 44 px de alto. */
 .btn {
-  --btn-bg: var(--paper);
-  --btn-fg: var(--ink);
-  --btn-edge: #9FB4D1;
+  --btn-bg: var(--card-soft);
+  --btn-fg: var(--text);
+  --btn-edge: transparent;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-4);
-  min-height: 46px;
-  padding: 0.55em 1.1em;
-  font-family: var(--font-display); font-weight: var(--ae-display-ui-weight);
-  font-size: 1.05rem;
-  line-height: 1.1;
-  letter-spacing: 0.01em;
+  min-height: 48px;
+  padding: 0.55em 1.25em;
+  font-family: var(--font-body); font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.15;
   color: var(--btn-fg);
   background: var(--btn-bg);
-  border: var(--line);
-  border-radius: var(--r-md);
-  box-shadow: 0 5px 0 var(--btn-edge), inset 0 -4px 0 rgba(13, 35, 70, 0.14);
+  border: 0;
+  border-radius: var(--r-pill);
+  box-shadow: 0 4px 0 var(--btn-edge);
   cursor: pointer;
   user-select: none;
-  transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.15s ease;
+  transition: transform var(--ae-dur-press) ease, box-shadow var(--ae-dur-press) ease, filter 0.15s ease;
 }
-.btn:hover { filter: brightness(1.05); }
-.btn:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 var(--btn-edge), inset 0 -2px 0 rgba(13, 35, 70, 0.14);
-}
+.btn:hover { filter: brightness(1.04); }
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--btn-edge); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.4); }
-.btn--gold { --btn-bg: var(--gold); --btn-edge: var(--gold-edge); }
-.btn--mint { --btn-bg: var(--mint); --btn-edge: #128A62; }
-.btn--coral { --btn-bg: var(--coral); --btn-edge: #A8294A; --btn-fg: #fff; text-shadow: 0 2px 0 rgba(13, 35, 70, 0.55); }
-.btn--paper { --btn-bg: var(--paper); --btn-edge: #9FB4D1; }
-.btn--sm { min-height: 40px; font-size: 0.95rem; padding: 0.45em 0.9em; border-radius: var(--r-sm); box-shadow: 0 4px 0 var(--btn-edge); }
-.btn--sm:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--btn-edge); }
-.btn--xl { min-height: 62px; font-size: 1.45rem; padding: 0.5em 1.4em; border-radius: 18px; box-shadow: 0 7px 0 var(--btn-edge), inset 0 -6px 0 rgba(13, 35, 70, 0.16); }
-.btn--xl:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 1px 0 var(--btn-edge), inset 0 -3px 0 rgba(13, 35, 70, 0.16); }
+.btn--gold { --btn-bg: linear-gradient(180deg, var(--ae-gold-soft), var(--gold)); --btn-fg: var(--ink); --btn-edge: var(--gold-deep); }
+.btn--mint { --btn-bg: linear-gradient(180deg, #D8F6E0, var(--ae-mint)); --btn-fg: #0E4A39; --btn-edge: #7FD6B4; }
+.btn--coral { --btn-bg: var(--ae-coral); --btn-edge: #A8294A; --btn-fg: #fff; }
+.btn--paper { --btn-bg: var(--card-soft); --btn-edge: transparent; box-shadow: inset 0 0 0 1px var(--card-line-2); }
+.btn--paper:active:not(:disabled) { transform: scale(0.97); box-shadow: inset 0 0 0 1px var(--card-line-2); }
+html[data-theme="dark"] .btn--paper { --btn-bg: rgba(36, 52, 84, 0.92); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+.btn--sm { min-height: 44px; font-size: 0.9rem; padding: 0.4em 1em; }
+.btn--sm:active:not(:disabled) { transform: translateY(2px); }
+.btn--xl { min-height: 62px; font-size: 1.0625rem; padding: 0.5em 1.6em; box-shadow: 0 4px 0 var(--btn-edge), 0 12px 26px rgba(13, 35, 70, 0.16); }
+.btn--xl:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--btn-edge); }
 .btn--icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 a.btn { text-decoration: none; }
 .panel__head .btn--sm { flex: 0 0 auto; }
 .skin .btn--sm { font-size: 0.85rem; padding: 0.4em 0.7em; }
 .dlg--onb .dlg__actions .btn { width: 100%; }
 .dlg--rankup .dlg__actions .btn { min-width: 60%; }
-.btn--crown { --btn-bg: #FFE27A; --btn-edge: var(--gold-edge); }
+.btn--crown { --btn-bg: linear-gradient(180deg, #FFF1B8, #FFE27A); --btn-fg: var(--ink); --btn-edge: var(--gold-edge); }
 .dlg--onb-photo .dlg__actions .btn { width: auto; flex: 1 1 140px; }
 /* Botones claros → oscuros (los dorados y de menta no cambian) */
-html[data-theme="dark"] .btn:not(.btn--gold):not(.btn--mint):not(.btn--coral):not(.btn--crown) { --btn-fg: var(--text); --btn-edge: #0A1326; border-color: #3A4E78; }
+html[data-theme="dark"] .btn:not(.btn--gold):not(.btn--mint):not(.btn--coral):not(.btn--crown) { --btn-fg: var(--text); --btn-edge: transparent; }
 .board-status .btn { margin-top: 14px; }
 .tray-revive .btn { display: inline-flex; align-items: center; gap: var(--sp-3); }
 
@@ -1210,7 +1212,10 @@ html[data-theme="dark"] .tray-pet.is-current { background: rgba(189, 232, 196, 0
 .prog__block { display: grid; gap: var(--sp-5); }
 .prog__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); flex-wrap: wrap; }
 /* Títulos de Progreso: van sobre el paisaje, como los demás títulos */
-.prog__title { font-family: var(--font-display); font-weight: var(--ae-display-weight); letter-spacing: -0.02em; font-size: 1.45rem; color: #fff; text-shadow: 0 3px 0 var(--ink); }
+.prog__title { font-family: var(--font-display); font-weight: var(--ae-display-weight); letter-spacing: -0.03em; font-size: 1.3rem; color: var(--ink); text-shadow: 0 1px 12px rgba(255, 255, 255, 0.55); }
+html[data-theme="dark"] .prog__title { color: #EAF1FB; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55); }
+/* (v6.0.0) De noche, el título que queda sobre el cielo claro del día va en una cápsula oscura para leerse (fuera de las ventanas) */
+html[data-theme="dark"] .prog__head .prog__title:not([data-sheet] .prog__title) { padding: 2px 12px; border-radius: var(--r-pill); background: rgba(20, 32, 55, 0.82); text-shadow: none; }
 .prog__meta, .view--paper .cal__meta { font-size: 0.88rem; font-weight: 700; color: var(--pp-muted); }
 .prog__card { background: var(--surface); border: 2px solid var(--pp-line); border-radius: 18px; padding: 16px; }
 .prog__card, .streak-card, .view--paper .ladder, .hero { box-shadow: var(--card-shadow); }
@@ -2181,6 +2186,136 @@ html[data-theme="dark"] :is(.premium__warn, #premiumStatus.is-warn) { background
 .dlg--gate::backdrop { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 /* =====================================================================
+   Aurora: Progreso, Ranking y Perfil (v6.0.0)
+   Lo que cambia de aspecto en las tres vistas y sus 7 hojas, encima de lo de cada sección
+   (tableros AE-Progreso, AE-Ranking, AE-Perfil y AV-*). Las tarjetas ya son de cristal por los tokens;
+   aquí van los acentos: títulos editoriales, mosaicos pastel, la pastilla azul marino de lo elegido,
+   los botones dorados en píldora y las filas sin borde.
+   ===================================================================== */
+/* Tarjetas sin el borde gris de 2 px: un filo de luz por dentro */
+.panel, .profile-card, .prog__card, .streak-card, .view--paper .ladder, .seg, .sheet-tile, .notice, .board__label, .soon__icon {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow);
+}
+.prog__card, .streak-card, .view--paper .ladder { background: var(--card); }
+.panel__title, .cal__title, .sheet-tile__text b, .ladder summary { font-weight: var(--ae-display-weight); letter-spacing: -0.02em; }
+/* La pestaña elegida (Esta semana / Esta temporada, Calendario / 7 días): azul marino */
+.seg { padding: 4px; }
+.seg__btn { min-height: 44px; font-family: var(--font-body); font-weight: 800; font-size: 0.8125rem; color: var(--ae-ink-2); }
+.seg__btn[aria-selected="true"] { background: var(--ink); color: #FFFFFF; box-shadow: none; }
+html[data-theme="dark"] .seg__btn[aria-selected="true"] { background: #F4F7FC; color: var(--ink); }
+.mini-seg, .view--paper .mini-seg { background: var(--card-soft); }
+.mini-seg__btn[aria-selected="true"], .view--paper .mini-seg__btn[aria-selected="true"] { background: var(--ink); color: #FFFFFF; box-shadow: none; }
+html[data-theme="dark"] .mini-seg { background: rgba(255, 255, 255, 0.09); }
+html[data-theme="dark"] .mini-seg__btn[aria-selected="true"], html[data-theme="dark"] .view--paper .mini-seg__btn[aria-selected="true"] { background: #F4F7FC; color: var(--ink); }
+/* Los botones de las secciones (Tu estudio, Historial, Compañeros…): mosaicos pastel, uno de cada color */
+.sheet-tile { border-radius: 22px; }
+.sheet-tile:nth-child(4n + 1) { background: linear-gradient(160deg, #FFE6CF, #FFCC9E); }
+.sheet-tile:nth-child(4n + 2) { background: linear-gradient(160deg, #E3F0FF, #B5D9FF); }
+.sheet-tile:nth-child(4n + 3) { background: linear-gradient(160deg, #EFE8FF, #CDBAFF); }
+.sheet-tile:nth-child(4n + 4) { background: linear-gradient(160deg, #DDF3E2, #BDE8C4); }
+.sheet-tile, .sheet-tile .sheet-tile__text small { color: var(--ink); }
+.sheet-tile .sheet-tile__text small { color: #3A4A66; }
+.sheet-tile__icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-round); background: rgba(255, 255, 255, 0.8); }
+.sheet-tile:active { transform: scale(0.97); }
+.sheet-tile__text { min-width: 0; }
+.sheet-tile__text b { font-size: 0.85rem; letter-spacing: -0.03em; } /* «Compañeros» y «Temporadas» caben en 393 px */
+/* En el tema oscuro los mosaicos siguen siendo pastel, así que su texto se queda en tinta (≥ 7:1) */
+html[data-theme="dark"] .sheet-tile, html[data-theme="dark"] .sheet-tile .sheet-tile__text b { color: var(--ink); }
+html[data-theme="dark"] .sheet-tile .sheet-tile__text small { color: #3A4A66; }
+
+/* --- Progreso --- */
+.hero { border-radius: 30px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), var(--card-shadow); }
+.hero__name { font-weight: var(--ae-display-weight); letter-spacing: -0.04em; text-transform: uppercase; }
+.view--paper .xpbar--hero { height: 8px; background: rgba(13, 35, 70, 0.12); }
+.view--paper .xpbar--hero .xpbar__fill { background: linear-gradient(90deg, var(--ae-amber), var(--gold-deep)); }
+.streak-card { border-radius: 24px; }
+.streak-card__icon { border-radius: var(--r-round); }
+.streak-card__n { font-weight: var(--ae-display-weight); letter-spacing: -0.03em; }
+.view--paper .ladder { border-radius: 24px; }
+.ladder__item.is-current, .view--paper .ladder__item.is-current { background: var(--ae-amber); box-shadow: none; }
+/* Misiones: filas en una tarjeta, con el botón dorado en píldora */
+.view--paper .missions { background: var(--card); border-radius: 24px; box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
+.view--paper .mission + .mission { border-top: 1px solid var(--pp-line); }
+.view--paper .mission__icon { border-radius: var(--r-round); background: var(--card-soft); }
+.mission .btn--gold { border: 0; border-radius: var(--r-pill); min-height: 44px; box-shadow: 0 3px 0 var(--gold-deep); }
+.mission.is-ready .mission__claim { animation: none; }
+/* Tu estudio: el calendario y la gráfica */
+.cal__arrow { width: 44px; height: 44px; border: 0; background: var(--card-soft); box-shadow: none; }
+.cal__arrow:active:not(:disabled) { transform: scale(0.97); box-shadow: none; }
+/* Historial: filas con línea fina y el XP en dorado oscuro */
+.hist + .hist { border-top: 1px solid var(--pp-line, rgba(13, 35, 70, 0.10)); }
+.hist__xp { font-weight: var(--ae-display-weight); }
+/* Logros: medallas pastel según la rareza; las que faltan, en gris con borde punteado */
+.badge { border-radius: 22px; background: var(--card-soft); box-shadow: none; border: 0; }
+.badge.is-got { background: color-mix(in srgb, var(--rar) 16%, #FFFFFF); color: var(--ink); box-shadow: none; }
+.badge.is-got .badge__icon { background: #FFFFFF; box-shadow: none; }
+html[data-theme="dark"] .badge.is-got .badge__icon { background: rgba(255, 255, 255, 0.9); }
+/* Temas del reloj: tarjetas sin borde; el que usas, filo dorado */
+.skin { border: 0; border-radius: 22px; background: var(--card-soft); box-shadow: none; }
+.skin.is-using { background: var(--ae-amber); color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold-deep); }
+.skin.is-using .skin__using, .companion-card.is-using .skin__using { color: #075A40; } /* 6:1 sobre ámbar */
+.skin.is-premium { background: linear-gradient(160deg, #FFF6DA, #FFEAB0); color: var(--ink); }
+.skin__preview { border-width: 2px; }
+html[data-theme="dark"] .skin.is-using { background: var(--ae-amber); }
+html[data-theme="dark"] .skin.is-using .skin__using { color: #075A40; }
+html[data-theme="dark"] .skin.is-premium { background: linear-gradient(160deg, #FFF6DA, #FFEAB0); }
+html[data-theme="dark"] .skin.is-premium .skin__locked { color: #4A5A78; }
+/* Temporadas: filas sin borde */
+.season-row { border: 0; border-radius: 18px; background: var(--card-soft); }
+
+/* --- Ranking --- */
+/* El podio: los bloques pastel (oro, glaciar y durazno) sin el contorno marino */
+.podium__block { border: 0; border-radius: 24px 24px 0 0; box-shadow: none; color: var(--ink); font-weight: var(--ae-display-weight); }
+.podium__spot--1 .podium__block { background: linear-gradient(180deg, #FFF1C9, var(--ae-amber)); }
+.podium__spot--2 .podium__block { background: linear-gradient(180deg, #E3F0FF, var(--ae-glacier)); }
+.podium__spot--3 .podium__block { background: linear-gradient(180deg, #FFE6CF, var(--ae-peach)); }
+.podium__min { color: var(--ink); text-shadow: 0 1px 10px rgba(255, 255, 255, 0.7); font-weight: var(--ae-display-weight); }
+html[data-theme="dark"] .podium__min { color: #FFD47A; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+.podium__nick { color: var(--ink); text-shadow: 0 1px 8px rgba(255, 255, 255, 0.7); }
+html[data-theme="dark"] .podium__nick { color: #EAF1FB; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+/* Sobre el cielo claro del día, el nombre y los minutos van en una cápsula oscura para leerse */
+html[data-theme="dark"] .podium__nick, html[data-theme="dark"] .podium__min { padding: 2px 8px; border-radius: var(--r-pill); background: rgba(20, 32, 55, 0.82); text-shadow: none; }
+.podium__spot.is-you .podium__nick { color: #8A5D00; }
+html[data-theme="dark"] .podium__spot.is-you .podium__nick { color: #FFD47A; }
+.podium__spot .row__more { color: var(--ink); text-shadow: none; }
+html[data-theme="dark"] .podium__spot .row__more { color: #EAF1FB; }
+/* Las filas: cristal, con tu fila en ámbar */
+.row { min-height: 54px; border: 0; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line); }
+.row__pos { font-weight: var(--ae-display-weight); color: var(--text); }
+.row.is-you { background: var(--ae-amber); color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold); }
+.row__more { min-width: 44px; min-height: 44px; }
+.row--gap { color: var(--ink); text-shadow: none; }
+html[data-theme="dark"] .row--gap { color: #EAF1FB; }
+.board-ok { border: 0; border-radius: 18px; }
+/* «Llega pronto», «Únete», el error con Reintentar y lo vacío: tarjeta clara con el ícono en un círculo */
+.soon__icon { border: 0; }
+.report-reason { border: 0; border-radius: 18px; background: var(--card-soft); }
+.report-reason:has(input:checked) { box-shadow: inset 0 0 0 2px var(--ae-coral); }
+html[data-theme="dark"] .report-reason { background: rgba(255, 255, 255, 0.09); }
+
+/* --- Perfil --- */
+.profile-card { border-radius: 28px; }
+.profile-card .avatar--lg, .profile-card .avatar { background: var(--ae-mint); box-shadow: 0 0 0 3px var(--gold); border: 0; }
+.profile-card__nick { font-weight: var(--ae-display-weight); letter-spacing: -0.03em; }
+.profile-card__comp { color: #8A4B00; }
+.stat { border-radius: 18px; background: var(--card-soft); }
+.stat dd { font-weight: var(--ae-display-weight); letter-spacing: -0.03em; }
+/* Compañeros: tarjetas pastel (el activo, con su filo dorado) */
+.companion-card { border: 0; border-radius: 24px; background: var(--card-soft); box-shadow: none; }
+.companion-card.is-unlocked { background: linear-gradient(160deg, #EFE8FF, #CDBAFF); color: var(--ink); box-shadow: none; }
+.companion-card.is-unlocked:nth-child(3n + 2) { background: linear-gradient(160deg, #E3F0FF, #B5D9FF); }
+.companion-card.is-unlocked:nth-child(3n) { background: linear-gradient(160deg, #FFE6CF, #FFCC9E); }
+.companion-card.is-using { background: linear-gradient(160deg, #DDF3E2, #BDE8C4); box-shadow: inset 0 0 0 2px var(--gold); }
+.companion-card.is-unlocked .companion-card__how, .companion-card.is-unlocked .companion-card__lock { color: #3A4A66; }
+.companion-card__tag { border: 0; background: var(--ink); color: var(--gold); }
+html[data-theme="dark"] .companion-card.is-using { background: linear-gradient(160deg, #DDF3E2, #BDE8C4); }
+html[data-theme="dark"] .companion-card.is-using .skin__using { color: #075A40; }
+.gift-pet { border: 0; border-radius: 22px; background: var(--card-soft); box-shadow: none; }
+.gift-pet[aria-checked="true"] { background: var(--ink); color: #FFFFFF; box-shadow: none; }
+html[data-theme="dark"] .gift-pet[aria-checked="true"] { background: #F4F7FC; color: var(--ink); }
+
+/* =====================================================================
    Modo oscuro: lo que comparten varios componentes
    ===================================================================== */
 /* Reglas html[data-theme="dark"] :is(…) que cambian lo mismo en varios componentes a la vez.
@@ -2193,6 +2328,7 @@ html[data-theme="dark"] :is(.preset[aria-checked="true"], .sound-chip.is-on, .ro
 html[data-theme="dark"] :is(.acc-input, .stat, .skin, .badge, .day-chip, .stepper__btn, .stepper__input, .switch__ui, .choice__dot, .country-list, .hist__tag) { border-color: #3A4E78; }
 html[data-theme="dark"] :is(.notice, .board__label) { background: rgba(20, 32, 55, 0.94); color: var(--text); }
 html[data-theme="dark"] :is(.custom, .mission.is-ready) { background: #2C2A1C; }
+html[data-theme="dark"] .view--paper .mission.is-ready { background: transparent; } /* (v6.0.0) las misiones van todas en una tarjeta, sin franja */
 
 /* =====================================================================
    Desde 560 px de ancho
@@ -2405,7 +2541,7 @@ html[data-theme="dark"] :is(.custom, .mission.is-ready) { background: #2C2A1C; }
   .sheet-tile:focus-visible { outline: 3px solid var(--focus, #2D68BC); outline-offset: 2px; }
   .sheet-tile__icon { font-size: 1.6rem; line-height: 1; }
   .sheet-tile__text { display: grid; min-width: 0; }
-  .sheet-tile__text b { font-family: var(--font-display); font-weight: var(--ae-display-ui-weight); font-size: 1.05rem; line-height: 1.1; }
+  .sheet-tile__text b { font-family: var(--font-display); font-weight: var(--ae-display-ui-weight); font-size: 0.85rem; line-height: 1.1; }
   .sheet-tile__text small { color: var(--card-muted); font-weight: 700; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* (v6.0.0) Cierre circular de 44 px */
   .sheet-close { display: grid; place-items: center; margin-left: auto; width: 44px; height: 44px; border-radius: var(--r-round); font-size: 1.5rem; line-height: 1; }

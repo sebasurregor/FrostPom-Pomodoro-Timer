@@ -130,3 +130,20 @@ test('aurora fase 4: Enfocar con reloj Aurora, sonidos en chips y el reproductor
     }
   }
 });
+
+test('Fase 5: Progreso, Ranking y Perfil con tarjetas de cristal y botones en píldora', () => {
+  const tok = read('css/tokens.css');
+  assert.match(tok, /--card: rgba\(255, 255, 255, 0\.82\);/, 'tarjetas de cristal claras');
+  assert.match(tok, /--card: rgba\(20, 32, 55, 0\.80\);/, 'tarjetas de cristal de noche');
+  const comp = read('css/components.css');
+  assert.match(comp, /Aurora: Progreso, Ranking y Perfil \(v6\.0\.0\)/);
+  assert.match(comp, /\.btn \{[^}]*border-radius: var\(--r-pill\);/, 'botones en píldora');
+  assert.match(comp, /\.btn \{[^}]*min-height: 48px;/);
+  assert.match(comp, /\.btn--sm \{ min-height: 44px;/, 'los botones pequeños siguen midiendo 44 px');
+  assert.match(comp, /\.seg__btn\[aria-selected="true"\] \{ background: var\(--ink\);/);
+  assert.match(comp, /html\[data-theme="dark"\] \.sheet-tile, html\[data-theme="dark"\] \.sheet-tile \.sheet-tile__text b \{ color: var\(--ink\); \}/, 'mosaicos pastel legibles de noche');
+  assert.match(comp, /\.btn--crown \{[^}]*--btn-fg: var\(--ink\);/);
+  // Los ids que usa el JS de estas vistas siguen en su sitio
+  const html = read('index.html');
+  for (const id of ['view-progreso', 'view-ranking', 'view-perfil']) assert.match(html, new RegExp(`id="${id}"`), `#${id}`);
+});
