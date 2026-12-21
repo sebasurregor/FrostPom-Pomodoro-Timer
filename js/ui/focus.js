@@ -23,6 +23,8 @@ import { pic } from './pics.js';
 import { onStudyStart, onStudyRecorded, onStudyDropped } from './board-ui.js';
 import * as LIVE from './live.js';
 import * as ADS_UI from './ads-ui.js';
+import { sessionDone } from './session-done.js';
+import { keypadDialog } from './keypad.js';
 import { state, mutate, prefs, today, session, isPremium, poleNow } from './context.js';
 import { t, tr } from '../i18n.js';
 
@@ -213,7 +215,9 @@ function celebrate(rec, res) {
     FX.sfx.complete();
     mascotPop('saludo', $('#mainBtn'));
     buddySays();
-    FX.buzz([60, 40, 60]);
+    FX.haptic('success');
+    // (v6.0.0) Lo raro se celebra en grande: tu PRIMER pomodoro trae confeti; los demás, un saludo tranquilo
+    if (state.sessions.filter((x) => x.completed).length === 1) FX.confetti({ count: 120 });
     const next = state.settings.autoBreak ? 'Ahora toca descansar.' : 'Empieza tu descanso cuando quieras.';
     notify('¡Sesión completa!', res.reward.xp ? `${t('Ganaste {n} XP.', { n: res.reward.xp })} ${tr(next)}` : next);
     setTimeout(maybeAskExactAlarms, 4000); // (v4.6) Android: aviso puntual del final (si no se pudo preguntar al empezar)
@@ -247,6 +251,18 @@ function afterRecord(rec, { auto }) {
     Promise.resolve(ad || new Promise((r) => setTimeout(r, 1600))).then(() => {
       if (session.state.status === 'idle') startOrToggle({ auto: true });
     });
+  }
+  // (v6.0.0) Aurora: «Sesión completada» (js/ui/session-done.js), solo cuando el descanso espera.
+  // Sus botones hacen lo mismo que el botón principal («Empezar descanso») o «Saltar descanso».
+  if (live && !autoNext && rec.mode === 'study' && document.visibilityState !== 'hidden') {
+    const breakMin = Math.max(1, Math.round((session.state.durationSec || 0) / 60));
+    Promise.resolve(ad).then(() => sessionDone(rec, res, { breakMin })).then((v) => {
+      // Si mientras tanto empezó otro bloque (aquí, en el widget o en otro aparato), no se toca
+      if (session.state.status !== 'idle' || session.state.mode === 'study') return;
+      if (v === 'break') startOrToggle();
+      else if (v === 'skip') skip();
+      else if (v === 'missions') location.hash = '#/progreso';
+    }).catch(() => {});
   }
 }
 
@@ -297,14 +313,20 @@ function afterDurationChange() {
   if (!session.syncDuration()) toast('El cambio se aplicará en el siguiente bloque.');
 }
 
-function openCustomizer() {
-  if (state.settings.preset !== C.CUSTOM_PRESET) choosePreset(C.CUSTOM_PRESET);
-  const first = $('#customPanel .stepper__input');
-  if (first) {
-    first.focus({ preventScroll: true });
-    first.select();
-    $('#customPanel').scrollIntoView({ behavior: FX.motionOff() ? 'auto' : 'smooth', block: 'center' });
-  }
+/**
+ * (v6.0.0) Aurora (AN-personalizar): «Personalizar» abre el teclado para escribir los minutos.
+ * Al guardar se usan los mismos límites de siempre (E.setCustomMinutes).
+ */
+async function openCustomizer() {
+  const r = await keypadDialog();
+  if (r === 'premium') { premiumDialog(); return; }
+  if (!r) return;
+  mutate((s) => {
+    E.setCustomMinutes(s, 'customStudyMin', r.study, today());
+    E.setCustomMinutes(s, 'customBreakMin', r.brk, today());
+  });
+  afterDurationChange();
+  closeSheet();
 }
 
 export function renderPresets() {

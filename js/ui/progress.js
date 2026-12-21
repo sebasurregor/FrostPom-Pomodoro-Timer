@@ -15,6 +15,7 @@ import { config } from '../config.js';
 import { seasonFor, daysLeft } from '../season.js';
 import { renderActivity } from './activity.js';
 import { pic } from './pics.js';
+import { icon } from './icons.js';
 import { lostNow, lostStreakDialog } from './streak.js';
 import { t, tr, locale, isSpanish, isEnglish } from '../i18n.js';
 import { penguin } from './companions.js';
@@ -30,7 +31,7 @@ const svgEl = (tag, attrs = {}) => {
 };
 
 /** Las 7 claves de esta semana, de lunes a domingo. */
-function weekKeys(now = new Date()) {
+export function weekKeys(now = new Date()) {
   const monday = U.addDays(now, -((now.getDay() + 6) % 7));
   return Array.from({ length: 7 }, (_, i) => U.dateKey(U.addDays(monday, i)));
 }
@@ -66,7 +67,7 @@ function weekRangeLabel(keys) {
 }
 
 /** Letras de los días (L M X J V S D en español). */
-function weekdayLetters(keys) {
+export function weekdayLetters(keys) {
   if (isSpanish) return ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
   try {
     const fmt = new Intl.DateTimeFormat(locale, { weekday: 'narrow' });
@@ -137,10 +138,10 @@ function renderShowcase() {
       h('div', { class: 'hero', vars: { '--rank-a': r.colors.a, '--rank-b': r.colors.b } },
         rankHead,
         h('div', { class: 'stat-tiles' },
-          statTile('stat-tile--today', pic('fuego', 20), tr('Hoy'), compactMin(dayMin(t0)), U.plural(daySessions(t0), 'sesión', 'sesiones')),
+          statTile('stat-tile--today', icon('sun', 20), tr('Hoy'), compactMin(dayMin(t0)), U.plural(daySessions(t0), 'sesión', 'sesiones')),
           streakTile,
-          statTile('stat-tile--week', pic('reloj', 18), tr('Semana'), compactMin(weekMin), tr('tiempo estudiado')),
-          statTile('stat-tile--sessions', pic('copo', 20), tr('Sesiones'), fmtInt(weekSes), weekSes ? t('media {time}', { time: U.formatMinutes(weekMin / weekSes) }) : tr('esta semana')))));
+          statTile('stat-tile--week', icon('calendar', 20), tr('Semana'), compactMin(weekMin), tr('tiempo estudiado')),
+          statTile('stat-tile--sessions', icon('layers', 20), tr('Sesiones'), fmtInt(weekSes), weekSes ? t('media {time}', { time: U.formatMinutes(weekMin / weekSes) }) : tr('esta semana')))));
   }
 
   // Todos los rangos (ventana «Rangos»)
@@ -234,8 +235,15 @@ function claimMission(id, btn) {
   const anchor = btn.getBoundingClientRect();
   const res = mutate((s) => E.claimMission(s, id, today()));
   if (res.ok) {
-    FX.confetti({ x: anchor.left + anchor.width / 2, y: anchor.top, count: 40, spread: 0.6 });
-    mascotPop('amor', $('#missionList'), 2200);
+    // (v6.0.0) Reclamar una misión es de todos los días: la gema vuela a tus gemas de arriba y ya.
+    // El confeti queda para lo raro: completar las misiones del día.
+    FX.flyTo(btn, $('#hudGems'));
+    FX.haptic('success');
+    const all = G.dailyMissions(today()).every((m) => state.progress.claimed[m.id]);
+    if (all) {
+      FX.confetti({ x: anchor.left + anchor.width / 2, y: anchor.top, count: 60, spread: 0.6 });
+      mascotPop('amor', $('#missionList'), 2200);
+    }
   }
 }
 
@@ -258,9 +266,10 @@ function renderHistory() {
     h('div', { class: 'hist__main' },
       h('b', { text: t('{time} de estudio', { time: U.formatMinutes(s.actualSec / 60) }) }),
       h('span', { class: 'hist__meta', text: U.formatDateTime(s.startedAt) })),
-    h('span', { class: `hist__tag${s.completed ? ' is-full' : ''}`, text: s.completed ? 'Completa' : 'Guardada antes' }),
+    // (v6.0.0) Una etiqueta solo cuando dice algo: casi todas son completas, así que se marca la excepción
+    s.completed ? null : h('span', { class: 'hist__tag', text: 'Guardada antes' }),
     h('span', { class: 'hist__xp', text: `+${s.xp} XP` }),
-    h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('Eliminar la sesión del {date}', { date: U.formatDateTime(s.startedAt) }), onclick: () => deleteSession(s) }, pic('quitar', 22)))));
+    h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('Eliminar la sesión del {date}', { date: U.formatDateTime(s.startedAt) }), onclick: () => deleteSession(s) }, icon('trash', 18)))));
 }
 
 async function deleteSession(s) {

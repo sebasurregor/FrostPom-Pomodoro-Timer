@@ -22,6 +22,7 @@ from datetime import datetime, timedelta, timezone
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit
 from _sheets import patch as sheets_patch
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
@@ -172,12 +173,12 @@ def toasts(pg):
 
 
 def register(pg, user, birth, email=''):
-    pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
     if email:
         pg.fill('#accEmail', email)
-    pg.click("#dlg button:has-text('Crear cuenta'), #dlg button:has-text('Create account')")
+    onb_submit(pg, 'Crear cuenta', 'Create account')
     pg.wait_for_timeout(1200); pg.clock.run_for(800)
 
 
@@ -185,14 +186,16 @@ def close_dialogs(pg, n=8):
     for _ in range(n):
         if not dlg_open(pg):
             return
-        if 'Ponle' in title(pg) or 'Put a face' in title(pg):
+        if pg.is_visible('#dlg .paywall__close'):  # (v6.0.0) el paywall se cierra con la X (nunca comprar sin querer)
+            pg.click('#dlg .paywall__close')
+        elif 'Ponle' in title(pg) or 'Put a face' in title(pg):
             pg.click("#dlg button:has-text('Ahora no'), #dlg button:has-text('Not now')")
         elif 'mascota de regalo' in title(pg) or 'gift pet' in title(pg):
-            pg.click('#dlg .dlg__actions button:first-child')  # "Luego"
+            (pg.click('#dlg .dlg__actions button:first-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))  # "Luego"
         elif title(pg) in ('FrostPom Premium', 'La prueba gratis de Premium terminó'):
-            pg.click('#dlg .dlg__actions button:first-child')  # "Ahora no" (nunca comprar sin querer)
+            (pg.click('#dlg .dlg__actions button:first-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))  # "Ahora no" (nunca comprar sin querer)
         else:
-            pg.click('#dlg .dlg__actions button:last-child')
+            (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))
         pg.wait_for_timeout(300); pg.clock.run_for(400)
 
 
@@ -301,11 +304,12 @@ with sync_playwright() as p:
     check(conf and conf[0][2] == {'apiKey': 'goog_PRUEBA_publica', 'appUserID': uid, 'automaticDeviceIdentifierCollectionEnabled': False},
           f'RevenueCat solo recibe el id de la cuenta (nunca el correo) y sin identificadores de publicidad ({conf[:1]})')
     txt = body(pg)
-    check('US$ 19,99 al año' in txt and 'Ahorra 44 %' in txt and 'Equivale a US$ 1,67 al mes' in txt and 'US$ 2,99 al mes' in txt,
+    # (v6.0.0) Paywall: lo que se cobra en grande, el equivalente al mes pequeño y una sola etiqueta de ahorro
+    check('US$ 19,99/año' in txt and 'Ahorra 44 %' in txt and 'US$ 1,67 al mes' in txt and 'US$ 2,99/mes' in txt,
           'los planes con el precio de Google: anual (ahorra 44 %) y mensual')
-    check('DE POR VIDA' in txt.upper() and 'US$ 29,99, un solo pago' in txt and 'Para siempre' in txt,
-          '(v4.9.0) y el de por vida: US$ 29,99, un solo pago')
-    pg.click('#dlg .plan[data-plan="lifetime"]'); pg.wait_for_timeout(150)
+    check(pg.is_visible('#playForever') and 'De por vida, US$ 29,99' in pg.inner_text('#playForever') and len(pg.query_selector_all('#dlg .plan')) == 2,
+          '(v6.0.0) el de por vida va como enlace tranquilo: «¿Prefieres un solo pago? De por vida, US$ 29,99»')
+    pg.click('#playForever'); pg.wait_for_timeout(150)
     check('un solo pago' in pg.inner_text('#playTerms') and 'sin renovaciones' in pg.inner_text('#playTerms') and pg.inner_text('#dlg [data-primary="true"]') == 'Comprar de por vida, US$ 29,99',
           'de por vida: las condiciones dicen «un solo pago, sin renovaciones» y el botón «Comprar de por vida»')
     pg.screenshot(path=f'{SHOTS}/play-de-por-vida.png')
@@ -313,7 +317,7 @@ with sync_playwright() as p:
     terms = pg.inner_text('#playTerms')
     check('7 días gratis' in terms and 'renovación automática' in terms and 'Google Play → Suscripciones' in terms and 'no se cobra nada' in terms,
           'antes de pagar se dice claro: prueba gratis, renovación automática y cómo cancelar')
-    check(pg.inner_text('#dlg [data-primary="true"]') == 'Empezar 7 días gratis', 'el botón dice «Empezar 7 días gratis»')
+    check(pg.inner_text('#dlg [data-primary="true"]') == 'Empezar prueba gratis' and pg.is_visible('#trialLine'), '(v6.0.0) el botón dice «Empezar prueba gratis» y se ve la línea de la prueba (hoy, aviso, primer cobro)')
     pg.screenshot(path=f'{SHOTS}/play-comprar.png')
     pg.click('#dlg .plan[data-plan="monthly"]'); pg.wait_for_timeout(150)
     check('US$ 2,99 al mes' in pg.inner_text('#playTerms') and pg.get_attribute('#dlg .plan[data-plan="monthly"]', 'aria-checked') == 'true',
@@ -407,7 +411,7 @@ with sync_playwright() as p:
           'sin conexión con Google Play: lo dice y ofrece reintentar (nunca un precio inventado)')
     pg.evaluate("window.__cap.rc.offline = false")
     pg.click("#dlg button:has-text('Reintentar')"); pg.wait_for_timeout(500); pg.clock.run_for(800)
-    check('US$ 2,99 al mes' in body(pg), 'al reintentar con conexión, aparecen los precios')
+    check('US$ 2,99/mes' in body(pg), 'al reintentar con conexión, aparecen los precios')
     # Sin la prueba gratis (ya la usó en otra cuenta de Google): el botón dice el precio
     close_dialogs(pg)
     pg.evaluate("window.__cap.rc.trial = false")
@@ -432,7 +436,7 @@ with sync_playwright() as p:
     close_dialogs(pg)
     open_premium(pg)
     txt = body(pg)
-    check(pg.inner_text('#dlg [data-primary="true"]') == 'Start 7 days free' and 'Restore purchases' in txt and 'Save 44%' in txt and 'renewing automatically' in txt,
+    check(pg.inner_text('#dlg [data-primary="true"]') == 'Start free trial' and 'Restore purchases' in txt and 'Save 44%' in txt and 'renewing automatically' in txt,
           'en inglés: «Start 7 days free», «Restore purchases», «Save 44%»')
     pg.screenshot(path=f'{SHOTS}/play-ingles.png')
     check(not errs, 'sin errores en la consola' + (': ' + ' | '.join(errs[:3]) if errs else ''))
@@ -446,7 +450,7 @@ with sync_playwright() as p:
     close_dialogs(pg)
     uid = fake.uid_of('vida@example.com')
     open_premium(pg)
-    pg.click('#dlg .plan[data-plan="lifetime"]'); pg.wait_for_timeout(150)
+    pg.click('#playForever'); pg.wait_for_timeout(150)
     pg.click('#dlg [data-primary="true"]'); pg.wait_for_timeout(600); pg.clock.run_for(800); pg.wait_for_timeout(300)
     bought = calls(pg, 'purchasePackage')
     check(bought and bought[-1][2]['aPackage']['identifier'] == '$rc_lifetime', 'de por vida: se compra el paquete «Lifetime»')

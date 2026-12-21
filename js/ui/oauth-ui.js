@@ -49,6 +49,18 @@ export function oauthButtons(onPick, { lead = '', after = '' } = {}) {
 }
 
 /**
+ * (v6.0.0) Aurora (AN-conectar): el ícono de FrostPom y el del proveedor se cruzan en órbita.
+ * Con menos animaciones quedan quietos, uno al lado del otro.
+ */
+export function connectOrbit(provider) {
+  const logo = h('img', { src: `assets/oauth/${provider}.svg`, alt: '', width: '44', height: '44' });
+  logo.addEventListener('error', () => logo.remove());
+  return h('div', { class: 'orbit', 'aria-hidden': 'true' },
+    h('span', { class: 'orbit__tile orbit__tile--app' }, h('img', { src: 'assets/icons/pinguino.webp', alt: '', width: '64', height: '64' })),
+    h('span', { class: `orbit__tile orbit__tile--prov orbit__tile--${provider}` }, logo));
+}
+
+/**
  * Lo que pasó con el último intento, para decirlo DENTRO de la ventana a la que se vuelve (un
  * aviso suelto se pierde detrás de la bienvenida). La ventana lo toma una sola vez.
  */

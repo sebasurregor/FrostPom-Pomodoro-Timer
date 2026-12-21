@@ -209,3 +209,82 @@ test('Fase 7: pantallas de acceso como AV-iniciar-sesion, AV-crear-cuenta, AV-co
     for (const k of ['Qué bueno verte', 'Te enviamos un código', 'Guardar y empezar', '¡Te extrañé!']) assert.ok(d.includes(`'${k}':`) || d.includes(`"${k}":`), `${f}: «${k}»`);
   }
 });
+
+test('Fase 8: celebraciones y animaciones (AN-llama, AN-racha, AV-animacion-premios, AE-Completada, AN-premium, AN-conectar)', () => {
+  const fb = read('js/ui/feedback.js');
+  assert.match(fb, /if \(\/\\bdlg--\(rankup\|welcome\)\\b\/\.test\(className\)\) dlg\.prepend\(nightSky\(\)\)/, 'las celebraciones van sobre la noche ártica');
+  const flame = read('js/ui/flame.js');
+  assert.match(flame, /export function flame\(/);
+  assert.match(flame, /export function flameIcon\(/);
+  assert.doesNotMatch(flame, /style=/, 'sin style="…" (la política de seguridad solo deja CSSOM)');
+  const streak = read('js/ui/streak.js');
+  assert.match(streak, /flame\(\{ mode: 'ignite'/);
+  assert.match(streak, /weekDots\(\)/);
+  assert.match(read('js/ui/hud.js'), /flameIcon\(streak\.activeToday/);
+  // «Sesión completada»: solo cuando el descanso espera, y con las acciones que ya existían
+  const focus = read('js/ui/focus.js');
+  assert.match(focus, /if \(live && !autoNext && rec\.mode === 'study'/);
+  assert.match(focus, /if \(v === 'break'\) startOrToggle\(\);/);
+  assert.match(focus, /else if \(v === 'skip'\) skip\(\);/);
+  assert.match(read('js/ui/oauth-ui.js'), /export function connectOrbit/);
+  assert.match(read('js/ui/premium.js'), /firework\(1\), firework\(2\)/);
+  const sw = read('service-worker.js');
+  for (const f of ['flame', 'session-done']) assert.match(sw, new RegExp(`'\\./js/ui/${f}\\.js'`));
+  const comp = read('css/components.css');
+  for (const k of ['ae-orbit-a', 'ae-fw-spoke', 'ae-band-sweep', 'fp-tall-ig', 'fp-sway']) assert.match(comp, new RegExp(`@keyframes ${k}\\s*\\{`), k);
+  assert.match(comp, /html\.reduce-motion :is\(\.ae-fw, \.dlg--premium \.btn\[data-primary\]::after\)/, 'menos animaciones quita los fuegos y el brillo');
+  assert.match(comp, /html\.perf-lite \.night-sky__aurora/, 'modo ligero: sin desenfoque en la aurora');
+  for (const f of ['js/i18n-en.js', ...readdirSync(join(ROOT, 'js/i18n')).map((x) => `js/i18n/${x}`)]) {
+    const d = read(f);
+    for (const k of ['¡Racha en llamas!', '{n} días seguidos', 'Sesión completada', 'Empezar descanso · {n} min', 'Seguir estudiando']) assert.ok(d.includes(`'${k}':`) || d.includes(`"${k}":`), `${f}: «${k}»`);
+  }
+});
+
+
+test('Propuestas aprobadas y guía de diseño: entrada, 2 pasos, cuenta creada, bienvenida, widget, cofre, teclado, notificaciones, paywall y precios', () => {
+  const acc = read('js/ui/account.js');
+  assert.match(acc, /async function entryScreen\(\)/, 'la entrada con Google, Microsoft o Discord');
+  assert.match(acc, /'Último uso'/, 'la etiqueta «Último uso»');
+  assert.match(acc, /noteLastLogin\(\)/, 'se anota cómo entró la última vez');
+  assert.match(acc, /id: 'onbStep1'/);
+  assert.match(acc, /id: 'onbStep2'/);
+  assert.match(acc, /acc\.validateStep1\(\)/, 'el paso 1 revisa nombre y contraseña');
+  assert.match(acc, /accRec = await acc\.validate\(\);/, '«Crear cuenta» revisa todo otra vez (misma validación)');
+  assert.match(acc, /async function accountCreated\(/, '«¡Cuenta creada!» (AN-exito)');
+  const w = read('js/ui/welcome.js');
+  assert.match(w, /export async function welcomeTour\(/);
+  assert.match(w, /export async function widgetTour\(/);
+  assert.match(read('js/ui/settings.js'), /\$\('#widgetTourBtn'\)\.hidden = !isAndroid\(\)/, 'el tutorial del widget es solo de Android');
+  // El cofre: reglas que se pueden probar
+  const R = read('js/ad-rules.js');
+  assert.match(R, /export function chestDue\(/);
+  assert.match(R, /export function chestRarity\(/);
+  assert.match(R, /chests: ok \? Math\.max\(0, c\.chests \| 0\) : 0/);
+  const ch = read('js/ui/chest.js');
+  assert.match(ch, /const res = await rewardedAd\(btn\);/, 'se abre solo con el anuncio visto completo');
+  assert.match(ch, /mutate\(\(s\) => E\.adGems\(s, opened\.gems\)\)/, 'las gemas pasan por el motor (máximo 100)');
+  assert.match(read('js/ui/ads-ui.js'), /if \(ADS\.maybeChest\(\)\) chestAppeared\(\);/);
+  // Teclado: usa los límites reales
+  const kp = read('js/ui/keypad.js');
+  assert.match(kp, /C\.durationLimits\(false\)/);
+  assert.match(kp, /C\.durationLimits\(true\)/);
+  assert.match(read('js/ui/focus.js'), /E\.setCustomMinutes\(s, 'customStudyMin', r\.study, today\(\)\)/);
+  // Notificaciones: primero la tarjeta y después el sistema
+  assert.match(read('js/ui/native-ui.js'), /\(await askNotificationsCard\(\)\)\) await N\.requestNotifications\(\)/);
+  // Paywall: dos planes, un ahorro calculado con los precios reales, prueba en línea de tiempo y el aviso de verdad
+  const pr = read('js/ui/premium.js');
+  assert.match(pr, /plans = only \? all : all\.filter\(\(p\) => p\.id !== 'lifetime'\)/);
+  assert.match(pr, /o\.savings && plans\.some/);
+  assert.match(pr, /function paintTimeline\(/);
+  assert.match(pr, /if \(r === 'buy' && result && pick\.trial\) scheduleTrialNotice\(pick\);/);
+  assert.match(pr, /Restaurar compras/);
+  assert.match(pr, /'Seguir con el plan gratis'/, 'cada botón dice lo que pasa');
+  assert.match(read('js/native.js'), /export async function scheduleTrialReminder\(/);
+  // Detalles: números que ruedan, a dónde fue, vibraciones
+  const fx = read('js/ui/effects.js');
+  for (const f of ['flyTo', 'rollText', 'haptic']) assert.match(fx, new RegExp(`function ${f}\\(`), f);
+  assert.match(read('CLAUDE.md'), /Cada zona que se toca mide al menos 44 px/);
+  const sw = read('service-worker.js');
+  for (const f of ['chest', 'keypad', 'notify-ask', 'welcome', 'icons']) assert.match(sw, new RegExp(`'\\./js/ui/${f}\\.js'`), f);
+  assert.match(sw, /cofre-tapa\.webp/);
+});

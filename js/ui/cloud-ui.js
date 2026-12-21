@@ -966,7 +966,7 @@ export async function signOutOnline({ title = '¿Cerrar sesión?', confirmLabel 
   clearTimeout(timer);
   BOARD.forget();
   SYNC.forget();
-  store.wipe({ keep: ['lang', 'photos'], final: true }); // el idioma es del equipo, no de la cuenta
+  store.wipe({ keep: ['lang', 'photos', 'welcome_seen', 'last_login'], final: true }); // el idioma, el recorrido de bienvenida y «Último uso» son del equipo, no de la cuenta
   return reloadApp();
 }
 

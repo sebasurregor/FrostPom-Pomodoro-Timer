@@ -7,10 +7,9 @@
  *  - Si la racha se apagó AYER: tu compañero triste, el fuego congelado y la opción de revivirla
  *    con gemas (o, cuando haya anuncios, viendo uno: js/ads.js y docs/ANUNCIOS.md).
  *
- * El fuego es el mismo dibujo de la fogata de la pantalla de entrada (index.html, .campfire):
- * es un dibujo vectorial, así que se ve nítido aunque crezca.
+ * (v6.0.0) Aurora: la llama es la nueva de js/ui/flame.js (AN-llama), que se enciende sobre una
+ * noche con aurora y queda en reposo, balanceándose.
  */
-import * as U from '../util.js';
 import * as G from '../game.js';
 import * as E from '../engine.js';
 import * as FX from './effects.js';
@@ -19,51 +18,34 @@ import { currentPetId } from '../pet.js';
 import { h, svg, wait, fmtInt } from './dom.js';
 import { toast, openDialog, focusPrimary } from './feedback.js';
 import { petArt } from './companions.js';
-import { pic } from './pics.js';
 import { state, store, mutate, today } from './context.js';
 import { t, tr } from '../i18n.js';
+import { flame } from './flame.js';
+import { weekKeys, weekdayLetters } from './progress.js';
 
 const ORANGE = { a: '#FFB347', b: '#E4572E', glow: '#FF8A3D' };
-const TRACK = [1, ...G.STREAK_MILESTONES.slice(0, 5)]; // 1 · 5 · 10 · 20 · 50 · 100
-
-/** La llama (cuerpo naranja + centro amarillo), copiada de la fogata de la entrada. */
-function flameSvg(cls = '') {
-  const body = document.querySelector('.campfire__body path');
-  const core = document.querySelector('.campfire__core path');
-  if (!body) return pic('fuego', 96);
-  return svg('svg', { class: `sfire__svg ${cls}`.trim(), viewBox: '1350 682 116 144', 'aria-hidden': 'true', focusable: 'false' },
-    svg('path', { class: 'sfire__body', d: body.getAttribute('d') }),
-    core ? svg('path', { class: 'sfire__core', d: core.getAttribute('d') }) : null);
-}
-
-/**
- * El fuego del tamaño de la racha: tier 0 = recién encendido; cada meta lo hace más grande, con
- * más llamitas a los lados y más chispas.
- */
-export function streakFire(days, { lighting = false } = {}) {
-  const tier = G.streakTier(days);
-  const sparks = Math.min(3 + tier * 2, 14);
-  return h('div', { class: `sfire sfire--t${tier}${lighting ? ' is-lighting' : ''}`, vars: { '--tier': String(tier) }, 'aria-hidden': 'true' },
-    h('span', { class: 'sfire__glow' }),
-    tier >= 2 ? h('span', { class: 'sfire__side sfire__side--l' }, flameSvg()) : null,
-    tier >= 2 ? h('span', { class: 'sfire__side sfire__side--r' }, flameSvg()) : null,
-    tier >= 4 ? h('span', { class: 'sfire__side sfire__side--l2' }, flameSvg()) : null,
-    tier >= 4 ? h('span', { class: 'sfire__side sfire__side--r2' }, flameSvg()) : null,
-    h('span', { class: 'sfire__main' }, flameSvg()),
-    Array.from({ length: sparks }, (_, i) => h('span', { class: 'sfire__spark', vars: { '--i': String(i), '--x': `${((i * 37) % 100) - 50}%`, '--d': `${1.4 + ((i * 13) % 10) / 10}s` } })));
-}
-
-/** La fila de metas: 1 · 5 · 10 · 20 · 50 · 100 (las que ya lograste, con fuego). */
-function track(days) {
-  return h('ol', { class: 'streak-track', 'aria-label': tr('Metas de la racha') },
-    TRACK.map((m) => h('li', { class: `streak-track__step${days >= m ? ' is-on' : ''}${days === m ? ' is-now' : ''}` },
-      pic(days >= m ? 'fuego' : 'fuego-congelado', 26),
-      h('span', { text: String(m) }))));
-}
 
 const nextGoal = (days) => G.STREAK_MILESTONES.find((m) => m > days) || 0;
 
-/** La racha de hoy se encendió (engine.js: evento 'streak'). */
+/** (v6.0.0) Aurora: los días de esta semana (L … D), con un check en los que estudiaste. */
+function weekDots() {
+  const keys = weekKeys();
+  const letters = weekdayLetters(keys);
+  const now = today();
+  return h('ol', { class: 'streak-week', 'aria-label': tr('Esta semana') },
+    keys.map((k, i) => {
+      const on = G.isActiveDay(state.daily, k);
+      return h('li', { class: `streak-week__day${on ? ' is-on' : ''}${k === now ? ' is-today' : ''}`, 'aria-label': `${letters[i]}: ${tr(on ? 'estudiaste' : 'sin estudiar')}` },
+        h('span', { class: 'streak-week__letter', 'aria-hidden': 'true', text: letters[i] }),
+        h('span', { class: 'streak-week__dot', 'aria-hidden': 'true' }, on ? svg('svg', { viewBox: '0 0 24 24', width: 16, height: 16, focusable: 'false' }, svg('path', { d: 'M5 12.5l4.2 4.2L19 7', fill: 'none', stroke: 'currentColor', 'stroke-width': 3.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) : null));
+    }));
+}
+
+/**
+ * La racha de hoy se encendió (engine.js: evento 'streak'). (v6.0.0) Aurora (AN-racha, AN-llama y
+ * AV-racha-hito): noche con aurora, la llama nueva que se enciende y queda en reposo, el número de
+ * días, la semana L … D y «¡Sigamos!». En las metas (5, 10, 20…) la llama es más grande.
+ */
 export async function showStreakLit(e) {
   if (!e.first && !e.milestone) {
     FX.sfx.claim();
@@ -72,21 +54,27 @@ export async function showStreakLit(e) {
   }
   FX.sfx.rankUp();
   FX.buzz([30, 40, 30, 40, 90]);
-  setTimeout(() => FX.confetti({ count: e.first ? 70 : 90 + G.streakTier(e.days) * 20, colors: [ORANGE.a, ORANGE.b, '#FFD45C', '#ffffff'] }), 650);
+  // El confeti sale cuando la llama cae y se enciende (≈ 1,7 s de la secuencia)
+  setTimeout(() => FX.confetti({ count: e.first ? 70 : 90 + G.streakTier(e.days) * 20, colors: [ORANGE.a, ORANGE.b, '#FFD45C', '#ffffff'] }), 1700);
   const next = nextGoal(e.days);
+  const tier = G.streakTier(e.days);
+  const big = !e.first; // una meta: «¡Racha en llamas!» y «N DÍAS SEGUIDOS»
   await openDialog({
-    className: 'dlg--rankup dlg--streak',
+    className: `dlg--rankup dlg--streak${big ? ' is-milestone' : ''}`,
     body: [h('div', { class: 'rankup streak-lit', vars: { '--rank-a': ORANGE.a, '--rank-b': ORANGE.b, '--rank-glow': ORANGE.glow } },
-      h('div', { class: 'rankup__rays', 'aria-hidden': 'true' }),
-      h('div', { class: 'streak-lit__stage' }, streakFire(e.days, { lighting: true })),
-      h('p', { class: 'streak-lit__plus', text: tr('+1 día de racha') }),
-      h('p', { class: 'rankup__kicker', text: e.first ? tr('¡Encendiste tu racha!') : tr('¡Tu fuego creció!') }),
-      h('h2', { class: 'rankup__name rankup__name--sm', id: 'dlgTitle', text: U.plural(e.days, 'día', 'días') }),
+      big ? h('div', { class: 'rankup__rays', 'aria-hidden': 'true' }) : null,
+      h('div', { class: `streak-lit__stage streak-flame streak-flame--t${tier}`, vars: { '--tier': String(tier) } }, flame({ mode: 'ignite', size: big ? 210 : 190 })),
+      h('p', { class: 'rankup__kicker', text: e.first ? tr('¡Encendiste tu racha!') : tr('¡Racha en llamas!') }),
+      big
+        ? h('h2', { class: 'rankup__name rankup__name--sm', id: 'dlgTitle', text: t('{n} días seguidos', { n: e.days }) })
+        : h('h2', { class: 'streak-lit__num', id: 'dlgTitle' },
+          h('b', { class: 'streak-lit__n', text: String(e.days) }), ' ',
+          h('span', { class: 'streak-lit__label', text: tr(e.days === 1 ? 'día de racha' : 'días de racha') })),
       h('p', { class: 'rankup__tagline', text: e.first
         ? tr('Estudia mañana para que siga ardiendo. Cada meta lo hace más grande.')
         : next ? t('Llevas {n} días seguidos. Próxima meta: {next} días.', { n: e.days, next }) : t('Llevas {n} días seguidos. ¡Eres imparable!', { n: e.days }) }),
-      track(e.days))],
-    actions: [{ label: e.first ? '¡A seguir!' : '¡Vamos por más!', value: 'ok', variant: 'btn--gold btn--xl', primary: true }],
+      weekDots())],
+    actions: [{ label: '¡Sigamos!', value: 'ok', variant: 'btn--gold btn--xl', primary: true }],
     onOpen: focusPrimary,
   });
 }

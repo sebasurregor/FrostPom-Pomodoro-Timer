@@ -22,11 +22,17 @@ import { t, tr, locale } from '../i18n.js';
 import * as BILL from '../billing.js';
 import * as PLAY from '../play-billing.js';
 import * as BOARD from '../board.js';
+import * as N from '../native.js';
+import { icon } from './icons.js';
 import { isOnline, sessionOk, connectFlow, reconnectFlow } from './cloud-ui.js';
 import { remindersFollowPremium } from './native-ui.js';
 
 const crown = () => pic('corona', 84);
-const hero = (mood) => h('div', { class: 'premium__hero' }, h('span', { class: 'premium__crown' }, crown()), penguin(mood, { size: 96 }));
+/** (v6.0.0) Aurora (AN-premium): dos fuegos artificiales junto al oso (solo decoración). */
+const firework = (n) => h('span', { class: `ae-fw ae-fw--${n}`, 'aria-hidden': 'true' },
+  h('i', { class: 'ae-fw__core' }),
+  Array.from({ length: 8 }, (_, i) => h('i', { class: 'ae-fw__spoke', vars: { '--a': `${i * 45}deg` } })));
+const hero = (mood) => h('div', { class: 'premium__hero' }, firework(1), firework(2), h('span', { class: 'premium__crown' }, crown()), penguin(mood, { size: 96 }));
 
 const BENEFITS = [
   ['cofre', t('Regalo de bienvenida: {n} gemas', { n: fmtInt(E.PREMIUM_GEMS) }), ''],
@@ -78,23 +84,60 @@ export async function premiumDialog() {
     }
     return;
   }
+  // (v6.0.0) Precios (guía de diseño, «Pricing page»): dos planes lado a lado, Premium resaltado,
+  // cada tarjeta dice solo lo que cambia y la tabla completa va debajo. El precio es lo más grande.
+  const L = { free: C.durationLimits(false), paid: C.durationLimits(true) };
+  const buyLabelWeb = !canBuy ? 'Abrir Microsoft Store' : charging ? (price ? t('Suscribirme, {price}', { price }) : 'Suscribirme') : 'Probar Premium gratis';
+  const planCard = ({ id, name, priceText, per, lead, items, action, best }) => h('section', { class: `price-card${best ? ' price-card--best' : ''}`, 'aria-labelledby': `priceName-${id}` },
+    best ? h('p', { class: 'price-card__flag', text: 'Lo que más se elige' }) : null,
+    h('h3', { class: 'price-card__name', id: `priceName-${id}`, text: name }),
+    h('p', { class: `price-card__price${/\d/.test(priceText) ? '' : ' is-text'}` }, h('b', { text: priceText }), per ? h('span', { text: per }) : null),
+    action,
+    h('p', { class: 'price-card__lead', text: lead }),
+    h('ul', { class: 'price-card__list' }, items.map(([ico, text]) => h('li', {}, icon(ico, 18), h('span', { text })))));
+  const freeBtn = h('button', { type: 'button', class: 'btn btn--paper price-card__btn', onclick: () => dlg.close('later') }, 'Seguir con el plan gratis');
+  const paidBtn = h('button', { type: 'button', class: 'btn btn--gold price-card__btn', id: 'priceBuy', onclick: () => dlg.close(!canBuy ? 'store' : 'buy'), disabled: !canBuy && !storeUrl }, buyLabelWeb);
+  const yes = () => icon('check', 18, 'ico--yes');
+  const no = () => h('span', { class: 'cmp__no', 'aria-label': tr('No'), text: '—' });
+  const row = (label, a, b) => h('tr', {}, h('th', { scope: 'row', text: label }), h('td', {}, a), h('td', {}, b));
+  const table = h('table', { class: 'cmp' },
+    h('caption', { class: 'sr-only', text: 'Comparación de los planes' }),
+    h('thead', {}, h('tr', {}, h('td', {}), h('th', { scope: 'col', text: 'Gratis' }), h('th', { scope: 'col', text: 'Premium' }))),
+    h('tbody', {},
+      row(tr('Temporizador, modos y Mi ritmo'), yes(), yes()),
+      row(tr('Duración de Mi ritmo'), t('{a} a {b} min', { a: L.free.study[0], b: L.free.study[1] }), t('{a} a {b} min', { a: L.paid.study[0], b: L.paid.study[1] })),
+      row(tr('Compañeros, racha, misiones y ranking'), yes(), yes()),
+      row(tr('Temas, sonidos y tonos'), tr('Los gratis'), tr('Todos')),
+      row(tr('Recordatorios de tu horario de enfoque'), no(), yes()),
+      row(tr('Anuncios de pantalla completa (Android)'), tr('Sí'), tr('No')),
+      row(tr('Regalo de bienvenida'), no(), t('{n} gemas y una mascota', { n: fmtInt(E.PREMIUM_GEMS) }))));
   const r = await openDialog({
-    className: 'dlg--premium dlg--sheet',
-    title: 'FrostPom Premium',
+    className: 'dlg--premium dlg--pricing',
+    title: 'Elige tu plan',
     body: [
-      hero('saludo'),
-      benefits(),
-      charging
-        ? h('p', { class: 'premium__price', text: price ? t('{price}. Cancela cuando quieras.', { price }) : 'Suscripción mensual. Cancela cuando quieras.' })
-        : h('p', { class: 'premium__price', text: 'Gratis por ahora' }),
-      h('p', { class: 'dlg__note', text: charging ? (canBuy ? 'El cobro lo hace Microsoft Store. Cancela cuando quieras desde tu cuenta de Microsoft.' : 'Para suscribirte, instala FrostPom desde Microsoft Store.') : tr('Modo prueba: no se cobra nada.') + (price ? t(' Cuando se active el cobro, costará {price}, y te avisaremos antes.', { price }) : '') }),
+      h('button', { type: 'button', class: 'paywall__close', 'aria-label': 'Cerrar', onclick: () => dlg.close('later') }, icon('x', 22)),
+      h('div', { class: 'price-cards' },
+        planCard({ id: 'free', name: 'Gratis', priceText: price ? `${(price.match(/^[^\d]*/) || [''])[0]}0` : tr('Gratis'), per: price ? tr('para siempre') : '', lead: tr('Incluye:'), items: [
+          ['timer', t('Temporizador con modos y Mi ritmo de {a} a {b} min', { a: L.free.study[0], b: L.free.study[1] })],
+          ['palette', tr('Los temas, sonidos y tonos gratis')],
+          ['layers', tr('Compañeros, racha, misiones y ranking')],
+        ], action: freeBtn }),
+        planCard({ id: 'premium', name: 'Premium', best: true, priceText: charging ? (price || tr('Suscripción')) : tr('Gratis por ahora'), per: charging && price ? tr('al mes') : '', lead: tr('Todo lo de Gratis, y además:'), items: [
+          ['shield-off', tr('Sin anuncios de pantalla completa')],
+          ['timer', t('Duración libre: de {a} a {b} min', { a: L.paid.study[0], b: L.paid.study[1] })],
+          ['palette', tr('Todos los temas, sonidos y tonos')],
+          ['bell', tr('Recordatorios de tu horario de enfoque')],
+          ['unlock', t('Regalo de bienvenida: {n} gemas y una mascota de edición limitada', { n: fmtInt(E.PREMIUM_GEMS) })],
+        ], action: paidBtn })),
+      // Tranquilidad, solo con lo que es verdad
+      h('p', { class: 'price-trust' }, charging
+        ? [icon('rotate-ccw', 16), h('span', { text: canBuy ? 'Cancela cuando quieras desde tu cuenta de Microsoft.' : 'Para suscribirte, instala FrostPom desde Microsoft Store.' })]
+        : [icon('check', 16), h('span', { text: 'Modo prueba: no se cobra nada.' }), icon('credit-card', 16), h('span', { text: 'Sin tarjeta.' })]),
+      !charging && price ? h('p', { class: 'dlg__note', text: t('Cuando se active el cobro, costará {price}, y te avisaremos antes.', { price }) }) : null,
+      h('h3', { class: 'cmp__title', text: 'Todo, lado a lado' }),
+      table,
     ],
-    actions: [
-      { label: 'Ahora no', value: 'later' },
-      !canBuy
-        ? (storeUrl ? { label: 'Abrir Microsoft Store', value: 'store', variant: 'btn--gold', primary: true } : null)
-        : { label: charging ? (price ? t('Suscribirme, {price}', { price }) : 'Suscribirme') : 'Probar Premium gratis', value: 'buy', variant: 'btn--gold', primary: true },
-    ].filter(Boolean),
+    actions: [],
   });
   if (r === 'store' && storeUrl) window.open(storeUrl, '_blank', 'noopener');
   if (r === 'buy' && charging) {
@@ -273,10 +316,59 @@ function termsText(plan) {
 }
 function buyLabel(plan) {
   if (plan.id === 'lifetime') return t('Comprar de por vida, {price}', { price: plan.priceString });
-  if (plan.trial && plan.trial.days) return t('Empezar {n} días gratis', { n: plan.trial.days });
-  if (plan.trial) return tr('Empezar mi prueba gratis');
+  if (plan.trial) return tr('Empezar prueba gratis');
   return t('Suscribirme, {price}', { price: plan.priceString });
 }
+
+/**
+ * (v6.0.0) Las fechas de la prueba: cuándo llega el aviso (2 días antes) y cuándo se cobra.
+ * Con prueba en meses, el cobro es el mismo día del mes siguiente.
+ */
+export function trialDates(trial, from = new Date()) {
+  const charge = new Date(from);
+  if (trial.days) charge.setDate(charge.getDate() + trial.days);
+  else charge.setMonth(charge.getMonth() + (trial.months || 1));
+  const days = Math.round((charge - from) / 864e5);
+  const remind = new Date(charge);
+  remind.setDate(remind.getDate() - Math.min(2, Math.max(1, days - 1)));
+  return { charge, remind, days, remindDay: Math.round((remind - from) / 864e5) };
+}
+const shortDate = (d) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(d);
+
+/** La prueba como línea de tiempo: hoy todo Premium, el día del aviso y el día del primer cobro. */
+function paintTimeline(list, plan) {
+  list.hidden = !plan.trial;
+  if (!plan.trial) { list.replaceChildren(); return; }
+  const d = trialDates(plan.trial);
+  const row = (ico, when, what, cls) => h('li', { class: `trial-line__step ${cls}` }, h('span', { class: 'trial-line__dot' }, icon(ico, 18)),
+    h('span', {}, h('b', { text: when }), h('span', { text: what })));
+  list.replaceChildren(
+    row('unlock', tr('Hoy'), tr('Tienes todo Premium, gratis.'), 'is-now'),
+    row('bell', t('Día {n} · {date}', { n: d.remindDay, date: shortDate(d.remind) }), tr('Te avisamos que la prueba está por terminar.'), ''),
+    row('credit-card', t('Día {n} · {date}', { n: d.days, date: shortDate(d.charge) }), t('Primer cobro: {price}. Cancela antes y no pagas nada.', { price: `${plan.priceString} ${perName(plan)}` }), ''));
+}
+
+/** Programa el aviso de la prueba (en Android, con el permiso de notificaciones). */
+function scheduleTrialNotice(plan) {
+  const d = trialDates(plan.trial);
+  N.scheduleTrialReminder({
+    at: d.remind.getTime(),
+    title: tr('Tu prueba de Premium termina pronto'),
+    body: t('El {date} se cobra {price}. Si no quieres seguir, cancélala en Google Play → Suscripciones.', { date: shortDate(d.charge), price: `${plan.priceString} ${perName(plan)}` }),
+  }).catch(() => {});
+}
+
+/** (v6.0.0) Sin corona, sin destellos ni fuegos: Pingu tranquilo. */
+const calmHero = () => h('div', { class: 'premium__hero premium__hero--calm' }, penguin('saludo', { size: 96 }));
+
+/** (v6.0.0) Solo las tres cosas por las que se paga, cada una con un ícono. */
+const PAID = [
+  ['shield-off', 'Sin anuncios de pantalla completa'],
+  ['timer', 'Duración del temporizador totalmente libre'],
+  ['palette', 'Todos los temas, sonidos y tonos'],
+];
+const paidFeatures = () => h('ul', { class: 'premium__list premium__list--paid' }, PAID.map(([ico, text]) => h('li', {},
+  h('span', { class: 'premium__icon', 'aria-hidden': 'true' }, icon(ico, 22)), h('b', { text }))));
 
 /** Abre la página de Google Play (en la app de Android abre la Play Store). */
 function openPlay(url) { window.open(url, '_blank', 'noopener'); }
@@ -310,32 +402,40 @@ async function playDialog({ only = '' } = {}) {
     if (again === 'retry') return playDialog();
     return;
   }
-  const plans = [o.annual && { id: 'annual', ...o.annual }, o.monthly && { id: 'monthly', ...o.monthly }, o.lifetime && { id: 'lifetime', ...o.lifetime }]
+  const all = [o.annual && { id: 'annual', ...o.annual }, o.monthly && { id: 'monthly', ...o.monthly }, o.lifetime && { id: 'lifetime', ...o.lifetime }]
     .filter(Boolean).filter((p) => !only || p.id === only);
-  if (!plans.length) { toast('Google Play no tiene ese plan disponible ahora. Inténtalo más tarde.', 'info'); return; }
+  if (!all.length) { toast('Google Play no tiene ese plan disponible ahora. Inténtalo más tarde.', 'info'); return; }
+  // (v6.0.0) Dos planes a la vista (anual y mensual); el de por vida queda como un enlace tranquilo
+  const plans = only ? all : all.filter((p) => p.id !== 'lifetime');
+  const forever = only ? null : all.find((p) => p.id === 'lifetime') || null;
+  if (!plans.length && forever) plans.push(forever);
   let pick = plans[0];
   let result = null;
   const terms = h('p', { class: 'dlg__note premium__terms', id: 'playTerms' });
   const err = h('p', { class: 'form-error', role: 'alert' });
+  const timeline = h('ol', { class: 'trial-line', id: 'trialLine', 'aria-label': tr('Cómo funciona la prueba') });
   const paint = () => {
     terms.textContent = termsText(pick);
     const btn = dlg.querySelector('[data-primary="true"]');
-    if (btn) btn.textContent = buyLabel(pick);
+    if (btn && btn.firstChild) btn.firstChild.textContent = buyLabel(pick);
+    cards.forEach((c) => c.setAttribute('aria-checked', String(c.dataset.plan === pick.id)));
+    if (lifeBtn) lifeBtn.setAttribute('aria-pressed', String(pick.id === 'lifetime'));
+    paintTimeline(timeline, pick);
   };
+  const choose = (p) => { pick = p; err.textContent = ''; paint(); };
   const cards = plans.map((p) => h('button', {
-    type: 'button', role: 'radio', class: 'plan', 'data-plan': p.id, 'aria-checked': String(p === pick),
-    onclick: () => {
-      pick = p;
-      err.textContent = '';
-      cards.forEach((c) => c.setAttribute('aria-checked', String(c.dataset.plan === p.id)));
-      paint();
-    },
+    type: 'button', role: 'radio', class: `plan${p.id === 'annual' ? ' plan--best' : ''}`, 'data-plan': p.id, 'aria-checked': String(p === pick),
+    onclick: () => choose(p),
   },
   h('span', { class: 'plan__name', text: p.id === 'annual' ? 'Anual' : p.id === 'lifetime' ? 'De por vida' : 'Mensual' }),
-  h('span', { class: 'plan__price', text: p.id === 'annual' ? t('{price} al año', { price: p.priceString }) : p.id === 'lifetime' ? t('{price}, un solo pago', { price: p.priceString }) : t('{price} al mes', { price: p.priceString }) }),
-  p.id === 'lifetime' ? h('span', { class: 'plan__badge plan__badge--forever', text: 'Para siempre' }) : null,
-  p.id === 'annual' && p.perMonth && plans.length > 1 ? h('small', { class: 'plan__sub', text: t('Equivale a {price} al mes', { price: p.perMonth }) }) : null,
-  p.id === 'annual' && o.savings ? h('span', { class: 'plan__badge', text: t('Ahorra {n} %', { n: o.savings }) }) : null));
+  // (v6.0.0) Lo que se cobra es lo más grande; el equivalente al mes va pequeño debajo
+  h('b', { class: 'plan__price', text: p.id === 'annual' ? t('{price}/año', { price: p.priceString }) : p.id === 'lifetime' ? t('{price}, un solo pago', { price: p.priceString }) : t('{price}/mes', { price: p.priceString }) }),
+  p.id === 'annual' && p.perMonth && plans.length > 1 ? h('small', { class: 'plan__sub', text: t('{price} al mes', { price: p.perMonth }) }) : null,
+  p.trial ? h('small', { class: 'plan__trial', text: trialName(p.trial) }) : null,
+  // Una sola etiqueta: el ahorro del anual, calculado con los precios reales de Google Play
+  p.id === 'annual' && o.savings && plans.some((x) => x.id === 'monthly') ? h('span', { class: 'plan__badge', text: t('Ahorra {n} %', { n: o.savings }) }) : null));
+  const lifeBtn = forever ? h('button', { type: 'button', class: 'link-btn premium__forever', id: 'playForever', 'aria-pressed': 'false', onclick: () => choose(forever) },
+    t('¿Prefieres un solo pago? De por vida, {price}', { price: forever.priceString })) : null;
   const restoreBtn = h('button', {
     type: 'button', class: 'link-btn', id: 'playRestore',
     onclick: async () => {
@@ -349,23 +449,26 @@ async function playDialog({ only = '' } = {}) {
     },
   }, 'Restaurar compras');
   const held = paidEntry() && paidEntry().status === 'on_hold';
+  const link = (page, label) => h('a', { class: 'link-btn', href: page, target: '_blank', rel: 'noopener', 'data-page': page }, label);
   const r = await openDialog({
-    className: 'dlg--premium dlg--sheet',
+    className: 'dlg--premium dlg--sheet dlg--paywall',
     title: 'FrostPom Premium',
     body: [
-      hero('saludo'),
-      benefits(),
+      h('button', { type: 'button', class: 'paywall__close', id: 'paywallClose', 'aria-label': 'Cerrar', onclick: () => dlg.close('later') }, icon('x', 22)),
+      calmHero(),
+      paidFeatures(),
       held ? h('p', { class: 'dlg__text premium__warn', text: 'Tu suscripción está en espera: Google Play no pudo cobrarla. Arregla tu medio de pago en Google Play y Premium vuelve solo.' }) : null,
       h('div', { class: 'plans', role: 'radiogroup', 'aria-label': 'Planes de Premium' }, cards),
+      lifeBtn,
+      timeline,
       terms,
       err,
-      h('p', { class: 'premium__links' }, restoreBtn),
+      h('p', { class: 'premium__links' }, restoreBtn, h('span', { 'aria-hidden': 'true', text: ' · ' }), link('terminos.html', 'Términos de uso'), h('span', { 'aria-hidden': 'true', text: ' · ' }), link('privacidad.html', 'Privacidad')),
     ],
     actions: [
-      { label: 'Ahora no', value: 'later' },
       held ? { label: 'Abrir Google Play', value: 'manage' } : null,
       {
-        label: buyLabel(pick), value: 'buy', variant: 'btn--gold', primary: true,
+        label: buyLabel(pick), value: 'buy', variant: 'btn--gold btn--xl', primary: true,
         validate: async () => {
           err.textContent = tr('Abriendo Google Play…');
           const res = await PLAY.buy(uid, pick.pkg, pick.product); // (v4.9.1) o el producto directo de Google
@@ -377,6 +480,8 @@ async function playDialog({ only = '' } = {}) {
     ].filter(Boolean),
     onOpen: paint,
   });
+  // (v6.0.0) Empezó una prueba gratis: el aviso 2 días antes del primer cobro, de verdad
+  if (r === 'buy' && result && pick.trial) scheduleTrialNotice(pick);
   if (r === 'manage') openPlay(PLAY.manageLink(paidEntry()));
   if ((r === 'buy' || r === 'restored') && result) await afterPaid({ restored: r === 'restored', upgraded: !!only });
 }

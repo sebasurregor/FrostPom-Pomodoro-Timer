@@ -358,7 +358,65 @@ function floatText(text, anchor, variant = 'xp') {
   else el.addEventListener('animationend', done, { once: true });
 }
 
+/**
+ * (v6.0.0) «Mostrar a dónde fue» (guía de diseño): una copia pequeña vuela de `from` a `to` y, al
+ * llegar, `to` da un saltito. Menos de un segundo; con menos animaciones solo salta el destino.
+ */
+function flyTo(from, to, src = 'assets/icons/gema.webp') {
+  if (!to) return;
+  const bump = () => { to.classList.remove('is-bump'); void to.offsetWidth; to.classList.add('is-bump'); setTimeout(() => to.classList.remove('is-bump'), 400); };
+  if (!from || motionOff() || typeof to.animate !== 'function') { bump(); return; }
+  const a = from.getBoundingClientRect();
+  const b = to.getBoundingClientRect();
+  const el = document.createElement('img');
+  el.src = src; el.alt = ''; el.width = 28; el.height = 28;
+  el.className = 'fly-copy';
+  el.setAttribute('aria-hidden', 'true');
+  el.style.left = `${a.left + a.width / 2 - 14}px`;
+  el.style.top = `${a.top + a.height / 2 - 14}px`;
+  document.body.append(el);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  const anim = el.animate([
+    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 60}px) scale(1.15)`, opacity: 1, offset: 0.5 },
+    { transform: `translate(${dx}px, ${dy}px) scale(0.6)`, opacity: 0.9 },
+  ], { duration: 650, easing: 'cubic-bezier(.4,.0,.2,1)' });
+  anim.onfinish = () => { el.remove(); bump(); };
+}
+
+/**
+ * (v6.0.0) «Números que ruedan» (guía de diseño): cuando un número cambia, solo los dígitos que
+ * cambian suben (o bajan) a su lugar en menos de medio segundo. El texto queda siempre con el valor
+ * final (para lectores de pantalla y pruebas). Con menos animaciones solo se cambia el texto.
+ */
+function rollText(el, text) {
+  if (!el) return;
+  const old = el.dataset.roll;
+  el.dataset.roll = text;
+  if (old === undefined || old === text || motionOff()) { if (el.textContent !== text) el.textContent = text; return; }
+  const up = (Number(text.replace(/\D/g, '')) || 0) >= (Number(old.replace(/\D/g, '')) || 0);
+  const pad = Math.max(0, old.length - text.length);
+  const prev = old.slice(pad);
+  el.replaceChildren(...[...text].map((ch, i) => {
+    const before = prev[i - (text.length - prev.length)];
+    if (before === ch || !/\d/.test(ch)) return document.createTextNode(ch);
+    const span = document.createElement('span');
+    span.className = `roll-digit ${up ? 'is-up' : 'is-down'}`;
+    span.textContent = ch;
+    return span;
+  }));
+}
+
+/**
+ * (v6.0.0) Vibraciones solo cuando pasa algo de verdad (guía de diseño): 'light' cuando empieza a
+ * recargar, 'tick' al mover un interruptor y 'success' cuando algo terminó. Nunca al tocar, al
+ * desplazarse ni al escribir.
+ */
+const HAPTICS = { light: 12, tick: 8, success: [30, 40, 70] };
+function haptic(kind) { buzz(HAPTICS[kind] || 10); }
+
 export function setPrefs(p) {
   prefs = { ...prefs, ...p };
 }
-export { motionOff, sfx, playAmbient, stopAmbient, setAmbientVolume, buzz, confetti, floatText };
+export { motionOff, sfx, playAmbient, stopAmbient, setAmbientVolume, buzz, confetti, floatText, flyTo, rollText, haptic };

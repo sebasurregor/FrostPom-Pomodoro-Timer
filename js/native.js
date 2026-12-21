@@ -190,6 +190,7 @@ export async function vibrate(pattern) {
 export const CHANNEL = 'frostpom';
 export const TIMER_ID = 1;
 export const REMINDER_BASE = 100; // 100 + día (0 = domingo … 6 = sábado)
+export const TRIAL_ID = 200; // (v6.0.0) el aviso antes del primer cobro de la prueba gratis
 
 /** 'granted' | 'denied' | 'prompt' | 'unavailable' */
 export async function notificationPermission() {
@@ -236,6 +237,22 @@ export async function cancelTimerEnd() {
   const p = await plugins();
   if (!p) return;
   await quiet(() => p.LocalNotifications.cancel({ notifications: [{ id: TIMER_ID }] }));
+}
+
+/**
+ * (v6.0.0) La prueba gratis de Premium: un aviso a la hora `at` (2 días antes del primer cobro) que
+ * dice cuándo se cobra y cuánto. Se programa al empezar la prueba; si no hay permiso de
+ * notificaciones, no se programa (la ventana ya dijo la fecha). Devuelve true si quedó programado.
+ */
+export async function scheduleTrialReminder({ at, title, body }) {
+  const p = await plugins();
+  if (!p || !(at > Date.now() + 60_000)) return false;
+  if ((await notificationPermission()) !== 'granted') return false;
+  await quiet(() => p.LocalNotifications.cancel({ notifications: [{ id: TRIAL_ID }] }));
+  const r = await quiet(() => p.LocalNotifications.schedule({
+    notifications: [base({ id: TRIAL_ID, title, body, schedule: { at: new Date(at), allowWhileIdle: true } })],
+  }));
+  return !!r;
 }
 
 /**

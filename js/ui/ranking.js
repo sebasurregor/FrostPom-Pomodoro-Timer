@@ -8,6 +8,7 @@
  *    cuenta en línea, por correo) y "No ver más a esta persona" (solo en este dispositivo).
  *    Normas: normas.html. Lo piden Google Play y App Store para el contenido de los usuarios.
  */
+import * as FX from './effects.js';
 import * as U from '../util.js';
 import * as E from '../engine.js';
 import * as BOARD from '../board.js';
@@ -306,7 +307,7 @@ async function renderGlobal(mine, { you, season }) {
       h('span', { class: 'board-error__art', 'aria-hidden': 'true' }, companion('pinguino', { size: 120 })),
       h('h2', { class: 'board-error__title', text: 'No pudimos cargar el ranking' }),
       h('p', { class: 'board-error__text', text: e.kind === 'offline' ? 'Revisa tu conexión e inténtalo otra vez. Tu tiempo de estudio sigue guardado.' : 'Inténtalo otra vez en un momento. Tu tiempo de estudio sigue guardado.' }),
-      h('button', { type: 'button', class: 'btn btn--gold board-error__retry', id: 'boardRetry', onclick: renderRanking }, retryIcon(), 'Reintentar')));
+      h('button', { type: 'button', class: 'btn btn--gold board-error__retry', id: 'boardRetry', onclick: () => { FX.haptic('light'); renderRanking(); } }, retryIcon(), 'Reintentar')));
     return;
   }
   if (mine !== token) return;

@@ -102,16 +102,18 @@ with sync_playwright() as p:
     # ---------- A. Primer día: el fuego se enciende ----------
     ctx, pg, errs = open_app(browser, [])
     check(not title(pg), 'sin racha que revivir, al abrir no sale ninguna vista')
-    check('fuego-congelado' in pg.get_attribute('#hudStreak .pic', 'src'), 'sin estudiar hoy, el fuego del HUD está congelado')
+    check(pg.query_selector('#hudStreak .fp-box--icon:not(.is-on)'), 'sin estudiar hoy, la llama del HUD está apagada (gris)')
     pg.evaluate(STUDY); wait_dlg(pg)
     txt = dlg_text(pg)
-    check(pg.query_selector('#dlg.dlg--streak') and '¡Encendiste tu racha!' in txt and '+1 día de racha' in txt and '1 día' in title(pg),
-          'el primer día sale la vista del fuego encendiéndose con «+1 día de racha»')
-    check(pg.query_selector('#dlg .sfire.sfire--t0.is-lighting .sfire__main svg path.sfire__body'), 'la llama es el dibujo vectorial de la fogata (se enciende)')
-    check(len(pg.query_selector_all('#dlg .streak-track__step')) == 6 and len(pg.query_selector_all('#dlg .streak-track__step.is-on')) == 1, 'las metas 1 · 5 · 10 · 20 · 50 · 100, con la primera lograda')
+    check(pg.query_selector('#dlg.dlg--streak') and '¡Encendiste tu racha!' in txt and title(pg) == '1 día de racha',
+          'el primer día sale la vista de la llama encendiéndose con «1 día de racha»')
+    check(pg.query_selector('#dlg .night-sky') and pg.query_selector('#dlg .streak-flame--t0 .fp-stage.m-ignite .fp-off'), 'la llama nueva se enciende sobre la noche con aurora (Aurora, AN-llama)')
+    check(len(pg.query_selector_all('#dlg .streak-week__day')) == 7 and len(pg.query_selector_all('#dlg .streak-week__day.is-on')) == 1, 'la semana L … D, con hoy marcado')
+    pg.wait_for_timeout(3000)
+    check(pg.query_selector('#dlg .fp-stage.m-idle'), 'al terminar de encenderse, la llama queda en reposo')
     pg.screenshot(path=f'{SHOTS}/racha-dia1.png')
     pg.click('#dlg [data-primary]'); pg.wait_for_timeout(500)
-    check('fuego.webp' in pg.get_attribute('#hudStreak .pic', 'src') and 'fuego-congelado' not in pg.get_attribute('#hudStreak .pic', 'src'), 'después de estudiar, el fuego del HUD se enciende')
+    check(pg.query_selector('#hudStreak .fp-box--icon.is-on'), 'después de estudiar, la llama del HUD se enciende')
     pg.evaluate(STUDY); pg.wait_for_timeout(700)
     check(not title(pg), 'otro pomodoro el mismo día no vuelve a mostrar la vista')
     check(not errs, 'sin errores en la consola' + (': ' + ' | '.join(errs) if errs else ''))
@@ -121,8 +123,9 @@ with sync_playwright() as p:
     ctx, pg, errs = open_app(browser, [[-4, 1500], [-3, 1500], [-2, 1500], [-1, 1500]], theme='dark')
     pg.evaluate(STUDY); wait_dlg(pg)
     txt = dlg_text(pg)
-    check('¡Tu fuego creció!' in txt and '5 días' in title(pg) and 'Próxima meta: 10 días' in txt and pg.query_selector('#dlg .sfire.sfire--t1'),
-          'a los 5 días sale la vista con el fuego más grande y la próxima meta')
+    check('¡Racha en llamas!' in txt and title(pg) == '5 días seguidos' and 'Próxima meta: 10 días' in txt and pg.query_selector('#dlg .streak-flame--t1'),
+          'a los 5 días sale «¡Racha en llamas!» con la llama más grande y la próxima meta')
+    check(len(pg.query_selector_all('#dlg .streak-week__day.is-on')) >= 1, 'y la semana con los días estudiados')
     pg.screenshot(path=f'{SHOTS}/racha-dia5-oscuro.png')
     pg.click('#dlg [data-primary]'); pg.wait_for_timeout(300)
     ctx.close()
@@ -139,7 +142,7 @@ with sync_playwright() as p:
     # Un hito grande (100 días): el fuego más grande, dorado
     ctx, pg, errs = open_app(browser, [[-d, 1500] for d in range(1, 100)], width=360, height=640)
     pg.evaluate(STUDY); wait_dlg(pg)
-    check('100 días' in title(pg) and pg.query_selector('#dlg .sfire.sfire--t5 .sfire__side--l2'), 'a los 100 días, el fuego más grande (con más llamas)')
+    check(title(pg) == '100 días seguidos' and pg.query_selector('#dlg .streak-flame--t5'), 'a los 100 días, la llama más grande')
     fits = pg.evaluate("(() => { const b = document.querySelector('#dlg .dlg__box').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 1; })()")
     check(fits, 'en un celular pequeño (360 × 640), la vista cabe a lo ancho')
     pg.screenshot(path=f'{SHOTS}/racha-dia100-360.png')
@@ -159,7 +162,7 @@ with sync_playwright() as p:
     check(not title(pg) and st['progress']['gems'] == 40 and len(frozen) == 1, 'revivir cuesta 100 gemas y congela el día que faltó')
     toast = pg.evaluate("[...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | ')")
     check('¡Tu racha volvió! Llevas 4 días' in toast, 'aviso: «¡Tu racha volvió!»')
-    check(pg.inner_text('#hudStreakN') == '4' and 'fuego-congelado' in pg.get_attribute('#hudStreak .pic', 'src'), 'el HUD dice 4 días (y sigue congelado hasta que estudies hoy)')
+    check(pg.inner_text('#hudStreakN') == '4' and pg.query_selector('#hudStreak .fp-box--icon:not(.is-on)'), 'el HUD dice 4 días (y la llama sigue apagada hasta que estudies hoy)')
     pg.goto(URL + '#/progreso'); pg.wait_for_timeout(700)
     check(pg.query_selector('.cal__goal--frozen img[src*="fuego-congelado"]'), 'en el calendario, el día revivido tiene el fuego congelado')
     pg.reload(); pg.wait_for_timeout(1000)
@@ -197,7 +200,7 @@ with sync_playwright() as p:
     check(title(pg) == 'Your streak went out' and 'Revive for 100 gems' in txt and 'Start over' in txt, 'en inglés: «Your streak went out»')
     pg.click("#dlg button:has-text('Start over')"); pg.wait_for_timeout(300)
     pg.evaluate(STUDY); wait_dlg(pg)
-    check('You lit your streak!' in dlg_text(pg) and '+1 streak day' in dlg_text(pg), 'en inglés: «You lit your streak!» y «+1 streak day»')
+    check('You lit your streak!' in dlg_text(pg) and 'day streak' in dlg_text(pg) and 'Keep going!' in dlg_text(pg), 'en inglés: «You lit your streak!», «day streak» y «Keep going!»')
     ctx.close()
     browser.close()
 

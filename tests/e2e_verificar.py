@@ -21,6 +21,7 @@ import os, sys, re, datetime, tempfile
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit, skip_welcome
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 OUT = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix='frostpom-verificar-')
@@ -74,11 +75,11 @@ def dlg_text(pg):
 
 def register(pg, user, birth, email='', password='Pingu2026', fill=True):
     if fill:
-        pg.fill('#accUser', user); pg.fill('#accPass1', password); pg.fill('#accPass2', password)
+        onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', password); pg.fill('#accPass2', password); onb_next(pg)
         y, m = birth.split('-')
         pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
     pg.fill('#accEmail', email)
-    pg.click("#dlg button:has-text('Crear cuenta')")
+    onb_submit(pg)
     pg.wait_for_timeout(1200); tick(pg)
 
 
@@ -120,7 +121,7 @@ with sync_playwright() as p:
     check('no es correcto' in pg.inner_text('#dlg .form-error'), 'un código equivocado se rechaza')
     # Volver a corregir el correo: lo escrito sigue ahí
     pg.click('#veBack'); pg.wait_for_timeout(500); tick(pg)
-    check('Crea tu cuenta' in title(pg) and pg.input_value('#accUser') == 'pingu_verif' and pg.input_value('#accEmail') == 'verif@ejemplo.com',
+    check(('Casi listo' in title(pg) or 'Crea tu cuenta' in title(pg)) and pg.input_value('#accUser') == 'pingu_verif' and pg.input_value('#accEmail') == 'verif@ejemplo.com',
           'volver para corregir el correo deja el formulario con todo lo escrito')
     register(pg, '', '', 'verif2@ejemplo.com', fill=False)
     check(title(pg) == 'Revisa tu correo' and mails_to(fake, 'verif2@ejemplo.com') == 1, 'con otro correo, llega el código a ese otro')
@@ -168,7 +169,7 @@ with sync_playwright() as p:
     ctx, pg, errs = device(browser, fake)
     pg.goto(URL); pg.wait_for_timeout(900); tick(pg)
     register(pg, 'pingu_copia', '1998-07', 'luna@example.com')
-    check('ya tiene una cuenta' in pg.inner_text('#dlg .form-error') and 'Crea tu cuenta' in title(pg),
+    check('ya tiene una cuenta' in pg.inner_text('#dlg .form-error') and ('Casi listo' in title(pg) or 'Crea tu cuenta' in title(pg)),
           'un correo que ya tiene cuenta: lo dice y no pide código (Supabase responde un usuario de mentira)')
     check(mails_to(fake, 'luna@example.com') == 0, 'a ese correo no se envía nada')
     fake.obfuscate_existing = False
@@ -183,7 +184,7 @@ with sync_playwright() as p:
     fake.users[ud] = {'anon': False, 'email': 'sinconf@ejemplo.com', 'password': 'Pingu2026', 'confirmed': False, 'sent_at': 0}
     ctx, pg, errs = device(browser, fake)
     pg.goto(URL); pg.wait_for_timeout(900); tick(pg)
-    pg.click('#toSignIn'); pg.wait_for_timeout(400); tick(pg)
+    skip_welcome(pg); pg.click('#toSignIn'); pg.wait_for_timeout(400); tick(pg)
     pg.fill('#signMail', 'sinconf@ejemplo.com'); pg.fill('#signPass', 'Pingu2026')
     pg.click("#dlg button:has-text('Entrar')"); pg.wait_for_timeout(1500); tick(pg)
     check(title(pg) == 'Revisa tu correo' and 'todavía no está confirmado' in dlg_text(pg), 'entrar sin haber confirmado: pide el código')

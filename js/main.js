@@ -17,6 +17,7 @@ import { state, store, session, prefs, configure, reloadFromStore, mutate, today
 import { play } from './ui/celebrations.js';
 import { checkStreak } from './ui/streak.js';
 import { bindAds, bootAds } from './ui/ads-ui.js';
+import { bindChest } from './ui/chest.js';
 import { bindGems, bootGems } from './ui/gems-ui.js'; // (v4.8.0) "¿Necesitas más gemas?" y los paquetes de gemas
 import { renderHUD, renderPole, updatePhase, bindHUD } from './ui/hud.js';
 import { startChatter } from './ui/scenery.js';
@@ -271,7 +272,7 @@ function boot() {
   updatePhase();
   setInterval(() => { updatePhase(); checkNewDay(); checkSeason(); checkPet(); }, 60 * 1000);
   startChatter(() => session.running && session.state.mode === 'study');
-  for (const bind of [bindPremium, bindSound, bindReminders, bindFocus, bindProgress, bindActivity, bindProfile, bindRanking, bindSettings, bindFeeding, bindAds, bindGems, bindGlobal]) bind();
+  for (const bind of [bindPremium, bindSound, bindReminders, bindFocus, bindProgress, bindActivity, bindProfile, bindRanking, bindSettings, bindFeeding, bindAds, bindChest, bindGems, bindGlobal]) bind();
   initPip(); // (v4.4.1) "Siempre encima" (solo donde el navegador lo permite)
   renderAll();
   route(false);

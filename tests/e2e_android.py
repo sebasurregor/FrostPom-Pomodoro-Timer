@@ -28,6 +28,7 @@ from datetime import datetime
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit, to_step2
 from _sheets import patch as sheets_patch  # (v4.3) en el celular, varias secciones se abren como ventana
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
@@ -130,12 +131,12 @@ def toasts(pg):
 
 
 def register(pg, user, birth, email=''):
-    pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
     if email:
         pg.fill('#accEmail', email)
-    pg.click("#dlg button:has-text('Crear cuenta'), #dlg button:has-text('Create account')")
+    onb_submit(pg, 'Crear cuenta', 'Create account')
     pg.wait_for_timeout(1500)
 
 
@@ -146,7 +147,7 @@ def close_dialogs(pg):
         if 'Ponle' in title(pg) or 'Put a face' in title(pg):
             pg.click("#dlg button:has-text('Ahora no'), #dlg button:has-text('Not now')")
         else:
-            pg.click('#dlg .dlg__actions button:last-child')
+            (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))
         pg.wait_for_timeout(500)
 
 
@@ -171,6 +172,7 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake)
     pg.goto(URL); pg.wait_for_timeout(900)
+    to_step2(pg)  # (v6.0.0) la aceptación va en el paso 2, junto al botón «Crear cuenta»
     consent = pg.evaluate("""(() => { const c = document.querySelector('#dlg .consent'); if (!c) return null;
       return { text: c.textContent, links: [...c.querySelectorAll('a')].map(a => [a.getAttribute('href'), a.target, a.rel]) }; })()""")
     # (v5.0.0) también los términos de uso y la autorización para tratar los datos (Ley 1581)
@@ -224,6 +226,7 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake, locale='en-US')
     pg.goto(URL); pg.wait_for_timeout(900)
+    to_step2(pg)
     # (v5.0.0) también los términos de uso y la autorización de los datos
     eng = pg.inner_text('#dlg .consent') or ''
     check('accept the terms of use and the community guidelines' in eng and 'you authorize the use of your data' in eng,
@@ -280,6 +283,7 @@ with sync_playwright() as p:
     # En la pantalla de entrada (obligatoria) el botón atrás minimiza la app sin cerrar la ventana
     back(pg)
     check(dlg_open(pg) and calls(pg, 'App', 'minimizeApp'), 'en "Crea tu cuenta", atrás minimiza la app (no se salta el registro)')
+    to_step2(pg)  # (v6.0.0) los enlaces de términos y normas van en el paso 2
     pg.click("#dlg .consent a[href='normas.html']"); pg.wait_for_timeout(400)
     opened = calls(pg, 'Browser', 'open')
     check(opened and opened[-1][2]['url'] == 'https://sebasurregor.github.io/FrostPom-Pomodoro-Timer/normas.html' and pg.url.startswith(URL),
@@ -306,9 +310,13 @@ with sync_playwright() as p:
     # Primer pomodoro: pide permiso; al salir de la app programa el aviso; al volver lo cancela
     pg.goto(URL + '#/enfocar'); pg.wait_for_timeout(400)
     pg.click('#mainBtn'); pg.wait_for_timeout(800)
+    # (v6.0.0) Antes del permiso del sistema, una tarjeta propia explica para qué sirve (AN-campana)
+    check(pg.is_visible('#dlg.dlg--notify') and not calls(pg, 'LocalNotifications', 'requestPermissions'),
+          'antes de pedir el permiso, la app explica para qué son los avisos (y aún no lo pide)')
+    pg.click("#dlg .dlg__actions button:has-text('Activar')"); pg.wait_for_timeout(800)
     check(calls(pg, 'LocalNotifications', 'requestPermissions'), 'al empezar el primer pomodoro pide permiso de notificaciones')
     vib = calls(pg, 'Haptics', 'vibrate')
-    check(vib and vib[0][2] == {'duration': 25}, 'vibra con el motor del teléfono')
+    check(vib and {'duration': 25} in [v[2] for v in vib], 'vibra con el motor del teléfono')
     t0 = time.time() * 1000
     pg.evaluate("window.__cap.listeners['App.appStateChange']({ isActive: false })"); pg.wait_for_timeout(500)
     sch = [c for c in calls(pg, 'LocalNotifications', 'schedule') if c[2]['notifications'][0]['id'] == 1]
@@ -373,6 +381,8 @@ with sync_playwright() as p:
     for _ in range(10):
         if dlg_open(pg) and title(pg) == '¿Te aviso justo a tiempo?':
             break
+        if pg.is_visible('#dlg.dlg--notify'):  # (v6.0.0) primero la tarjeta de los avisos
+            pg.click("#dlg .dlg__actions button:has-text('Activar')"); pg.wait_for_timeout(300)
         pg.clock.run_for(500); pg.wait_for_timeout(100)
     check(dlg_open(pg) and title(pg) == '¿Te aviso justo a tiempo?' and 'Alarmas y recordatorios' in pg.inner_text('#dlg'),
           'al empezar el primer pomodoro explica y pide el permiso de alarmas exactas')
@@ -430,7 +440,7 @@ with sync_playwright() as p:
             asked_again = True
             break
         if dlg_open(pg):
-            pg.click('#dlg .dlg__actions button:last-child'); pg.wait_for_timeout(300)
+            (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape')); pg.wait_for_timeout(300)
         pg.clock.run_for(700); pg.wait_for_timeout(100)
     pg.clock.run_for(5000); pg.wait_for_timeout(300)
     asked_again = asked_again or (dlg_open(pg) and '¿Te aviso justo a tiempo?' in title(pg))

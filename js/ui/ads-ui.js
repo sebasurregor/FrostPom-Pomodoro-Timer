@@ -12,6 +12,7 @@
  * aparece. Reglas y decisiones del autor: js/ad-rules.js y docs/ANUNCIOS.md.
  */
 import * as ADS from '../ads.js';
+import { chestAppeared, renderChest } from './chest.js';
 import * as E from '../engine.js';
 import * as P from '../pet.js';
 import * as NATIVE from '../native.js';
@@ -35,6 +36,11 @@ function failText(reason) {
   if (reason === 'cancel') return tr('Cerraste el anuncio antes de terminar: esta vez no hay premio.');
   return tr('No hay un anuncio disponible ahora. Inténtalo en un rato.');
 }
+
+/** (v6.0.0) Para el cofre (chest.js): el mismo texto cuando el anuncio no se pudo ver. */
+export const adFailText = (reason) => failText(reason);
+/** (v6.0.0) Para el cofre: el mismo anuncio con recompensa, con el botón ocupado mientras tanto. */
+export const rewardedAd = (btn) => rewarded(btn);
 
 let busy = false;
 /** Muestra un anuncio con recompensa con el botón ocupado mientras tanto. */
@@ -169,6 +175,8 @@ export function onFocusStart(plannedSec) {
 export async function afterStudy(rec) {
   if (!ADS.ready()) return false;
   ADS.noteStudy(rec.actualSec);
+  // (v6.0.0) De vez en cuando aparece un cofre que se abre con un anuncio (chest.js)
+  if (ADS.maybeChest()) chestAppeared();
   if (!ADS.interstitialDue(isPremium()) || document.visibilityState !== 'visible') return false;
   return ADS.showInterstitial();
 }
@@ -177,6 +185,7 @@ export async function afterStudy(rec) {
 // Ajustes y arranque
 // ---------------------------------------------------------------------
 export function renderAds() {
+  renderChest(); // (v6.0.0) el cofre aparece solo si hay anuncios
   const row = $('#adPrivacyRow');
   if (row) row.hidden = !ADS.privacyOptions();
   renderDiag();

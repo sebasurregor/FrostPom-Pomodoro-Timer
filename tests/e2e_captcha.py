@@ -18,6 +18,7 @@ import re, os, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 SUPA = 'https://tcxdmziakgppabwyrydd.supabase.co'
@@ -90,11 +91,11 @@ def title(pg):
 
 
 def register(pg, user, birth, email='', create='Crear cuenta'):
-    pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
     pg.fill('#accEmail', email)
-    pg.click(f"#dlg button:has-text('{create}')")
+    onb_submit(pg, create)
     pg.wait_for_timeout(1500)
 
 
@@ -107,7 +108,7 @@ def close_dialogs(pg):
     for _ in range(5):
         if not pg.evaluate("document.getElementById('dlg').open"):
             return
-        pg.click('#dlg .dlg__actions button:last-child'); pg.wait_for_timeout(400)
+        (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape')); pg.wait_for_timeout(400)
 
 
 with sync_playwright() as p:
@@ -194,9 +195,9 @@ with sync_playwright() as p:
     ctx, pg, errs, loads = device(browser, fake)
     pg.goto(URL); pg.wait_for_timeout(900)
     pg.evaluate("localStorage.setItem('__tsInteractive', '1')")
-    pg.fill('#accUser', 'toca_casilla'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', 'toca_casilla'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     pg.select_option('#accBirthM', '05'); pg.select_option('#accBirthY', '1999'); pg.fill('#accEmail', 'casilla@example.com')
-    pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(800)
+    onb_submit(pg); pg.wait_for_timeout(800)
     inside = pg.evaluate("!!document.querySelector('#dlg .captcha-box .fake-ts') && document.querySelector('#dlg .captcha-box').nextElementSibling?.classList.contains('dlg__actions')")
     check(inside, 'si Cloudflare duda, la casilla aparece dentro de la ventana, encima de los botones')
     pg.screenshot(path='/tmp/claude-0/gs/vis/captcha-casilla.png')
@@ -230,7 +231,7 @@ with sync_playwright() as p:
     ctx, pg, errs, loads = device(browser, fake)
     pg.goto(URL); pg.wait_for_timeout(900)
     # Menor de 13 que escribe un correo: no se prepara nada (nada de Cloudflare)
-    pg.fill('#accUser', 'peque_correo'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', 'peque_correo'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     pg.select_option('#accBirthM', '03'); pg.select_option('#accBirthY', '2017')
     pg.fill('#accEmail', 'peque@example.com'); pg.wait_for_timeout(600)
     check(not loads, 'menor de 13: escribir un correo NO carga Cloudflare (solo se prepara para cuentas en línea)')
@@ -240,7 +241,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2000)
     check(loads and pg.evaluate("import('./js/captcha.js').then(m => m.ready())") == 1, 'con 13 o más, al escribir el correo el token queda listo antes de tocar «Crear cuenta»')
     t0 = time.time(); n = len(fake.guarded_at)
-    pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(1500)
+    onb_submit(pg); pg.wait_for_timeout(1500)
     skip_photo(pg)
     check(fake.uid_of('rapido@example.com') and len(fake.guarded_at) > n and fake.guarded_at[n] - t0 < 0.9,
           f'crear la cuenta ya no espera a Cloudflare (llegó al servidor en {round((fake.guarded_at[n] - t0) * 1000) if len(fake.guarded_at) > n else "?"} ms, Cloudflare tarda 1500)')

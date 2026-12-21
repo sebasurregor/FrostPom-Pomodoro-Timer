@@ -56,6 +56,8 @@ export function enhancePasswords(root) {
       const b = input.selectionEnd;
       input.type = input.type === 'password' ? 'text' : 'password';
       paint();
+      // (v6.0.0) El ícono responde: un saltito al cambiar (nada más en la pantalla se mueve)
+      btn.classList.remove('is-pop'); void btn.offsetWidth; btn.classList.add('is-pop');
       if (document.activeElement === input && a !== null) { try { input.setSelectionRange(a, b); } catch { /* sin selección */ } }
     });
     paint();

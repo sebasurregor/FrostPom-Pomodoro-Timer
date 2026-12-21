@@ -27,6 +27,7 @@ export const TEST_IDS = Object.freeze({
 
 const cfg = () => config.ads || {};
 const KEY = 'st2_ads'; // contadores de hoy (ad-rules.js)
+const KEY_CHEST = 'st2_ads_chest'; // (v6.0.0) el cofre que espera: { until }
 const KEY_REVIVE = 'st2_ads_revive'; // avance de "revivir con anuncios" { pet: {id, n}, streak: {id, n} }
 
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
@@ -155,6 +156,23 @@ export async function showRewarded() {
 export const gemAdsLeft = () => R.gemAdsLeft(read(KEY), dayKey());
 export const gemsPerAd = () => R.rules().gemsPerAd;
 export function noteGemAd() { write(KEY, R.gemAdSeen(read(KEY), dayKey())); }
+
+// (v6.0.0) El cofre: aparece de vez en cuando, espera unos minutos y se abre con un anuncio
+/** El cofre que espera ({ until } en ms), o null si no hay o ya se fue. */
+export function chest() {
+  const c = read(KEY_CHEST);
+  return c && Number(c.until) > Date.now() ? { until: Number(c.until) } : null;
+}
+/** Al terminar un pomodoro: quizá aparece un cofre. Devuelve el cofre nuevo o null. */
+export function maybeChest(roll = Math.random()) {
+  if (!ready() || chest() || !R.chestDue(read(KEY), dayKey(), roll)) return null;
+  write(KEY, R.chestShown(read(KEY), dayKey()));
+  const c = { until: Date.now() + R.rules().chestMinutes * 60_000 };
+  write(KEY_CHEST, c);
+  return c;
+}
+/** Se abrió (o se fue): ya no hay cofre. */
+export function dropChest() { try { localStorage.removeItem(KEY_CHEST); } catch { /* nada */ } }
 
 // Revivir con anuncios: el avance se guarda (por mascota muerta y por racha apagada)
 export function reviveProgress(kind, id) {

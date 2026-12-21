@@ -9,6 +9,8 @@ import * as scenery from './scenery.js';
 import { avatarContent } from './widgets.js';
 import { pic } from './pics.js';
 import { state, today, poleNow } from './context.js';
+import { flameIcon } from './flame.js';
+import * as FX from './effects.js';
 import { t, tr } from '../i18n.js';
 
 let hudEmblemLevel = -1;
@@ -30,14 +32,14 @@ export function renderHUD() {
   $('#hudXpBar').setAttribute('aria-valuetext', t('{pct} %, faltan {n} XP para {rank}', { pct, n: r.xpToNext, rank: r.nextName }));
   $('#hudXpText').textContent = t('{n} XP para subir', { n: fmtInt(r.xpToNext) });
   const streak = G.computeStreak(state.daily, today());
-  $('#hudStreakN').textContent = String(streak.current);
+  FX.rollText($('#hudStreakN'), String(streak.current)); // (v6.0.0) los dígitos ruedan
   $('#hudStreak').classList.toggle('is-hot', streak.activeToday);
-  // (v4.5.2) Mientras hoy no cuenta, el fuego está congelado
-  const fire = $('#hudStreak .pic');
-  const src = `assets/icons/${streak.activeToday ? 'fuego' : 'fuego-congelado'}.webp`;
-  if (fire && fire.getAttribute('src') !== src) fire.setAttribute('src', src);
+  // (v4.5.2) Mientras hoy no cuenta, el fuego está congelado. (v6.0.0) Aurora: la llama nueva
+  // (js/ui/flame.js), en reposo; apagada es la llama gris.
+  const fire = $('#hudStreak .fp-box, #hudStreak .pic');
+  if (fire && (!fire.classList.contains('fp-box') || fire.classList.contains('is-on') !== streak.activeToday)) fire.replaceWith(flameIcon(streak.activeToday, 24));
   $('#hudStreak').title = t(streak.activeToday ? 'Racha de {n} días. Hoy ya cuenta.' : 'Racha de {n} días. Estudia 10 minutos hoy para mantenerla.', { n: streak.current });
-  $('#hudGemsN').textContent = fmtInt(state.progress.gems);
+  FX.rollText($('#hudGemsN'), fmtInt(state.progress.gems));
 }
 
 export function renderPole() {

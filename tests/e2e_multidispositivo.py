@@ -19,6 +19,7 @@ import os, sys, re, json, datetime, tempfile
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit, skip_welcome
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 OUT = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix='frostpom-multi-')
@@ -104,11 +105,11 @@ def jump(fake, pages, ms):
 
 
 def register(pg, user, birth, email, password='Pingu2026'):
-    pg.fill('#accUser', user); pg.fill('#accPass1', password); pg.fill('#accPass2', password)
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', password); pg.fill('#accPass2', password); onb_next(pg)
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
     pg.fill('#accEmail', email)
-    pg.click("#dlg button:has-text('Crear cuenta'), #dlg button:has-text('Create account')")
+    onb_submit(pg, 'Crear cuenta', 'Create account')
     pg.wait_for_timeout(1200); pg.clock.run_for(600)
 
 
@@ -127,7 +128,7 @@ def dismiss(pg):
 
 def sign_in(pg, email, password='Pingu2026'):
     pg.goto(URL); pg.wait_for_timeout(900); pg.clock.run_for(600)
-    pg.click('#toSignIn'); pg.wait_for_timeout(400); pg.clock.run_for(600)
+    skip_welcome(pg); pg.click('#toSignIn'); pg.wait_for_timeout(400); pg.clock.run_for(600)
     pg.fill('#signMail', email); pg.fill('#signPass', password)
     pg.click("#dlg button:has-text('Entrar')"); pg.wait_for_timeout(1500); pg.clock.run_for(1500)
     dismiss(pg)

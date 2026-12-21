@@ -52,6 +52,7 @@ import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from _classic import classic, classic_text
 from _sheets import patch as sheets_patch  # (v4.3) en el celular, varias secciones se abren como ventana
+from _onb import onb_form, onb_next, onb_submit
 _img = Image.linear_gradient("L").resize((900, 600)).convert("RGB")  # con degradado: el zoom cambia la foto
 _exif = Image.Exif(); _exif[0x010F] = "TelefonoDePrueba"; _exif[0x8825] = {2: (6.0, 15.0, 0.0), 1: "N"}
 _img.save(FOTO, "JPEG", exif=_exif.tobytes())
@@ -97,14 +98,19 @@ with sync_playwright() as p:
     check(pg.evaluate("document.querySelector('.gate-scene__img').currentSrc.endsWith('artico-amigos-celular.webp') && getComputedStyle(document.querySelector('.campfire__tall')).display === 'block' && getComputedStyle(document.querySelector('.campfire__flame')).display === 'none'"), "celular de pie: la entrada usa el dibujo vertical, con su fogata animada")
     # (v4.3.1) crece hasta ~65 % de la pantalla, pero su borde de abajo queda 16 px arriba de la cabeza del oso (49,5 % del dibujo)
     check(pg.evaluate("(() => { const r = document.querySelector('#dlg .dlg__box').getBoundingClientRect(); return r.height >= innerHeight - 1 && !!document.querySelector('#dlg .gate-top .gate-brand') && getComputedStyle(document.querySelector('.gate-scene__art')).display === 'none'; })()"), "celular: (v6.0.0) la entrada ocupa la pantalla, con la píldora de FrostPom y la aurora de fondo (sin el dibujo)")
-    pg.fill("#accUser", "putito99"); pg.fill("#accPass1", "Pingu2026"); pg.fill("#accPass2", "Pingu2026")
-    pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(400)
-    check(pg.evaluate("document.getElementById('dlg').open"), "un nombre ofensivo no se acepta")
+    onb_form(pg); pg.fill("#accUser", "putito99"); pg.fill("#accPass1", "Pingu2026"); pg.fill("#accPass2", "Pingu2026"); onb_next(pg)
+    onb_submit(pg); pg.wait_for_timeout(400)
+    check(pg.evaluate("document.getElementById('dlg').open") and pg.is_visible('#onbStep1'), "un nombre ofensivo no se acepta (se queda en el paso 1)")
+    # (v6.0.0) Crear cuenta en 2 pasos: con un nombre que sirve, «Continuar» lleva al paso 2 (país…)
+    pg.fill("#accUser", "pingu_estudia"); onb_next(pg)
+    check(pg.is_visible('#onbStep2') and pg.inner_text('#dlg .gate-steps b') == '2 / 2', "con un nombre que sirve se pasa al paso 2 (2 / 2)")
     pg.fill(".country-search", "colom")
     check(pg.evaluate("!document.querySelector('#dlg .country-list').hidden"), "al escribir se abre la lista de países")
     pg.click(".country-opt:has-text('Colombia')")
     check(pg.evaluate("document.querySelector('#dlg .country-list').hidden && document.querySelector('#dlg .country-search').value === 'Colombia'"), "al elegir, la lista se cierra y el campo muestra Colombia")
-    pg.fill("#accUser", "pingu_estudia"); pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(1500); pg.clock.run_for(300)
+    # (v6.0.0) AN-exito: «¡Cuenta creada!» y «Empezar» (onb_submit lo toca)
+    check(onb_submit(pg), "aparece «¡Cuenta creada!» con «Empezar»")
+    pg.wait_for_timeout(600); pg.clock.run_for(300)
     # Paso 2: la foto es una vista aparte, después de crear la cuenta
     check(pg.evaluate("document.getElementById('dlg').open && !!document.querySelector('#dlg #onbPhotoBtn') && !document.querySelector('#dlg #accUser')"), "después de la cuenta aparece una vista aparte para la foto")
     check(state(pg)["account"]["username"] == "pingu_estudia", "la cuenta ya quedó guardada antes del paso de la foto")
@@ -131,10 +137,18 @@ with sync_playwright() as p:
     check("Clima en tu polo" in pg.inner_text("#weatherLine"), "Enfocar muestra el clima del polo")
 
     # Duración personalizada: se guarda aparte de los modos predefinidos.
-    pg.click("#customizeBtn"); pg.clock.run_for(200)
-    pg.fill('.stepper[data-key="customStudyMin"] .stepper__input', "60"); pg.press('.stepper[data-key="customStudyMin"] .stepper__input', "Tab")
-    pg.fill('.stepper[data-key="customBreakMin"] .stepper__input', "15"); pg.press('.stepper[data-key="customBreakMin"] .stepper__input', "Tab")
-    pg.clock.run_for(200)
+    # (v6.0.0) AN-personalizar: «Personalizar» abre el teclado (Estudio y Descanso)
+    pg.click("#customizeBtn"); pg.clock.run_for(400)
+    check(pg.is_visible('#dlg.dlg--keypad') and pg.get_attribute('#dlgTitle', 'aria-label') == 'Personalizar', "«Personalizar» abre el teclado")
+    for k in "60": pg.click(f'#dlg .kp__key[data-key="{k}"]')
+    pg.click('#kpTab-brk')
+    for k in "15": pg.click(f'#dlg .kp__key[data-key="{k}"]')
+    pg.click('#kpTab-study'); pg.click('#dlg .kp__key[data-key="9"]'); pg.click('#dlg .kp__key[data-key="0"]')
+    check('Premium' in pg.inner_text('#dlg .dlg__actions [data-primary]') and 'Premium' in pg.inner_text('#kpMsg'), "sobre el límite gratis (60 min) el botón ofrece Premium")
+    pg.click('#dlg .kp__key[data-key="del"]'); pg.click('#dlg .kp__key[data-key="del"]')
+    for k in "60": pg.click(f'#dlg .kp__key[data-key="{k}"]')
+    pg.click("#dlg .dlg__actions button:has-text('Guardar')")
+    pg.clock.run_for(400)
     check(pg.inner_text("#clock") == "1:00:00", "Mi ritmo 60 + 15 se aplica al reloj")
     pg.click('.preset[data-preset="clasico"]'); pg.clock.run_for(200)
     check(state(pg)["settings"]["customStudyMin"] == 60, "el modo personalizado se conserva al cambiar de modo")
@@ -273,7 +287,7 @@ with sync_playwright() as p:
     pg.click("#dlg button:has-text('Probar Premium gratis')"); pg.wait_for_timeout(800); pg.clock.run_for(600)
     check(state(pg)["premium"]["active"], "Premium se activa en modo prueba")
     check(state(pg)["progress"]["gems"] == gems_before + 1000, "al activar Premium llegan 1000 gemas")
-    check(pg.evaluate("document.getElementById('dlg').open") and "Tu regalo" in pg.inner_text("#dlg"), "aparece la ceremonia del regalo Premium")
+    check(pg.evaluate("document.getElementById('dlg').open") and "Tu regalo" in pg.text_content("#dlg"), "aparece la ceremonia del regalo Premium")
     pg.click("#dlg button:has-text('Elegir mi mascota')"); pg.wait_for_timeout(400); pg.clock.run_for(300)
     opts = pg.evaluate("[...document.querySelectorAll('#dlg .gift-pet')].map(b => b.dataset.id)")
     check(len(opts) >= 1 and "pinguino" not in opts, f"se elige entre las mascotas limitadas que aún no tienes ({', '.join(opts)})")
@@ -392,8 +406,8 @@ with sync_playwright() as p:
     pg3 = ctx3.new_page(); errs3 = []
     pg3.on("pageerror", lambda e: errs3.append(str(e)))
     pg3.goto(URL); pg3.wait_for_timeout(800)
-    pg3.fill("#accUser", "zorrito.lector"); pg3.fill("#accPass1", "Zorro2026"); pg3.fill("#accPass2", "Zorro2026")
-    pg3.click("#dlg button:has-text('Crear cuenta')"); pg3.wait_for_timeout(1500)
+    onb_form(pg3); pg3.fill("#accUser", "zorrito.lector"); pg3.fill("#accPass1", "Zorro2026"); pg3.fill("#accPass2", "Zorro2026"); onb_next(pg3)
+    onb_submit(pg3); pg3.wait_for_timeout(1500)
     pg3.click("#dlg button:has-text('Ahora no')"); pg3.wait_for_timeout(400)
     s3 = pg3.evaluate("JSON.parse(localStorage.getItem('st2_state'))")
     check(s3["profile"]["onboarded"] and s3["profile"]["photo"] == "" and bool(s3["profile"]["avatar"]) and not pg3.evaluate("document.getElementById('dlg').open"), "con 'Ahora no' se entra con el animal al azar y sin foto")
@@ -418,8 +432,15 @@ with sync_playwright() as p:
     check(pg4.get_attribute("#ring", "data-mode") == "break" and pg4.get_attribute("#ring", "data-status") == "idle", "al terminar de estudiar, el descanso espera a que lo empieces")
     check(pg4.inner_text("#mainBtn") == "Empezar descanso", "el botón invita a empezar el descanso")
     # Apagar "mantener sesión" vuelve a pedir la contraseña
-    if pg4.evaluate("document.getElementById('dlg').open"):
-        pg4.keyboard.press("Escape"); pg4.clock.run_for(300)
+    # (v6.0.0) Aurora: con el descanso en espera sale «Sesión completada» (después de las otras celebraciones)
+    vio_completada = False
+    for _ in range(6):
+        if not pg4.evaluate("document.getElementById('dlg').open"):
+            break
+        vio_completada = vio_completada or pg4.evaluate("document.getElementById('dlg').classList.contains('dlg--done')")
+        pg4.keyboard.press("Escape"); pg4.clock.run_for(400)
+    check(vio_completada, "con el descanso en espera sale «Sesión completada» (y cerrarla no cambia nada)")
+    check(pg4.get_attribute("#ring", "data-mode") == "break" and pg4.get_attribute("#ring", "data-status") == "idle", "al cerrarla, el descanso sigue esperando")
     pg4.goto(URL + "#/ajustes"); pg4.clock.run_for(400)
     check(pg4.evaluate("document.getElementById('setRemember').checked"), "Ajustes muestra 'mantener mi sesión iniciada' activado")
     pg4.click("label:has(#setRemember)"); pg4.clock.run_for(400); pg4.wait_for_timeout(300)

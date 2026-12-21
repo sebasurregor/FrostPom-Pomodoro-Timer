@@ -14,9 +14,11 @@ import { penguin } from './companions.js';
 import { countryPicker, avatarPic } from './widgets.js';
 import { chooseAndLoad, photoCropper } from './photo.js';
 import { pic } from './pics.js';
+import { icon } from './icons.js';
 import { codeBoxes } from './code-boxes.js';
 import { skipPaywallToday, hasPlaySubscription, hasLifetime } from './premium.js';
-import { oauthButtons, startOAuth, failText as oauthFailText, providerLabel, setOAuthNotice, takeOAuthNotice } from './oauth-ui.js';
+import { welcomeTour, welcomeSeen } from './welcome.js';
+import { oauthButtons, providers, startOAuth, failText as oauthFailText, providerLabel, setOAuthNotice, takeOAuthNotice, connectOrbit } from './oauth-ui.js';
 import * as BOARD from '../board.js';
 import { birthField, applyRename, adoptEmailSession, deleteBoardOnAccountDelete, errorText as boardErrorText } from './board-ui.js';
 import * as SYNC from '../sync.js';
@@ -37,7 +39,7 @@ function whoChip() {
 
 // ---------- Sesión desbloqueada (solo mientras la pestaña esté abierta) ----------
 export const isUnlocked = () => store.tab.get('unlocked') === '1';
-export const markUnlocked = () => store.tab.set('unlocked', '1');
+export const markUnlocked = () => { store.tab.set('unlocked', '1'); noteLastLogin(); };
 /**
  * Cerrar sesión. Con cuenta en línea, el progreso queda en la cuenta y se vuelve a "Inicia sesión"
  * (cloud-ui.js). Con una cuenta solo de este dispositivo, la app se bloquea y pide la contraseña
@@ -213,6 +215,20 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
     ] : null,
     err,
   ];
+  // (v6.0.0) AV-crear-cuenta en 2 pasos: el paso 1 (nombre y contraseña) y el paso 2 (fecha, correo)
+  const nodes1 = nodes.slice(0, 4).concat(withPassword ? [nodes[4]] : []);
+  const nodes2 = [birth ? birth.nodes : null, guardian ? guardian.node : null, nodes[nodes.length - 2]];
+  /** (v6.0.0) El paso 1 del registro: nombre y contraseña (lo mismo que revisa validate al final). */
+  function validateStep1() {
+    const r = check();
+    if (!r.ok) { err.textContent = r.reason; name.focus(); return false; }
+    if (withPassword) {
+      const problem = newPasswordError(pass1.value, pass2.value, r.value);
+      if (problem) { err.textContent = problem; pass1.focus(); return false; }
+    }
+    err.textContent = '';
+    return true;
+  }
   /** Con el ranking global: ¿el nombre está libre? (si no hay internet, se sigue y se revisa al unirse) */
   async function nameFree(username, born) {
     if (!BOARD.enabled() || (born && !BOARD.oldEnough(born))) return true;
@@ -265,7 +281,7 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
   const guardianOk = (born) => !guardian || guardian.ok(born);
   const focusGuardian = () => guardian && guardian.focus();
   return {
-    nodes, validate, focus: () => name.focus(), setError, session: () => session, birthValue, guardianOk, focusGuardian, focusBirth: () => birth && birth.focus(),
+    nodes, nodes1, nodes2, err, validateStep1, validate, focus: () => name.focus(), setError, session: () => session, birthValue, guardianOk, focusGuardian, focusBirth: () => birth && birth.focus(),
     // (v5.3.0) Para confirmar el correo después del formulario (confirmEmailStep)
     password: () => pass1.value,
     setSession: (s) => { session = s; },
@@ -386,7 +402,7 @@ async function oauthGate() {
     className: 'dlg--onb dlg--gate gate--center',
     dismissable: false,
     title: '¡Hola de nuevo!',
-    art: gateArt('mint', penguin('saludo', { size: 120 }), h('span', { class: 'gate-blob__note', text: '¡Te extrañé!' })),
+    art: gateArt('blue', connectOrbit(provider)),
     body: [
       whoChip(),
       h('div', { class: 'pin-form' },
@@ -628,12 +644,103 @@ export async function deleteAccountFlow() {
  * personalizarlo, sube una foto (o, más adelante, equipa un compañero que haya ganado).
  * La duración de las sesiones se elige después, en Enfocar.
  */
+/**
+ * (v6.0.0) Aurora: cómo entró la última vez en este equipo ('google', 'microsoft', 'discord' o
+ * 'password'), para la etiqueta «Último uso» de la entrada. Se anota al entrar (markUnlocked).
+ */
+const LAST_KEY = 'last_login';
+export const lastLogin = () => store.pref.get(LAST_KEY) || '';
+export function noteLastLogin() {
+  const a = state.account;
+  if (a && a.username) store.pref.set(LAST_KEY, a.oauth || 'password');
+}
+
+/**
+ * (v6.0.0) La entrada (NA-bienvenida): arriba el dibujo del ártico con la fogata y, a la altura del
+ * pulgar, Google, Microsoft y Discord como botones principales; «Crear cuenta con un nombre» es un
+ * botón aparte, más tranquilo, que abre el formulario. Abajo, los términos y la privacidad.
+ * Devuelve { kind: 'oauth', id } | { kind: 'create' } | { kind: 'signin' }.
+ */
+async function entryScreen() {
+  const last = lastLogin();
+  const err = h('p', { class: 'form-error', role: 'alert' });
+  let pick = null;
+  const badge = () => h('span', { class: 'entry__badge', text: 'Último uso' });
+  const list = providers();
+  const btns = list.map((p) => {
+    const logo = h('img', { class: 'entry__logo', src: `assets/oauth/${p.id}.svg`, alt: '', width: '22', height: '22', 'aria-hidden': 'true' });
+    logo.addEventListener('error', () => logo.remove());
+    return h('button', {
+      type: 'button', class: `entry__btn entry__btn--${p.id}`, id: `entry-${p.id}`, 'data-provider': p.id,
+      onclick: (e) => { pick = { kind: 'oauth', id: p.id }; e.currentTarget.closest('dialog').close('pick'); },
+    }, logo, h('span', { text: t('Continuar con {name}', { name: p.label }) }), last === p.id ? badge() : null);
+  });
+  const link = (page, label) => h('a', { class: 'link-btn', href: page, target: '_blank', rel: 'noopener', 'data-page': page }, label);
+  const r = await openDialog({
+    className: 'dlg--onb dlg--gate gate--entry',
+    dismissable: false,
+    body: [
+      h('h2', { class: 'sr-only', id: 'dlgTitle', text: 'Entra a FrostPom' }),
+      h('div', { class: 'entry', role: 'group', 'aria-label': tr('Formas de entrar') },
+        ...btns,
+        h('button', { type: 'button', class: 'entry__btn entry__btn--create', id: 'entryCreate', onclick: (e) => { pick = { kind: 'create' }; e.currentTarget.closest('dialog').close('pick'); } },
+          icon('user-plus', 22), h('span', { text: 'Crear cuenta con un nombre' }), last === 'password' ? badge() : null),
+        err,
+        h('p', { class: 'signin-switch' }, h('button', { type: 'button', class: 'link-btn', id: 'toSignIn', onclick: (e) => { pick = { kind: 'signin' }; e.currentTarget.closest('dialog').close('pick'); } }, '¿Ya tienes cuenta? Inicia sesión'))),
+    ],
+    footer: [h('p', { class: 'entry__legal' }, link('privacidad.html', 'Privacidad'), h('span', { 'aria-hidden': 'true', text: ' · ' }), link('terminos.html', 'Términos'))],
+    onOpen: (dlg) => {
+      document.documentElement.classList.add('gate-entry');
+      dlg.addEventListener('close', () => document.documentElement.classList.remove('gate-entry'), { once: true });
+      const n = takeOAuthNotice();
+      if (n) err.textContent = n;
+      const first = dlg.querySelector('.entry__btn');
+      if (first) first.focus({ preventScroll: true });
+    },
+  });
+  return r === 'pick' && pick ? pick : { kind: 'create' };
+}
+
+/** Crear la cuenta con Google, Microsoft o Discord (la edad va ANTES de salir: es desde los 13). */
+async function joinWithOAuth(pick, country, keep) {
+  skipPaywallToday();
+  const born = pick.born || (await askBirthFirst(pick.id));
+  if (!born) return onboarding();
+  if (!BOARD.oldEnough(born)) {
+    setOAuthNotice(tr('Entrar con otra cuenta es desde los 13 años. Crea tu cuenta con un nombre y una contraseña: se queda en este equipo.'));
+    return onboarding();
+  }
+  const o = await startOAuth(pick.id, { intent: 'join', birth: born, country, keep });
+  if (o.ok && (await oauthEnter(o.session, o.pending))) return;
+  setOAuthNotice(oauthFailText(o)); // se dice dentro de la entrada
+  return onboarding();
+}
+
 export async function onboarding() {
   // Acaba de cerrar sesión en una cuenta en línea: primero "Inicia sesión" (con la flecha se crea una cuenta)
   const left = SYNC.enabled() ? justSignedOut() : null;
   if (left !== null) {
     skipPaywallToday();
     if (await signInFlow(left, { signedOut: true })) return;
+  }
+  // (v6.0.0) Aurora: la bienvenida animada (solo la primera vez) y la entrada con Google, Microsoft o
+  // Discord. «Crear cuenta con un nombre» abre el formulario de 2 pasos.
+  const entry = SYNC.enabled() && !migrated && providers().length > 0;
+  if (entry && !welcomeSeen() && !lastLogin()) { // el recorrido es solo para un equipo donde nadie ha entrado
+    if ((await welcomeTour()) === 'signin') {
+      skipPaywallToday();
+      if (await signInFlow()) return;
+      return onboarding();
+    }
+  }
+  if (entry) {
+    const e = await entryScreen();
+    if (e.kind === 'signin') {
+      skipPaywallToday();
+      if (await signInFlow()) return;
+      return onboarding();
+    }
+    if (e.kind === 'oauth') return joinWithOAuth({ id: e.id, born: '' }, state.profile.country || '', true);
   }
   // Si viene de la versión anterior conserva su animal; si es nuevo, uno al azar.
   const avatar = state.profile.nick && state.profile.avatar ? state.profile.avatar : makeNickname().avatar;
@@ -651,33 +758,92 @@ export async function onboarding() {
     oauthPick = { id, born };
     dlg.close('oauth');
   }
+  // (v6.0.0) AV-crear-cuenta y AV-crear-cuenta-2: el formulario en 2 pasos dentro de la misma ventana
+  // (nada de la validación cambia: «Crear cuenta» revisa todo otra vez al final).
+  const step1 = h('div', { class: 'pin-form gate-card onb-step', id: 'onbStep1' }, h('div', { class: 'onb__acc' }, ...acc.nodes1));
+  const step2 = h('div', { class: 'pin-form gate-card onb-step', id: 'onbStep2', hidden: true },
+    h('div', { class: 'onb__acc' }, ...acc.nodes2),
+    h('label', { class: 'onb__label', text: 'País o región' }),
+    countryPicker(country, (v) => { country = v; }),
+    keep.field);
+  step1.append(acc.err);
+  const nextHint = h('p', { class: 'onb-next', id: 'onbNextHint', text: 'Sigue: fecha de nacimiento, correo y país' });
+  let step = 1;
+  const HEAD = {
+    1: { kicker: migrated ? '' : '¡Hola!', title: migrated ? '¡Tu app subió de nivel!' : 'Crea tu cuenta', sub: migrated ? '' : 'de estudio en FrostPom', art: () => gateArt('mint', companion('zorro-artico', { size: 118 })) },
+    2: { kicker: 'Paso 2 · tus datos', title: 'Casi listo', sub: '', art: () => gateArt('blue', penguin('amor', { size: 52 }), penguin('amor', { size: 52 }), penguin('amor', { size: 52 })) },
+  };
+  function showStep(n, box) {
+    step = n;
+    step1.hidden = n !== 1;
+    step2.hidden = n !== 2;
+    nextHint.hidden = n !== 1;
+    (n === 1 ? step1 : step2).append(acc.err);
+    const head = HEAD[n];
+    const k = box.querySelector('.gate-head__kicker');
+    if (k) { k.textContent = tr(head.kicker); k.hidden = !head.kicker; }
+    const ti = box.querySelector('#dlgTitle');
+    if (ti) ti.textContent = tr(head.title);
+    const sub = box.querySelector('.gate-head__sub');
+    if (sub) { sub.textContent = tr(head.sub); sub.hidden = !head.sub; }
+    const art = box.querySelector('.gate-art');
+    if (art) art.replaceChildren(head.art());
+    // Sin la entrada (sin cuenta en línea), la flecha solo existe en el paso 2, para volver al 1
+    const back = box.querySelector('#dlgBack');
+    if (back && !entry) back.hidden = n === 1;
+    const pill = box.querySelector('.gate-steps');
+    if (pill) { pill.dataset.step = String(n); pill.querySelector('b').textContent = `${n} / 2`; }
+    const btn = box.querySelector('.dlg__actions [data-primary]');
+    if (btn && btn.firstChild) btn.firstChild.textContent = tr(n === 1 ? 'Continuar' : 'Crear cuenta');
+    const tip = box.querySelector('#onbHelp');
+    if (tip) tip.hidden = n !== 2;
+  }
   const form = {
     className: 'dlg--onb dlg--gate gate--create',
     dismissable: false,
-    // (v6.0.0) AV-crear-cuenta: «¡Hola!», el título grande y el zorro en su mancha menta
-    kicker: migrated ? '' : '¡Hola!',
-    title: migrated ? '¡Tu app subió de nivel!' : 'Crea tu cuenta',
-    sub: migrated ? '' : 'de estudio en FrostPom',
-    art: gateArt('mint', companion('zorro-artico', { size: 118 })),
+    back: 'entry', // (en el paso 2 la flecha vuelve al paso 1; sin entrada, en el paso 1 se esconde)
+    kicker: HEAD[1].kicker,
+    title: HEAD[1].title,
+    sub: HEAD[1].sub,
+    art: HEAD[1].art(),
     body: [
       migrated ? h('p', { class: 'dlg__text', text: t('Trajimos tu progreso de la versión anterior: ya eres {rank} con {xp} XP.', { rank: r.name, xp: fmtInt(state.progress.xp) }) }) : null,
-      // (v4.9.0) Lo más rápido arriba: crear la cuenta con Google, Microsoft o Discord
-      SYNC.enabled() ? oauthButtons(pickOAuth, { lead: 'Continúa con', after: 'o con un nombre y una contraseña' }) : null,
-      h('div', { class: 'pin-form gate-card' },
-        h('div', { class: 'onb__acc' }, ...acc.nodes),
-        h('p', { class: 'onb__label', text: 'Tu nacionalidad (opcional)' }),
-        countryPicker(country, (v) => { country = v; }),
-        keep.field),
+      // Sin la entrada (por ejemplo, sin proveedores), los botones de Google… siguen arriba del formulario
+      SYNC.enabled() && !entry ? oauthButtons(pickOAuth, { lead: 'Continúa con', after: 'o con un nombre y una contraseña' }) : null,
+      step1,
+      step2,
     ],
     footer: [
       // Cuentas en línea (v4.0): quien ya tiene cuenta entra con su correo desde aquí
       SYNC.enabled() && !migrated
         ? h('p', { class: 'signin-switch' }, h('button', { type: 'button', class: 'link-btn', id: 'toSignIn', onclick: () => dlg.close('signin') }, '¿Ya tienes cuenta? Inicia sesión'))
         : null,
-      consentLine(),
+      nextHint,
+      h('div', { id: 'onbHelp', hidden: true }, consentLine()),
     ],
-    actions: [{ label: 'Crear cuenta', value: 'ok', variant: 'btn--gold btn--xl', primary: true, validate: async () => { accRec = await acc.validate(); return !!accRec; } }],
-    onOpen: () => {
+    actions: [{
+      label: 'Continuar', value: 'ok', variant: 'btn--gold btn--xl', primary: true,
+      validate: async (btn) => {
+        const box = btn.closest('.dlg__box');
+        if (step === 1) {
+          if (acc.validateStep1()) { showStep(2, box); const f = step2.querySelector('select, input'); if (f) f.focus(); }
+          return false;
+        }
+        accRec = await acc.validate();
+        // Si lo que falla es del paso 1 (por ejemplo, el nombre ya lo usa otra persona), se vuelve a él
+        if (!accRec && step1.contains(document.activeElement)) showStep(1, box);
+        return !!accRec;
+      },
+    }],
+    onOpen: (d) => {
+      const box = d.querySelector('.dlg__box');
+      // «1 / 2» arriba a la derecha y la flecha del paso 2 vuelve al paso 1 (no a la entrada)
+      const top = box.querySelector('.gate-top');
+      if (top) top.append(h('span', { class: 'gate-steps', dataset: { step: '1' }, 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('b', { text: '1 / 2' })));
+      d.addEventListener('click', (ev) => {
+        if (step === 2 && ev.target.closest('#dlgBack')) { ev.stopPropagation(); ev.preventDefault(); showStep(1, box); acc.focus(); }
+      }, true);
+      showStep(step, box);
       const n = takeOAuthNotice(); // (v4.9.0) por qué no se pudo entrar con Google…
       if (n) acc.setError(n); else acc.focus();
     },
@@ -688,45 +854,91 @@ export async function onboarding() {
     if (res !== 'ok' || !accRec || (await confirmEmailStep(acc, accRec))) break;
     accRec = null;
   }
+  if (res === 'entry') return onboarding();
   if (res === 'signin') {
     skipPaywallToday();
     if (await signInFlow()) return; // entró con su cuenta y trajo su progreso
     return onboarding(); // tocó la flecha para volver
   }
-  if (res === 'oauth' && oauthPick) {
-    skipPaywallToday();
-    // La edad va ANTES de salir a Google (las cuentas en línea son desde los 13 años)
-    const born = oauthPick.born || (await askBirthFirst(oauthPick.id));
-    if (!born) return onboarding();
-    if (!BOARD.oldEnough(born)) {
-      setOAuthNotice(tr('Entrar con otra cuenta es desde los 13 años. Crea tu cuenta con un nombre y una contraseña: se queda en este equipo.'));
-      return onboarding();
-    }
-    const o = await startOAuth(oauthPick.id, { intent: 'join', birth: born, country, keep: keep.box.checked });
-    if (o.ok && (await oauthEnter(o.session, o.pending))) return;
-    setOAuthNotice(oauthFailText(o)); // se dice dentro de la bienvenida
-    return onboarding();
-  }
+  if (res === 'oauth' && oauthPick) return joinWithOAuth(oauthPick, country, keep.box.checked);
   if (res !== 'ok' || !accRec) return onboarding();
   skipPaywallToday();
-  // La cuenta se guarda YA: si la app se cierra en el paso de la foto, no se pierde nada.
-  mutate((s) => {
-    s.profile.nick = accRec.username;
-    s.account = accRec;
-    s.profile.avatar = avatar;
-    s.profile.onboarded = true;
-    s.profile.country = country;
-  });
-  markUnlocked();
-  if (keep.box.checked) await rememberDevice();
-  if (accRec.online) afterOnlineCreated(acc.session()); // cuenta en línea: guarda la sesión y sube el progreso
-  else if (accRec.email && !accRec.cloudPending) linkEmailQuietly(accRec.email);
+  // (v6.0.0) AN-exito: mientras se termina de guardar, la carga con Zorrito; después, «¡Cuenta creada!»
+  const finishing = (async () => {
+    // La cuenta se guarda YA: si la app se cierra en el paso de la foto, no se pierde nada.
+    mutate((s) => {
+      s.profile.nick = accRec.username;
+      s.account = accRec;
+      s.profile.avatar = avatar;
+      s.profile.onboarded = true;
+      s.profile.country = country;
+    });
+    markUnlocked();
+    if (keep.box.checked) await rememberDevice();
+    if (accRec.online) afterOnlineCreated(acc.session()); // cuenta en línea: guarda la sesión y sube el progreso
+    else if (accRec.email && !accRec.cloudPending) linkEmailQuietly(accRec.email);
+  })();
+  await accountCreated(accRec.username, finishing);
   const photo = await photoStep(accRec.username, avatar);
   if (photo) {
     mutate((s) => { s.profile.photo = photo; });
     toast('¡Foto de perfil lista!', 'good', { icon: pic('foto', 24) });
   }
 }
+
+/**
+ * (v6.0.0) AN-exito: «Creando tu cuenta… · Guardando tu progreso… · Preparando a Zorrito…» mientras
+ * termina `work` (lo que de verdad falta guardar), y después el check dorado, «¡Cuenta creada!» y
+ * «Empezar». Los mensajes cambian cada 1,15 s; si el trabajo termina antes, se ve al menos el primero.
+ */
+async function accountCreated(username, work) {
+  const steps = ['Creando tu cuenta', 'Guardando tu progreso', 'Preparando a tu compañero'];
+  const line = h('p', { class: 'exito__line', 'aria-live': 'polite' }, h('span', { class: 'exito__text', text: steps[0] }), h('span', { class: 'exito__dots', 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('i', {})));
+  const bar = h('span', { class: 'exito__bar', 'aria-hidden': 'true' }, h('i', {}));
+  const loading = h('div', { class: 'exito__loading' },
+    h('span', { class: 'exito__ring', 'aria-hidden': 'true' }, h('span', { class: 'exito__arc' }), h('span', { class: 'exito__pet' }, companion('zorro-artico', { size: 96 }))),
+    line, bar);
+  const done = h('div', { class: 'exito__done', hidden: true },
+    h('span', { class: 'exito__check', 'aria-hidden': 'true' }, svgCheck()),
+    h('h2', { class: 'rankup__name exito__title', id: 'dlgTitle', text: '¡Cuenta creada!' }),
+    h('p', { class: 'rankup__tagline', text: t('Bienvenido a FrostPom, {name}', { name: username }) }),
+    h('span', { class: 'exito__pets', 'aria-hidden': 'true' }, companion('zorro-artico', { size: 64 })));
+  await openDialog({
+    className: 'dlg--rankup dlg--exito',
+    dismissable: false,
+    body: [h('div', { class: 'exito' }, loading, done)],
+    actions: [{ label: 'Empezar', value: 'ok', variant: 'btn--gold btn--xl', primary: true }],
+    onOpen: async (d) => {
+      const btn = d.querySelector('[data-primary]');
+      btn.hidden = true;
+      const calm = FX.motionOff();
+      let n = 0;
+      const tick = setInterval(() => {
+        n = Math.min(steps.length - 1, n + 1);
+        line.firstChild.textContent = tr(steps[n]);
+      }, 1150);
+      await Promise.all([work.catch(() => {}), new Promise((res) => setTimeout(res, calm ? 300 : 1200))]);
+      clearInterval(tick);
+      loading.hidden = true;
+      done.hidden = false;
+      FX.sfx.achievement();
+      FX.buzz([30, 40, 70]);
+      btn.hidden = false;
+      btn.focus();
+    },
+  });
+}
+
+const svgCheck = () => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 64 64');
+  s.setAttribute('focusable', 'false');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', 'M18 33l10 10 19-21');
+  p.setAttribute('class', 'exito__tick');
+  s.append(p);
+  return s;
+};
 
 /** (v4.9.0) Antes de crear la cuenta con Google…: el mes y el año (la misma pregunta neutra del registro). */
 async function askBirthFirst(provider) {

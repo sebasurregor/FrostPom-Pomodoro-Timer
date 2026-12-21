@@ -47,6 +47,29 @@ class Auditor(V.Fotos):
         auditar(self.pg, f'{self.nombre}/{pantalla}')
 
 
+def celebraciones(f):
+    """(v6.0.0) Aurora · Fase 8: las celebraciones a pantalla completa (racha, rango, sesión completada)."""
+    f.abrir(V.semilla(f.tema), sesion={'st2_unlocked': '1'}, local={'st2_board': V.TABLERO_UNIDO}, servidor=V.en_el_ranking)
+    for nombre, js in [
+        ('racha', "import('./js/ui/streak.js').then(m => m.showStreakLit({ days: 1, first: true }))"),
+        ('racha-hito', "import('./js/ui/streak.js').then(m => m.showStreakLit({ days: 10, milestone: true }))"),
+        ('rango', "Promise.all([import('./js/ui/celebrations.js'), import('./js/game.js')]).then(([c, G]) => c.play([{ type: 'rankup', from: G.rankForXp(900), to: G.rankForXp(6000), gems: 20 }]))"),
+        ('sesion-completada', "import('./js/ui/session-done.js').then(m => m.sessionDone({ actualSec: 1500, mode: 'study' }, { reward: { xp: 28 } }, { breakMin: 5 }))"),
+        # (v6.0.0) Las propuestas aprobadas: cofre, personalizar, aviso de notificaciones, widget y precios
+        ('cofre-oferta', "import('./js/ui/chest.js').then(m => m.openChestFlow())"),
+        ('cofre', "import('./js/ui/chest.js').then(m => m.chestCeremony({ id: 'epico', gems: 60 }))"),
+        ('personalizar', "import('./js/ui/keypad.js').then(m => m.keypadDialog())"),
+        ('aviso-notificaciones', "import('./js/ui/notify-ask.js').then(m => m.askNotificationsCard())"),
+        ('widget', "import('./js/ui/welcome.js').then(m => m.widgetTour())"),
+        ('precios', "import('./js/ui/premium.js').then(m => m.premiumDialog())"),
+    ]:
+        f.pg.evaluate('() => { ' + js + '; }')
+        f.pg.wait_for_timeout(9000 if nombre in ('cofre', 'widget') else 3200)
+        f.foto(f'celebracion-{nombre}')
+        f.pg.evaluate("() => { const d = document.getElementById('dlg'); if (d.open) d.close('x'); }")
+        f.pg.wait_for_timeout(400)
+
+
 class Args:
     update = False
     pantalla = ''
@@ -64,6 +87,7 @@ with sync_playwright() as p:
         f = Auditor(browser, URL, tamano, tema, idioma, Args())
         for grupo, _ in V.GRUPOS:
             grupo(f)
+        celebraciones(f)
         f.cerrar()
     # Las páginas legales (fuera de la app)
     ctx = browser.new_context(viewport={'width': 412, 'height': 915})

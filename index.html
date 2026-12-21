@@ -148,6 +148,11 @@
               <span class="ring__cycle" id="cycleDots"></span>
             </div>
             <span class="buddy" id="buddy" hidden></span>
+            <!-- (v6.0.0) Aurora: el cofre que aparece de vez en cuando y se abre con un anuncio (js/ui/chest.js) -->
+            <button type="button" class="chest-chip" id="chestBtn" hidden>
+              <span class="chest-chip__art" aria-hidden="true"><img src="assets/icons/cofre-base.webp" alt="" width="40" height="40"><img class="chest-chip__lid" src="assets/icons/cofre-tapa.webp" alt="" width="40" height="40"></span>
+              <span class="chest-chip__left" id="chestLeft" aria-hidden="true">10:00</span>
+            </button>
             <button type="button" class="shop-btn" id="shopBtn" aria-expanded="false" aria-controls="foodTray" aria-label="Tienda: dale de comer a tu compañero" title="Tienda: dale de comer a tu compañero">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5h14l-1.3 11.5H6.3zM9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>
               <span class="shop-btn__hungry" id="shopHungry" hidden aria-hidden="true">!</span>
@@ -548,7 +553,6 @@
             <h2 class="panel__title" id="h-temp">Temporizador</h2>
             <!-- v4.3: un solo ajuste para el estudio y el descanso. (v6.0.0) Un interruptor, como el tablero -->
             <label class="switch switch--row"><input type="checkbox" id="setAutoNext"><span class="switch__text"><b>Lo siguiente empieza solo</b><small>Si lo apagas, el reloj te espera</small></span><span class="switch__ui" aria-hidden="true"></span></label>
-            <label class="switch switch--row"><input type="checkbox" id="setSound"><span class="switch__text"><b>Sonidos</b></span><span class="switch__ui" aria-hidden="true"></span></label>
             <label class="switch switch--row"><input type="checkbox" id="setVibrate"><span class="switch__text"><b>Vibración</b></span><span class="switch__ui" aria-hidden="true"></span></label>
             <label class="switch switch--row"><input type="checkbox" id="setAwake"><span class="switch__text"><b>Pantalla encendida</b></span><span class="switch__ui" aria-hidden="true"></span></label>
             <label class="switch switch--row"><input type="checkbox" id="setMotion"><span class="switch__text"><b>Menos animaciones</b></span><span class="switch__ui" aria-hidden="true"></span></label>
@@ -556,11 +560,15 @@
             <label class="switch switch--row" id="playerRow" hidden><input type="checkbox" id="setPlayer"><span class="switch__text"><b>Notificación tipo reproductor</b><small>Como la de la música: grande y arriba al bajar la cortina.</small></span><span class="switch__ui" aria-hidden="true"></span></label>
             <div class="btn-row">
               <button class="btn btn--paper btn--sm" type="button" id="notifBtn">Activar notificaciones</button>
+              <!-- (v6.0.0) Aurora (AN-widget): solo en la app de Android -->
+              <button class="btn btn--paper btn--sm" type="button" id="widgetTourBtn" hidden>Cómo poner el widget</button>
             </div>
           </section>
 
           <section class="panel ord-3" aria-labelledby="h-sonido">
             <h2 class="panel__title" id="h-sonido">Sonido</h2>
+            <!-- (v6.0.0) Regla «región común»: el interruptor de sonidos va con los demás ajustes de sonido -->
+            <label class="switch switch--row"><input type="checkbox" id="setSound"><span class="switch__text"><b>Sonidos</b></span><span class="switch__ui" aria-hidden="true"></span></label>
             <div class="set-row">
               <span class="set-row__label">Sonido de concentración</span>
               <button type="button" class="set-pill" id="ambientPill" data-opens-sheet="Sonido de concentración" aria-haspopup="dialog"></button>

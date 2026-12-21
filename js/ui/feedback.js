@@ -78,6 +78,17 @@ function goArrow() {
  *   footer = lo que va debajo del botón principal («o continúa con», «¿No tienes cuenta? Créala»).
  * Arriba va siempre la píldora de FrostPom (y la flecha de volver, si hay back).
  */
+/** (v6.0.0) El cielo de las celebraciones: aurora, estrellas, luna y montañas (solo decoración). */
+function nightSky() {
+  return h('div', { class: 'night-sky', 'aria-hidden': 'true' },
+    h('span', { class: 'night-sky__aurora' }),
+    h('span', { class: 'night-sky__stars' }),
+    h('span', { class: 'night-sky__stars night-sky__stars--b' }),
+    h('span', { class: 'night-sky__moon' }),
+    h('span', { class: 'night-sky__hills' }),
+    h('span', { class: 'night-sky__snow' }));
+}
+
 export function openDialog({ title, body = [], actions = [], className = '', dismissable = true, onOpen, back = null, kicker = '', sub = '', art = null, topAction = null, footer = null }) {
   const run = () => new Promise((resolve) => {
     const me = ++openSeq;
@@ -131,6 +142,9 @@ export function openDialog({ title, body = [], actions = [], className = '', dis
           },
         }, a.label, gate && a.primary ? goArrow() : null))) : null,
         footer ? h('div', { class: 'dlg__footer' }, footer) : null));
+    // (v6.0.0) Aurora: las celebraciones (dlg--rankup) ocupan toda la pantalla sobre una noche ártica
+    // con aurora, estrellas, luna y montañas (css/components.css, «Fase 8»). Es solo decoración.
+    if (/\bdlg--(rankup|welcome)\b/.test(className)) dlg.prepend(nightSky());
     const onCancel = (e) => { if (!dismissable) e.preventDefault(); };
     dlg.addEventListener('cancel', onCancel);
     dlg.addEventListener('close', () => {

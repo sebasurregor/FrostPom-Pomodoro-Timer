@@ -32,6 +32,7 @@ def check(cond, msg):
 
 
 from _fake_supabase import FakeSupabase  # el Supabase simulado (compartido con e2e_cuentas.py)
+from _onb import onb_form, onb_next, onb_submit, to_step2
 
 
 def config_route(mode):
@@ -79,11 +80,11 @@ def new_context(browser, fake, mode, locale='es-CO'):
 
 
 def register(pg, user, birth=None, press='Crear cuenta'):
-    pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     if birth:
         y, m = birth.split('-')
         pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
-    pg.click(f"#dlg button:has-text('{press}')")
+    onb_submit(pg, press)
 
 
 with sync_playwright() as p:
@@ -95,6 +96,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.clock.install(time=datetime.datetime(2026, 11, 11, 16, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=-5))))
     pg.goto(URL); pg.clock.run_for(800)
+    to_step2(pg)  # (v6.0.0) el nacimiento va en el paso 2
     check(pg.is_visible('#accBirthM') and pg.is_visible('#accBirthY'), 'con el ranking encendido, el registro pregunta mes y año de nacimiento')
     check(pg.evaluate("document.querySelector('#accBirthM').value === '' && document.querySelector('#accBirthY').value === ''"), 'la fecha de nacimiento no viene sugerida')
     register(pg, 'pingu_estudia'); pg.wait_for_timeout(400); pg.clock.run_for(300)

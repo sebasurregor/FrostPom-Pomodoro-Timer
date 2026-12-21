@@ -340,7 +340,18 @@ def guardar_salida(config, pantalla, esperada, actual, mapa):
 # =====================================================================
 def puertas(f):
     f.abrir(None)  # alguien que abre la app por primera vez
+    if f.pg.is_visible('#welcomeSkip'):  # (v6.0.0) primero, el recorrido de bienvenida
+        f.quieto(4200)
+        f.foto('puerta-bienvenida')
+        f.toca('#welcomeSkip'); f.quieto(800)
+    if f.pg.is_visible('#entryCreate'):  # (v6.0.0) la entrada: Google, Microsoft y Discord primero
+        f.foto('puerta-entrada')
+        f.toca('#entryCreate'); f.quieto(600)
     f.foto('puerta-crear-cuenta')
+    f.pg.fill('#accUser', 'pingu_estudia'); f.pg.fill('#accPass1', 'Pingu2026'); f.pg.fill('#accPass2', 'Pingu2026')
+    f.toca('#dlg .dlg__actions [data-primary]'); f.quieto(600)
+    f.foto('puerta-crear-paso2')
+    f.abrir(None, local={'st2_welcome_seen': '1'})
     f.toca('#toSignIn')
     f.foto('puerta-iniciar-sesion')
     f.abrir(semilla(f.tema))  # con cuenta, pero sin haber escrito la contraseña

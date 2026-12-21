@@ -23,6 +23,7 @@ from datetime import datetime
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit
 from _sheets import patch as sheets_patch
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
@@ -146,12 +147,12 @@ def toasts(pg):
 
 
 def register(pg, user, birth, email=''):
-    pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
     if email:
         pg.fill('#accEmail', email)
-    pg.click("#dlg button:has-text('Crear cuenta'), #dlg button:has-text('Create account')")
+    onb_submit(pg, 'Crear cuenta', 'Create account')
     pg.wait_for_timeout(1200); pg.clock.run_for(800)
 
 
@@ -162,7 +163,7 @@ def close_dialogs(pg, n=8):
         if 'Ponle' in title(pg) or 'Put a face' in title(pg):
             pg.click("#dlg button:has-text('Ahora no'), #dlg button:has-text('Not now')")
         else:
-            pg.click('#dlg .dlg__actions button:last-child')
+            (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))
         pg.wait_for_timeout(300); pg.clock.run_for(400)
 
 

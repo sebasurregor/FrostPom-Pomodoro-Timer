@@ -13,6 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from _onb import onb_form, onb_next, onb_submit
 from _classic import classic, classic_text
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000/"
@@ -57,12 +58,12 @@ with sync_playwright() as p:
     # 1) Registro con correo
     pg.goto(URL); pg.wait_for_timeout(800)
     check(pg.evaluate("!!document.querySelector('#dlg #accEmail')"), "el registro tiene el campo de correo (opcional)")
-    pg.fill("#accUser", "pingu_correo"); pg.fill("#accPass1", "Pingu2026"); pg.fill("#accPass2", "Pingu2026")
+    onb_form(pg); pg.fill("#accUser", "pingu_correo"); pg.fill("#accPass1", "Pingu2026"); pg.fill("#accPass2", "Pingu2026"); onb_next(pg)
     pg.fill("#accEmail", "mal-correo")
-    pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(400)
+    onb_submit(pg); pg.wait_for_timeout(400)
     check("mal escrito" in pg.inner_text("#dlg"), "un correo mal escrito no se acepta")
     pg.fill("#accEmail", "Pingu@Ejemplo.com")
-    pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(1500)
+    onb_submit(pg); pg.wait_for_timeout(1500)
     pg.click("#dlg button:has-text('Ahora no')"); pg.wait_for_timeout(600)
     st = state(pg)
     check(st["account"].get("email") == "pingu@ejemplo.com", "el correo se guarda en minúsculas")

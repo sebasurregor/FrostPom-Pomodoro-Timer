@@ -11,6 +11,7 @@
  *    Spotify" con sus botones, el widget y el aviso exacto del final. Lo que tocas ahí con la app
  *    cerrada se aplica al volver, con la hora en que lo tocaste.
  */
+import { askNotificationsCard } from './notify-ask.js';
 import { sheetOpen, closeSheet } from './sheets.js';
 import * as N from '../native.js';
 import { $ } from './dom.js';
@@ -192,7 +193,8 @@ export async function maybeAskExactAlarms() {
 export async function askOnFirstSession() {
   if (!N.isNative() || store.pref.get('native_notif_asked')) return;
   store.pref.set('native_notif_asked', '1');
-  if ((await N.notificationPermission()) === 'prompt') await N.requestNotifications();
+  // (v6.0.0) Aurora (AN-notificaciones): primero se explica para qué sirve; el sistema pregunta solo si toca «Activar»
+  if ((await N.notificationPermission()) === 'prompt' && (await askNotificationsCard())) await N.requestNotifications();
   syncReminders();
 }
 

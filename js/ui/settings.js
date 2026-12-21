@@ -9,6 +9,7 @@ import * as C from '../catalog.js';
 import { config } from '../config.js';
 import { pic } from './pics.js';
 import * as FX from './effects.js';
+import { widgetTour } from './welcome.js';
 import { $, $$, h } from './dom.js';
 import { toast } from './feedback.js';
 import { onBoardToggle } from './board-ui.js';
@@ -53,6 +54,7 @@ export function renderSettings() {
   $('#setAwake').disabled = !('wakeLock' in navigator);
   // (v4.9.0) Estilo de la notificación del pomodoro: solo existe en la app de Android
   $('#playerRow').hidden = !isAndroid();
+  $('#widgetTourBtn').hidden = !isAndroid(); // (v6.0.0) el tutorial del widget (AN-widget)
   $('#setPlayer').checked = notifPlayer();
 
   const nb = $('#notifBtn');
@@ -124,6 +126,9 @@ async function enableNotifications() {
 }
 
 export function bindSettings() {
+  $('#widgetTourBtn').addEventListener('click', () => widgetTour());
+  // (v6.0.0) Un «tic» al mover cualquier interruptor (las vibraciones solo donde pasa algo)
+  document.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('.switch input[type="checkbox"]')) FX.haptic('tick'); });
   for (const [id, key, after] of TOGGLES) {
     $(id).addEventListener('change', (e) => {
       mutate((s) => { s.settings[key] = e.target.checked; });

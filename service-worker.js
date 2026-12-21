@@ -9,7 +9,7 @@
  */
 // (v6.0.0) Durante el rediseño Aurora cada fase cambia el número de -dev, así el navegador no se queda
 // con los estilos viejos guardados. Al terminar (Fase 10) vuelve a ser la versión de la app.
-const VERSION = '6.0.0-dev.7';
+const VERSION = '6.0.0-dev.9';
 const CACHE = `frostpom-${VERSION}`;
 const PRECACHE = [
   './',
@@ -62,6 +62,13 @@ const PRECACHE = [
   './js/oauth.js', // (v4.9.0) entrar con Google, Microsoft, Discord
   './js/ui/oauth-ui.js',
   './js/ui/streak.js', // (v4.5.2) la racha: el fuego que se enciende, crece y se congela
+  './js/ui/flame.js', // (v6.0.0) Aurora: la llama de racha nueva
+  './js/ui/session-done.js', // (v6.0.0) Aurora: «Sesión completada»
+  './js/ui/chest.js', // (v6.0.0) el cofre que se abre con un anuncio
+  './js/ui/keypad.js', // (v6.0.0) «Personalizar» con teclado
+  './js/ui/notify-ask.js', // (v6.0.0) el aviso antes del permiso de notificaciones
+  './js/ui/welcome.js', // (v6.0.0) la bienvenida y el tutorial del widget
+  './js/ui/icons.js', // (v6.0.0) íconos de línea
   './js/session.js',
   './js/engine.js',
   './js/storage.js',
@@ -80,6 +87,8 @@ const PRECACHE = [
   './js/ui/perf.js', // (v5.1.0) el modo liviano
   './js/ui/snow-worker.js', // (v5.1.0) la nieve en otro hilo
   './assets/icons/fuego.webp',
+  './assets/icons/cofre-tapa.webp', // (v6.0.0) el cofre en dos capas (AN-logro)
+  './assets/icons/cofre-base.webp',
   './assets/icons/copo.webp',
   './assets/icons/congelada.webp', // (v4.5.2) el día congelado del calendario
   './assets/icons/fuego-congelado.webp', // (v4.5.2) la racha apagada

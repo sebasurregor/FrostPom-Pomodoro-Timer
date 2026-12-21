@@ -17,6 +17,7 @@ from datetime import datetime
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit, skip_welcome
 from _sheets import patch as sheets_patch
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
@@ -87,15 +88,18 @@ def close_dialogs(pg, n=8):
         if 'Ponle' in title(pg) or 'Put a face' in title(pg):
             pg.click("#dlg button:has-text('Ahora no'), #dlg button:has-text('Not now')")
         elif title(pg) in ('FrostPom Premium',):
-            pg.click('#dlg .dlg__actions button:first-child')
+            (pg.click('#dlg .dlg__actions button:first-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))
         else:
-            pg.click('#dlg .dlg__actions button:last-child')
+            (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))
         pg.wait_for_timeout(300); pg.clock.run_for(400)
 
 
 def fill_form(pg, user, email, birth):
-    pg.fill('#accUser', user)
-    pg.fill('#accPass1', 'k2345678.aT'); pg.fill('#accPass2', 'k2345678.aT')
+    if not visible(pg, '#onbStep2'):
+        onb_form(pg)
+        pg.fill('#accUser', user)
+        pg.fill('#accPass1', 'k2345678.aT'); pg.fill('#accPass2', 'k2345678.aT')
+        onb_next(pg)
     set_birth(pg, birth)
     pg.fill('#accEmail', email)
 
@@ -107,7 +111,10 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake)
     boot(pg)
+    onb_form(pg)
     check(title(pg).startswith('Crea tu cuenta'), 'A: la bienvenida')
+    # (v6.0.0) La fecha está en el paso 2: primero nombre y contraseña
+    pg.fill('#accUser', 'teen_estudia'); pg.fill('#accPass1', 'k2345678.aT'); pg.fill('#accPass2', 'k2345678.aT'); onb_next(pg)
     check(not visible(pg, '#accGuardian'), 'A: sin fecha, la casilla del adulto no aparece')
     set_birth(pg, ADULT)
     check(not visible(pg, '#accGuardian'), 'A: con 18 años o más no aparece')
@@ -119,13 +126,13 @@ with sync_playwright() as p:
     check('términos de uso' in consent and 'autorizas el uso de tus datos' in consent and pg.query_selector("#dlg .consent a[href='terminos.html']"),
           'A: al crear la cuenta se aceptan los términos de uso y se autoriza el uso de los datos (con enlaces)')
     fill_form(pg, 'teen_estudia', 'teen@example.com', TEEN)
-    pg.click("#dlg button:has-text('Crear cuenta')"); settle(pg, 1000)
+    onb_submit(pg); settle(pg, 1000)
     st = state(pg)
     check(FALTA in err_text(pg) and not (st and st.get('account')) and not fake.uid_of('teen@example.com'),
           f'A: sin marcar la casilla no se crea nada (ni en el teléfono ni en línea): «{err_text(pg)}»')
     check(pg.evaluate("document.activeElement && document.activeElement.id") == 'accGuardian', 'A: el foco va a la casilla (se puede marcar con el teclado)')
     pg.keyboard.press('Space')
-    pg.click("#dlg button:has-text('Crear cuenta')"); settle(pg, 1800)
+    onb_submit(pg); settle(pg, 1800)
     close_dialogs(pg)
     st = state(pg)
     check(st['account'] and st['account'].get('online') is True and st['account'].get('birth') == TEEN and fake.uid_of('teen@example.com'),
@@ -152,11 +159,9 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake)
     boot(pg)
-    set_birth(pg, TEEN)
-    pg.click('#oauth-google'); pg.wait_for_timeout(300)
-    check(FALTA in err_text(pg) and not fake.fn_calls('oauth_authorize'), 'B: con 16 años en el formulario y sin la casilla, no sale a Google')
-    set_birth(pg, '')
-    pg.click('#oauth-google'); settle(pg, 500)
+    # (v6.0.0) Google está en la entrada (el formulario de crear cuenta ya no tiene esos botones)
+    skip_welcome(pg)
+    pg.click('#entry-google'); settle(pg, 500)
     check(title(pg) == '¿Cuándo naciste?' and not visible(pg, '#oaFirstGuardian'), 'B: sin fecha, primero la pregunta (todavía sin casilla)')
     set_birth(pg, '2009-06', 'oaFirstBirth')
     check(visible(pg, '#oaFirstGuardian'), 'B: con 17 años aparece la casilla')
@@ -174,11 +179,13 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake, locale='en-US')
     boot(pg)
+    onb_form(pg)
+    pg.fill('#accUser', 'teen_en'); pg.fill('#accPass1', 'k2345678.aT'); pg.fill('#accPass2', 'k2345678.aT'); onb_next(pg)
     set_birth(pg, TEEN)
     check('My parent or guardian knows I use FrostPom and agrees.' in pg.inner_text('.guardian'), 'E: la casilla en inglés')
     check('terms of use' in pg.inner_text('#dlg .consent'), 'E: «By creating your account you accept the terms of use…»')
     fill_form(pg, 'teen_en', 'teen.en@example.com', TEEN)
-    pg.click("#dlg button:has-text('Create account')"); settle(pg, 1000)
+    onb_submit(pg, 'Create account'); settle(pg, 1000)
     check('parent or guardian' in err_text(pg), f'E: el aviso en inglés: «{err_text(pg)}»')
     check(not errs, 'E: sin errores' + (': ' + ' | '.join(errs[:3]) if errs else ''))
     ctx.close()

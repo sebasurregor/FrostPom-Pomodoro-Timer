@@ -14,6 +14,7 @@ import os, sys, re, json, datetime, tempfile
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit, skip_welcome
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 OUT = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix='frostpom-cuentas-')
@@ -87,11 +88,11 @@ def toasts(pg):
 
 
 def register(pg, user, birth, email='', password='Pingu2026'):
-    pg.fill('#accUser', user); pg.fill('#accPass1', password); pg.fill('#accPass2', password)
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', password); pg.fill('#accPass2', password); onb_next(pg)
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
     pg.fill('#accEmail', email)
-    pg.click("#dlg button:has-text('Crear cuenta'), #dlg button:has-text('Create account')")
+    onb_submit(pg, 'Crear cuenta', 'Create account')
     pg.wait_for_timeout(1200); tick(pg)
 
 
@@ -147,7 +148,7 @@ with sync_playwright() as p:
     # ================= A. Registro con correo (13+) en el equipo 1 =================
     ctx1, pg1, errs1 = device(browser, fake)
     pg1.goto(URL); pg1.wait_for_timeout(900); tick(pg1)
-    check(pg1.is_visible('#toSignIn'), 'la pantalla de crear cuenta tiene "¿Ya tienes cuenta? Inicia sesión"')
+    check(pg1.is_visible('#toSignIn') or pg1.is_visible('#welcomeSignIn'), 'la pantalla de crear cuenta tiene "¿Ya tienes cuenta? Inicia sesión"')
     register(pg1, 'pingu_nube', '2000-05', '')
     check('Escribe tu correo' in pg1.inner_text('#dlg .form-error'), 'mayor de 13: sin correo no deja crear la cuenta (el correo es para entrar desde otro equipo)')
     register(pg1, 'pingu_nube', '2000-05', 'Luna@Example.com')
@@ -186,11 +187,11 @@ with sync_playwright() as p:
     # ================= B. Iniciar sesión en el equipo 2 =================
     ctx2, pg2, errs2 = device(browser, fake)
     pg2.goto(URL); pg2.wait_for_timeout(900); tick(pg2)
-    pg2.click('#toSignIn'); pg2.wait_for_timeout(400); tick(pg2)
+    skip_welcome(pg2); pg2.click('#toSignIn'); pg2.wait_for_timeout(400); tick(pg2)
     check(title(pg2) == 'Inicia sesión' and pg2.is_visible('#dlgBack'), 'la pantalla "Inicia sesión" tiene la flecha para volver')
     pg2.click('#dlgBack'); pg2.wait_for_timeout(400); tick(pg2)
-    check(pg2.is_visible('#accUser') and 'Crea tu cuenta' in title(pg2), 'la flecha vuelve a "Crea tu cuenta"')
-    pg2.click('#toSignIn'); pg2.wait_for_timeout(400); tick(pg2)
+    check(pg2.is_visible('#entryCreate') or (pg2.is_visible('#accUser') and 'Crea tu cuenta' in title(pg2)), 'la flecha vuelve a la entrada (crear cuenta)')
+    skip_welcome(pg2); pg2.click('#toSignIn'); pg2.wait_for_timeout(400); tick(pg2)
     pg2.fill('#signMail', 'pingu@example.com'); pg2.fill('#signPass', 'Equivocada1')
     pg2.click("#dlg button:has-text('Entrar')"); pg2.wait_for_timeout(800); tick(pg2)
     check('no coinciden' in pg2.inner_text('#dlg .form-error'), 'con la contraseña equivocada no entra')
@@ -258,7 +259,7 @@ with sync_playwright() as p:
     pg2.click('#accLogoutBtn'); pg2.wait_for_timeout(300); tick(pg2)
     pg2.click("#dlg .dlg__actions button:has-text('Cerrar sesión')"); pg2.wait_for_timeout(2000); tick(pg2, 800)
     pg2.click('#dlgBack'); pg2.wait_for_timeout(400); tick(pg2)
-    check(pg2.is_visible('#accUser') and pg2.is_visible('#toSignIn'), 'desde "Inicia sesión", la flecha lleva a crear otra cuenta')
+    check((pg2.is_visible('#entryCreate') or pg2.is_visible('#accUser')) and pg2.is_visible('#toSignIn'), 'desde "Inicia sesión", la flecha lleva a crear otra cuenta')
     check(fake.saves.get(uid) and uid in fake.users, 'el progreso sigue guardado en la cuenta')
     check(not errs1 and not errs2, 'sin errores en los dos equipos' + (': ' + ' | '.join(errs1 + errs2) if errs1 or errs2 else ''))
     ctx2.close()
@@ -266,7 +267,7 @@ with sync_playwright() as p:
     # ================= C. ¿Olvidaste la contraseña? en la pantalla de iniciar sesión (equipo 3) =================
     ctx3, pg3, errs3 = device(browser, fake)
     pg3.goto(URL); pg3.wait_for_timeout(900); tick(pg3)
-    pg3.click('#toSignIn'); pg3.wait_for_timeout(300); tick(pg3)
+    skip_welcome(pg3); pg3.click('#toSignIn'); pg3.wait_for_timeout(300); tick(pg3)
     pg3.fill('#signMail', 'pingu@example.com'); pg3.click('#signForgot'); pg3.wait_for_timeout(300); tick(pg3)
     pg3.click("#dlg button:has-text('Enviarme el código')"); pg3.wait_for_timeout(800); tick(pg3)
     pg3.fill('#fgCode', '123456'); pg3.fill('#fgPass1', 'Recuperada9'); pg3.fill('#fgPass2', 'Recuperada9')
@@ -316,8 +317,8 @@ with sync_playwright() as p:
     })
     ctx5, pg5, errs5 = device(browser, fake, ranking='local', online=False)
     pg5.goto(URL); pg5.wait_for_timeout(900); tick(pg5)
-    pg5.fill('#accUser', 'zorro_local'); pg5.fill('#accPass1', 'Zorro2026'); pg5.fill('#accPass2', 'Zorro2026')
-    pg5.click("#dlg button:has-text('Crear cuenta')"); pg5.wait_for_timeout(1200); tick(pg5)
+    onb_form(pg5); pg5.fill('#accUser', 'zorro_local'); pg5.fill('#accPass1', 'Zorro2026'); pg5.fill('#accPass2', 'Zorro2026'); onb_next(pg5)
+    onb_submit(pg5); pg5.wait_for_timeout(1200); tick(pg5)
     skip_photo(pg5)
     ctx5.unroute('**/js/config.js'); ctx5.route('**/js/config.js', cfg('local', True))
     pg5.reload(); pg5.wait_for_timeout(1500); tick(pg5, 1500)
@@ -385,7 +386,7 @@ with sync_playwright() as p:
     # En el celular: "El correo o la contraseña no coinciden" ahora explica qué hacer
     ctx9, pg9, errs9 = device(browser, fake)
     pg9.goto(URL); pg9.wait_for_timeout(900); tick(pg9)
-    pg9.click('#toSignIn'); pg9.wait_for_timeout(400); tick(pg9)
+    skip_welcome(pg9); pg9.click('#toSignIn'); pg9.wait_for_timeout(400); tick(pg9)
     pg9.fill('#signMail', 'vieja@example.com'); pg9.fill('#signPass', 'Polar2026')
     pg9.click("#dlg button:has-text('Entrar')"); pg9.wait_for_timeout(900); tick(pg9)
     check('no coinciden' in pg9.inner_text('#dlg .form-error') and pg9.is_visible('#signHint') and 'Conectar' in pg9.inner_text('#signHint'),
@@ -507,7 +508,7 @@ with sync_playwright() as p:
     # H4. Nombres que las normas nuevas no permiten
     ctx12, pg12, errs12 = device(browser, fake)
     pg12.goto(URL); pg12.wait_for_timeout(900); tick(pg12)
-    pg12.fill('#accUser', 'Jeffery_Epstein'); tick(pg12, 200)
+    onb_form(pg12); pg12.fill('#accUser', 'Jeffery_Epstein'); tick(pg12, 200)
     check('no está permitido' in pg12.inner_text('#dlg'), 'al crear la cuenta, «Jeffery_Epstein» no se permite')
     pg12.fill('#accUser', 'PoossyDestroyer'); tick(pg12, 200)
     check('no está permitido' in pg12.inner_text('#dlg'), 'ni «PoossyDestroyer»')
@@ -539,7 +540,7 @@ with sync_playwright() as p:
             if SPANISH.search(t) and t not in ('Español',) and 'Medellín, Colombia' not in t and t not in found:  # (v5.0.0) la ciudad es nombre propio
                 found[t] = where
     pg7.goto(URL); pg7.wait_for_timeout(900); tick(pg7); grab('create')
-    pg7.click('#toSignIn'); pg7.wait_for_timeout(300); tick(pg7); grab('signin')
+    skip_welcome(pg7); pg7.click('#toSignIn'); pg7.wait_for_timeout(300); tick(pg7); grab('signin')
     pg7.fill('#signMail', 'nadie@example.com'); pg7.fill('#signPass', 'Mala12345'); pg7.click("#dlg button:has-text('Log in')"); pg7.wait_for_timeout(800); tick(pg7); grab('signin-error')
     pg7.click('#signForgot'); pg7.wait_for_timeout(300); tick(pg7); grab('forgot')
     pg7.click('#dlgBack'); pg7.wait_for_timeout(300); tick(pg7)
