@@ -1399,4 +1399,5 @@ export default Object.freeze({
   "{min} esta temporada": "{min} musim ini",
   "Tu participación y cómo funciona": "Partisipasimu dan cara kerjanya",
   "Reloj y sonido": "Timer dan suara",
+  "Volver al reloj": "Kembali ke timer",
 });

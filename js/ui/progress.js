@@ -11,14 +11,14 @@ import { $, h, fmtInt } from './dom.js';
 import { confirmDialog } from './feedback.js';
 import { emblem } from './emblems.js';
 import { mascotPop } from './widgets.js';
-import { state, mutate, today } from './context.js';
+import { state, mutate, today, session } from './context.js';
 import { config } from '../config.js';
 import { seasonFor, daysLeft } from '../season.js';
 import { renderActivity } from './activity.js';
 import { pic } from './pics.js';
 import { icon } from './icons.js';
 import { lostNow, lostStreakDialog } from './streak.js';
-import { t, tr, locale, isSpanish, isEnglish } from '../i18n.js';
+import { t, tr, locale, isSpanish, isEnglish, isolateLtr } from '../i18n.js';
 import { penguin } from './companions.js';
 
 // ---------------------------------------------------------------------
@@ -43,10 +43,10 @@ const daySessions = (k) => (dayOf(k).sessions || 0) + (dayOf(k).partials || 0);
 /** "50 min", "6 h 40", "2 h" (para que quepa en el mosaico grande). */
 function compactMin(min) {
   min = Math.max(0, Math.round(min));
-  if (min < 60) return `${min} min`;
+  if (min < 60) return isolateLtr(`${min} min`);
   const hh = Math.floor(min / 60);
   const mm = min % 60;
-  return mm ? `${hh} h ${String(mm).padStart(2, '0')}` : `${hh} h`;
+  return isolateLtr(mm ? `${hh} h ${String(mm).padStart(2, '0')}` : `${hh} h`);
 }
 
 /** "7–13 dic" (o la forma de cada idioma). */
@@ -123,12 +123,12 @@ function renderShowcase() {
 
   if (empty) {
     $('#showcase').replaceChildren(
-      h('div', { class: 'hero hero--compact' }, rankHead),
+      h('div', { class: 'hero hero--compact', vars: { '--rank-a': r.colors.a, '--rank-b': r.colors.b } }, rankHead),
       h('div', { class: 'prog-empty' },
         h('span', { class: 'prog-empty__art' }, penguin('saludo', { size: 112 })),
         h('h2', { class: 'prog-empty__title', text: 'Aún no hay sesiones' }),
         h('p', { class: 'prog-empty__text', text: 'Cuando termines tu primer pomodoro, aquí verás tu racha, tus minutos y tu calendario.' }),
-        h('a', { class: 'btn btn--gold prog-empty__go', href: '#/enfocar' }, 'Empezar a estudiar')),
+        h('a', { class: 'btn btn--gold prog-empty__go', href: '#/enfocar' }, session.state.status === 'idle' ? 'Empezar a estudiar' : 'Volver al reloj')),
       h('div', { class: 'streak-row streak-card' },
         h('span', { class: 'streak-row__icon streak-card__icon' }, pic('fuego-congelado', 26)),
         h('span', { class: 'streak-row__text' },
@@ -151,7 +151,7 @@ function renderShowcase() {
     return h('li', { class: `ladder__item${reached ? ' is-reached' : ''}${step.index === r.index ? ' is-current' : ''}` },
       emblem({ ...G.rankForXp(step.minXp), stars: 0 }, { size: 34, label: false }),
       h('span', { class: 'ladder__name', text: step.name }),
-      h('span', { class: 'ladder__xp', text: `${fmtInt(step.minXp)} XP` }));
+      h('span', { class: 'ladder__xp', text: isolateLtr(`${fmtInt(step.minXp)} XP`) }));
   }));
 }
 
@@ -274,7 +274,7 @@ function renderHistory() {
       h('span', { class: 'hist__meta', text: U.formatDateTime(s.startedAt) })),
     // (v6.0.0) Una etiqueta solo cuando dice algo: casi todas son completas, así que se marca la excepción
     s.completed ? null : h('span', { class: 'hist__tag', text: 'Guardada antes' }),
-    h('span', { class: 'hist__xp', text: `+${s.xp} XP` }),
+    h('span', { class: 'hist__xp', text: isolateLtr(`+${s.xp} XP`) }),
     h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('Eliminar la sesión del {date}', { date: U.formatDateTime(s.startedAt) }), onclick: () => deleteSession(s) }, icon('trash', 18)))));
 }
 

@@ -1713,6 +1713,10 @@ test('modo liviano (v5.1.0): celulares modestos y cuadros lentos', async () => {
   assert.equal(P.slowFrames([...frames(16.7, 90), ...frames(70, 30)]), true, 'muchos tirones');
   assert.equal(P.slowFrames([...frames(16.7, 110), ...frames(70, 10)]), false, 'un tirón de vez en cuando no cuenta');
   assert.equal(P.slowFrames(frames(40, 10)), false, 'con pocos cuadros no se decide');
+  assert.equal(P.clearlySlow(frames(100, 20)), true, 'a 10 por segundo se decide a los 2 segundos');
+  assert.equal(P.clearlySlow(frames(100, 19)), false, 'antes de los 2 segundos todavía no');
+  assert.equal(P.clearlySlow([2500, ...frames(16.7, 20)]), false, 'volver de otra pestaña (un hueco largo) no cuenta');
+  assert.equal(P.clearlySlow(frames(33, 90)), false, 'a 30 por segundo se mide completo');
   assert.equal(P.isLite(), false, 'en Node no hay modo liviano');
 });
 

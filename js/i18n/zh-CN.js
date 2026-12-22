@@ -1399,4 +1399,5 @@ export default Object.freeze({
   "{min} esta temporada": "本赛季 {min}",
   "Tu participación y cómo funciona": "你的参与和规则说明",
   "Reloj y sonido": "计时器和声音",
+  "Volver al reloj": "返回计时器",
 });

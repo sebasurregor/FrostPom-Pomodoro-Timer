@@ -1399,4 +1399,5 @@ export default Object.freeze({
   "{min} esta temporada": "bu sezon {min}",
   "Tu participación y cómo funciona": "Katılımın ve nasıl çalışır",
   "Reloj y sonido": "Zamanlayıcı ve ses",
+  "Volver al reloj": "Zamanlayıcıya dön",
 });

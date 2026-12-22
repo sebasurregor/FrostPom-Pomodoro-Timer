@@ -87,6 +87,7 @@
   --ink: #0D2346;          /* contornos y texto sobre papel: azul marino */
   --text: var(--ink);      /* texto de las tarjetas (en modo oscuro se vuelve claro) */
   --surface: #fff;         /* fondo de recuadros y campos */
+  --focus: #1E4F96;        /* el aro del que tiene el teclado: 3:1 o más con lo que lo rodea */
   --track: #E9EEF5;        /* fondo de barras de progreso */
   --night: #1E4F96;        /* azul profundo del cielo */
   --night-deep: #0E2A55;
@@ -144,6 +145,7 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --text: #E7EEF9;
+  --focus: #FFD66B;
   --surface: #1C2A47;
   --paper: #172340;
   --paper-2: #22325A;
@@ -341,10 +343,12 @@ html[data-theme="dark"] {
 
 /* (v6.0.0) Fase 5: las tarjetas pasan a cristal escarchado (Aurora Editorial). Los nombres de siempre
    (--card, --card-line…) cambian de valor: así cambian a la vez paneles, tarjetas, listas y recuadros.
-   Tema claro: blanco al 82 % con un filo de luz. Tema oscuro: «la interfaz de noche» (FONDOS-NOCHE.md):
+   Sin desenfoque (rendimiento, 22 de diciembre): con el paisaje moviéndose detrás, cada tarjeta se volvía a
+   desenfocar en cada cuadro. Ahora son casi sólidas; el cristal borroso queda en las cápsulas y el menú.
+   Tema claro: blanco al 93 % con un filo de luz. Tema oscuro: «la interfaz de noche» (FONDOS-NOCHE.md):
    cristal oscuro, líneas blancas al 14 % y sombras negras. */
 :root {
-  --card: rgba(255, 255, 255, 0.82);
+  --card: rgba(255, 255, 255, 0.93);
   --card-line: rgba(255, 255, 255, 0.9);
   --card-line-2: rgba(13, 35, 70, 0.08);
   --card-soft: #EEF2F8;
@@ -356,7 +360,7 @@ html[data-theme="dark"] {
   --on-paper-muted: #4A5A78;
 }
 html[data-theme="dark"] {
-  --card: rgba(20, 32, 55, 0.80);
+  --card: rgba(20, 32, 55, 0.92);
   --card-line: rgba(255, 255, 255, 0.12);
   --card-line-2: rgba(255, 255, 255, 0.14);
   --card-soft: rgba(255, 255, 255, 0.07);

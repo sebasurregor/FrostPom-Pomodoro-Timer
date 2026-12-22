@@ -134,8 +134,8 @@ test('aurora fase 4: Enfocar con reloj Aurora, sonidos en chips y el reproductor
 
 test('Fase 5: Progreso, Ranking y Perfil con tarjetas de cristal y botones en píldora', () => {
   const tok = read('css/tokens.css');
-  assert.match(tok, /--card: rgba\(255, 255, 255, 0\.82\);/, 'tarjetas de cristal claras');
-  assert.match(tok, /--card: rgba\(20, 32, 55, 0\.80\);/, 'tarjetas de cristal de noche');
+  assert.match(tok, /--card: rgba\(255, 255, 255, 0\.93\);/, 'tarjetas de cristal claras');
+  assert.match(tok, /--card: rgba\(20, 32, 55, 0\.92\);/, 'tarjetas de cristal de noche');
   const comp = read('css/components.css');
   assert.match(comp, /Aurora: Progreso, Ranking y Perfil \(v6\.0\.0\)/);
   assert.match(comp, /\.btn \{[^}]*border-radius: var\(--r-pill\);/, 'botones en píldora');
@@ -306,4 +306,54 @@ test('Fase 8b: fondos de noche ártica (FONDOS-NOCHE.md, niveles A, C′ y C)', 
   assert.match(sc, /\.perf-lite \.gate-live \{ display: none; \}/, 'modo liviano: sin aurora viva');
   assert.match(sc, /\.reduce-motion :is\(\.calm__snow, \.night-sky__flakes\), \.perf-lite/, 'sin nieve con menos animaciones o en modo liviano');
   assert.match(read('js/ui/scenery.js'), /!html\.classList\.contains\('night-calm'\)/, 'la nieve del paisaje no gasta mientras no se ve');
+});
+
+test('Velocidad: la precarga está al día, el inglés solo se baja si hace falta y nada pesado al abrir', async () => {
+  const { preloadBlock, startupModules } = await import('../tools/precarga.mjs');
+  const html = read('index.html');
+  assert.ok(html.includes(preloadBlock()), 'la lista de index.html quedó vieja: corre «node tools/precarga.mjs»');
+  const sw = read('service-worker.js');
+  for (const f of startupModules()) assert.ok(sw.includes(`'./${f}'`), `${f} va en PRECACHE`);
+  assert.ok(!startupModules().includes('js/i18n-en.js'), 'en español no se baja el diccionario de inglés');
+  assert.match(sw, /'\.\/assets\/icons\/icon-carga\.webp'/);
+  assert.doesNotMatch(html, /<img[^>]+icon-512\.png/, 'el logo de la carga no baja el ícono de 270 KB');
+  assert.match(read('js/main.js'), /\$\('#bootLoad'\)\?\.remove\(\)/, 'la pantalla de carga se quita (sus animaciones seguían gastando procesador escondidas)');
+  const css = read('css/components.css');
+  const cards = css.match(/^(?:\.hero|\.day-chart|\.streak-row|\.board > \.row|\.profile-card|\.pstats|\.pbadges|\.pskins|#view-ajustes \.panel|\.view--paper \.hero[^{]*\.hero__row) \{[^}]*\}/gm);
+  assert.ok(cards.length >= 6, 'encuentra las tarjetas');
+  assert.doesNotMatch(cards.join('\n'), /backdrop-filter: blur/, 'las tarjetas van casi opacas, sin desenfoque: es lo que más frena el desplazamiento');
+});
+
+test('Probadores: lo que encontraron las cuatro personas simuladas no vuelve', () => {
+  const css = read('css/components.css');
+  const base = read('css/base.css');
+  const desk = read('css/desktop.css');
+  assert.match(css, /html \.ambient-row \.ambient-chip\.ae-lq\.is-on \{ background: var\(--ink\); \}/, '«Silencio» se lee con el cristal sólido');
+  assert.match(css, /\.dlg--gate \.gate-box > \* \{ flex-shrink: 0; \}/, 'en el acceso nada se encoge ni se monta');
+  assert.match(css, /\.dlg--onb-photo:not\(\.dlg--gate\) \.dlg__actions \.btn/, '«Guardar y empezar» no se estira');
+  // Teclado
+  for (const t of ['--focus: #1E4F96;', '--focus: #FFD66B;']) assert.ok(read('css/tokens.css').includes(t), t);
+  assert.match(base, /:focus-visible \{\s*outline: 3px solid var\(--focus\);/);
+  assert.match(desk, /#settingsBack \{ display: none; \}/, 'sin paradas de teclado invisibles');
+  assert.match(read('js/ui/widgets.js'), /role: 'listbox', 'aria-label': 'Países', tabindex: '-1'/);
+  assert.match(read('js/ui/feedback.js'), /e\.key !== 'Enter' \|\| e\.defaultPrevented/, 'Enter en un campo = el botón principal');
+  // Árabe
+  assert.match(base, /\[dir="rtl"\] select \{ background-position: 14px 50%/);
+  assert.match(css, /\[dir="rtl"\] \.dlg--welcome \.dlg__actions \.btn::after \{ transform: scaleX\(-1\); \}/);
+  // Textos y avisos
+  assert.match(read('js/ui/account.js'), /isSpanish \? 'Continuar' : tr\('Seguir'\)/, 'en inglés dice «Continue», no «Resume»');
+  assert.match(read('js/ui/progress.js'), /'Empezar a estudiar' : 'Volver al reloj'/);
+  assert.match(read('js/ui/progress.js'), /class: 'hero hero--compact', vars: \{ '--rank-a'/, 'el rango se lee en un perfil nuevo con tema oscuro');
+  assert.match(read('js/ui/cloud-ui.js'), /store\.pref\.set\('connect_day', today\(\)\)/, '«Ahora no» se respeta el resto del día');
+});
+
+test('Árabe: los números con signo o unidad quedan en su orden', async () => {
+  const { isolateNumbers } = await import('../js/i18n.js');
+  const see = (s) => isolateNumbers(s).replace(/\u2066/g, '[').replace(/\u2069/g, ']').replace(/\u2068/g, '<');
+  assert.equal(see('جلسة: +33 XP'), 'جلسة: [+33 XP]');
+  assert.equal(see('1 من 4'), '1 من 4', 'un número solo no necesita nada');
+  assert.equal(see('الحد 4 h و 70 %'), 'الحد [4 h] و [70 %]');
+  assert.equal(see('21–27 ديسمبر'), '[21–27] ديسمبر');
+  assert.equal(see('اليوم في 13:29.'), 'اليوم في 13:29.');
+  assert.equal(isolateNumbers('مرحبًا \u2068layla_2\u2069'), 'مرحبًا \u2068layla_2\u2069', 'lo ya aislado no se toca');
 });

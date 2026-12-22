@@ -20,7 +20,7 @@ import { pic } from './pics.js';
 import { state, mutate, today } from './context.js';
 import { config } from '../config.js';
 import { seasonFor, seasonById, daysLeft } from '../season.js';
-import { t, tr, isEnglish, isSpanish, locale } from '../i18n.js';
+import { t, tr, isEnglish, isSpanish, locale, isolateLtr } from '../i18n.js';
 
 async function changeCountryFlow() {
   let pick = state.profile.country;
@@ -86,7 +86,7 @@ function renderPreviews() {
   const best = Math.max(state.progress.bestStreak, streak.current);
   const { achievements, gifted } = state.progress;
   const hrs = tot.studySec / 3600;
-  const timeTotal = hrs >= 1 ? `${fmtInt(Math.floor(hrs))} h` : U.formatMinutes(tot.studySec / 60);
+  const timeTotal = hrs >= 1 ? isolateLtr(`${fmtInt(Math.floor(hrs))} h`) : U.formatMinutes(tot.studySec / 60);
   const opener = (name, cls, attrs, ...kids) => h('button', { type: 'button', class: cls, 'data-opens-sheet': name, 'aria-haspopup': 'dialog', ...attrs }, ...kids);
   const stat = (v, k) => h('span', { class: 'pstat' }, h('b', { text: v }), h('span', { text: k }));
 

@@ -1399,4 +1399,5 @@ export default Object.freeze({
   "{min} esta temporada": "今シーズン {min}",
   "Tu participación y cómo funciona": "あなたの参加状況としくみ",
   "Reloj y sonido": "タイマーとサウンド",
+  "Volver al reloj": "タイマーに戻る",
 });

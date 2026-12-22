@@ -15,7 +15,7 @@ import { PETS } from '../pet.js';
 import { mutate } from './context.js';
 import { giftCompanionDialog } from './premium.js';
 import { pic } from './pics.js';
-import { t, tr } from '../i18n.js';
+import { t, tr, isolateLtr } from '../i18n.js';
 import { showStreakLit, showStreakRevived } from './streak.js';
 
 const queue = [];
@@ -34,7 +34,7 @@ async function pump() {
 const SHOW = {
   xp(e) {
     const anchor = location.hash.includes('progreso') ? $('#showcase') : $('#ring');
-    FX.floatText(`+${e.amount} XP`, anchor && anchor.offsetParent ? anchor : $('#hudXpBar'), 'xp');
+    FX.floatText(isolateLtr(`+${e.amount} XP`), anchor && anchor.offsetParent ? anchor : $('#hudXpBar'), 'xp');
     const bar = $('#hudXpBar');
     bar.classList.remove('is-gaining');
     void bar.offsetWidth;

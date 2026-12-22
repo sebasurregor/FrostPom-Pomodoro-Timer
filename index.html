@@ -28,6 +28,87 @@
   <link rel="stylesheet" href="css/utilities.css">
   <link rel="stylesheet" href="css/desktop.css">
   <script type="module" src="js/main.js"></script>
+  <!-- precarga: la escribe tools/precarga.mjs -->
+  <link rel="modulepreload" href="js/ad-rules.js">
+  <link rel="modulepreload" href="js/ads.js">
+  <link rel="modulepreload" href="js/billing.js">
+  <link rel="modulepreload" href="js/board.js">
+  <link rel="modulepreload" href="js/captcha.js">
+  <link rel="modulepreload" href="js/catalog.js">
+  <link rel="modulepreload" href="js/cloud.js">
+  <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/engine.js">
+  <link rel="modulepreload" href="js/frame-guard.js">
+  <link rel="modulepreload" href="js/game.js">
+  <link rel="modulepreload" href="js/gem-shop.js">
+  <link rel="modulepreload" href="js/i18n.js">
+  <link rel="modulepreload" href="js/identity.js">
+  <link rel="modulepreload" href="js/leaderboard.js">
+  <link rel="modulepreload" href="js/merge.js">
+  <link rel="modulepreload" href="js/native.js">
+  <link rel="modulepreload" href="js/oauth.js">
+  <link rel="modulepreload" href="js/pet.js">
+  <link rel="modulepreload" href="js/play-billing.js">
+  <link rel="modulepreload" href="js/realtime.js">
+  <link rel="modulepreload" href="js/season.js">
+  <link rel="modulepreload" href="js/security.js">
+  <link rel="modulepreload" href="js/session.js">
+  <link rel="modulepreload" href="js/storage.js">
+  <link rel="modulepreload" href="js/sync.js">
+  <link rel="modulepreload" href="js/timer-sync.js">
+  <link rel="modulepreload" href="js/timer.js">
+  <link rel="modulepreload" href="js/ui/account.js">
+  <link rel="modulepreload" href="js/ui/activity.js">
+  <link rel="modulepreload" href="js/ui/ads-ui.js">
+  <link rel="modulepreload" href="js/ui/board-ui.js">
+  <link rel="modulepreload" href="js/ui/celebrations.js">
+  <link rel="modulepreload" href="js/ui/chest.js">
+  <link rel="modulepreload" href="js/ui/cloud-ui.js">
+  <link rel="modulepreload" href="js/ui/code-boxes.js">
+  <link rel="modulepreload" href="js/ui/companions.js">
+  <link rel="modulepreload" href="js/ui/context.js">
+  <link rel="modulepreload" href="js/ui/dom.js">
+  <link rel="modulepreload" href="js/ui/effects.js">
+  <link rel="modulepreload" href="js/ui/emblems.js">
+  <link rel="modulepreload" href="js/ui/feedback.js">
+  <link rel="modulepreload" href="js/ui/feeding.js">
+  <link rel="modulepreload" href="js/ui/flame.js">
+  <link rel="modulepreload" href="js/ui/focus.js">
+  <link rel="modulepreload" href="js/ui/gate-snow.js">
+  <link rel="modulepreload" href="js/ui/gems-ui.js">
+  <link rel="modulepreload" href="js/ui/guardian.js">
+  <link rel="modulepreload" href="js/ui/hud.js">
+  <link rel="modulepreload" href="js/ui/icons.js">
+  <link rel="modulepreload" href="js/ui/keypad.js">
+  <link rel="modulepreload" href="js/ui/live.js">
+  <link rel="modulepreload" href="js/ui/native-ui.js">
+  <link rel="modulepreload" href="js/ui/night.js">
+  <link rel="modulepreload" href="js/ui/notify-ask.js">
+  <link rel="modulepreload" href="js/ui/oauth-ui.js">
+  <link rel="modulepreload" href="js/ui/password.js">
+  <link rel="modulepreload" href="js/ui/perf.js">
+  <link rel="modulepreload" href="js/ui/photo.js">
+  <link rel="modulepreload" href="js/ui/pics.js">
+  <link rel="modulepreload" href="js/ui/pip.js">
+  <link rel="modulepreload" href="js/ui/premium.js">
+  <link rel="modulepreload" href="js/ui/profile.js">
+  <link rel="modulepreload" href="js/ui/progress.js">
+  <link rel="modulepreload" href="js/ui/ranking.js">
+  <link rel="modulepreload" href="js/ui/reminders.js">
+  <link rel="modulepreload" href="js/ui/scenery.js">
+  <link rel="modulepreload" href="js/ui/session-done.js">
+  <link rel="modulepreload" href="js/ui/settings.js">
+  <link rel="modulepreload" href="js/ui/sheets.js">
+  <link rel="modulepreload" href="js/ui/snow.js">
+  <link rel="modulepreload" href="js/ui/sound.js">
+  <link rel="modulepreload" href="js/ui/streak.js">
+  <link rel="modulepreload" href="js/ui/theme.js">
+  <link rel="modulepreload" href="js/ui/welcome.js">
+  <link rel="modulepreload" href="js/ui/widgets.js">
+  <link rel="modulepreload" href="js/util.js">
+  <link rel="modulepreload" href="js/voices.js">
+  <link rel="modulepreload" href="js/weather.js">
+  <!-- /precarga -->
 </head>
 <body>
   <!-- v3.8: paisaje del ártico detrás de entrar / crear cuenta, con la fogata animada. -->
@@ -59,7 +140,8 @@
        cuando main.js termina de arrancar (html.is-ready). Sin textos: aún no se sabe el idioma. -->
   <div class="boot-load" id="bootLoad" aria-hidden="true">
     <div class="boot-load__col">
-      <span class="boot-load__halo"><img class="boot-load__logo" src="assets/icons/icon-512.png" width="160" height="160" alt="" decoding="async"></span>
+      <!-- El pingüino va dentro de la página (8 KB): sale con el primer dibujo, sin esperar otra descarga. Es icon-512.png a 264 px. -->
+      <span class="boot-load__halo"><img class="boot-load__logo" src="data:image/webp;base64,UklGRuQeAABXRUJQVlA4INgeAAAwkQCdASoIAQgBPqlInkqmJCMrqjIdWXAVCWJu4P8P3OGdZGQv5vnwXP/X/kfnuUUd5WbX0m+YV+tPUG80H7Wfth7ynpG/23qAf4DqjvQa6YD+zb//wWn+y7j/+R/g+8z7eKTL8V5IWTvzB1Avyz+ob3SAH9E/t3nx/Kec38X/ofYA88e+SoE/z3/O+i7o4+wPYU/X7rsH0qxKoh776h1f9eHiGeWABY5vaafk79j/5FLxLMuBfWFC+9pdl3przH2JYhIVZ2+wYNTZ8gk9CzF9hnFeWGm+jqS8W678Zl0ioe2uuYy3z0iX46Ov/DlNfmcVcgi9hV+z/eazh7GK5qZOhVGMtW/EMxixCC5iyq1DT/qp8HoHIC8yiV+JVLBbrh+oDKVvdKzg1f8rSA4M7748hxW0E3C2VH3mgmLUvHr8yN52OioKgvJseXe9jbe0XNMIJ+3ZB8qckgChEawFoyY2horax9tGFHPDs2VxrLDIAhmH4XHDoFbpMvU+txn6Ehr5ISv5C6Ffvxg234Uo1BlISZeY2SAllevdHZR30DFn9AimYXHzs6WwZW+wAGHOzV8nozdr62lQoRk+MA/b3hQFhA6GYq5vXGHAcvFiGpLkI3VN3JeAoz/3x6tZvTkhyPAJMYQ1M++j6sje36/ZZo14Uf2oHl7Yw9KEgr/rJ+2C8513lmvqSsPCQ6QSy0POkEA8LgfMnPnJbjh4+m1BNj7iyiwxfP3v2TTr3Cymh1PVZImT5CWq4bV2GeGpbF6yZf37dY8V5iE7PPv3ddbR2zmYApAFPZeI+W4/Llhe3R3oV8EmTNhw6LTddrx5H7gfl6u3zRKHuqGw4qlHuQrZeJtKLFaq4+JsxNr2p+xJdQUCtlBLykcFejbx6cOW9Jfprj/WDmaQt1WvmB7gEfIvGJ50ERwsf0HdB/7zW4q+5KpeAO1qsa6+h3LF8n8k585AyzPe0YGqLFTltGK5Oeh0A6nFqCTH/1nj6Bh2QGlEfeCpg60tndiISXZXjgeolyU60BH/U5qBisHXsZ9ijFcjZLj50A2C4evPLNc2IZTw6evrPVRvDXF3uQ6IuppQPP+dSao3O6U4yhct8eG/WibDfkibyQtIW2TY+XdB9lkcFvd0j8u0xytuAWIoDcr9SuBTEWbiIcH9+FiywSQHbs0zIwHcH7TyUacjIGsknXOOByOCZE1WmwZQjtjtAzUdHteUNL7G9VRhX2/ODHTTqkIXHRSxVhQn1QwdvteMjiX8GHIKS9TMJbSFn8VCOqJjNw+aN/+a/xBuKSYLvjcF6BxMHMYoIcekxNU//b0f/QQoMjBFCLYOBmWD5idyZVgeV6OifxBxGcG7ofislJELgQ88aq4zI/84YlY7l84WvHMDBn/Arf8NcA/J2AZii8tIeumxL3tfZtzZ3eh/53UI0lW8M6d83Ca6boZl3FRRtbBZ7BML97t6NHOcbkSxKNiEBJmT+I1zz5deDND3RIImgudxnfPM+s/FBZtHCche4Fw2NrNIpCxOgjJU4eM4Yuqta1n1wRjeA9/c4y+HrmvmiZ89rlBVKKAA/vQGW64l7sgx3BBuy6P6ufnz4pWkN1tbdKqc0J0l5FDHIKvB1F8Yfuvb8S4wrEjOIivfTmxaA4LAV+XtareNAb7WX2WbgxRd/anBPxo5rTT1ZKSi1Sl3s/dALcRYdkfJmu7UqMo34vd398dk4IY3CRfByhCB1e+Jxo7fAlVAkleb/QcYLxkaKllQ5wi/HQDWGAxvKgM1skcUsHV6rx8XaDvZ8NZmdQi1sBh6HsdzC+AZNE6ekRU10dcHYmdByCt2lwPhQ/97EY1XrPqqxvbUqXWe+EZtMqqeP6QfyqFORpB8k1SaZvJQh1IKagQvg6QnKAkCEIpLp+5RWuGYtXunxVM5vZkZmAZnzJK4+EzY0tyZllFebfij/qYAFiGIqDyAi7BZ9Nok7LsQ8zlFGDCHAaR64lRDxf2NfOgfKdAwDE8ZLxVeKr1i10W2P92bekt9/8vZarsxvbuF4CAP17wRBd227XOfDr/2WKSpdtzVjNJ1v9NVg/TKoFya9g2VqpBnV3cjw1SAjDEZ/r4AnMEQYgyrutgJho4f5Yk/dpRTGPoHIwrJXWzvcqpah3KROS0WesEQyecaFPmp+PleIhniW2RyN1zW1XfYwi9GT87Ux46hDYUW8ER7HeL4r27C+FiBrw3Dbs7OIf7PGY3ouU6qWHYByn3nrrO4tDmzqf//ZxTejblV2rxGx+/qDP0t71OPcNqifSMNO/h9irwK1k7nmkG9qvmhektDFcv4N9NpnazE+o4s8NPiofXim1nTq9BI+hzW/wNmGKygP8Mm1cKXUyn50gLy7Jop01bAtI+rgi3tUlay2R2li+cb1Ls8f2EmEfbielXdGRCIl5sKr1J9kH4qB38USXKMbeqpMcMF0YHnNm0vulN+wP517Pp2NjKLGZ6k7L8DnP/Lc5dIwlM12vSUIrGljcHSMUI2iGkTNZNQzZXFqX5dzKUJXrFP2qw9bWbprQ86W+MvO8vspZz9z+karqUI/weqAO7AHuwW1xq/o8kYl2inhkKzKKMzme5mSnAaGXRARwoMLAkpY6A4MblWzrFX3Rr+MzwTscmGZHzNe4cqoYeN85FAII2vucrk7AWvR3Hjpoe9poQr+xpSjf2D1MAmP1afw78bdzk69mhJoJUepONgYhemrYvyuKKSdy3MQ13awytFHJ8ZrtqXy6ahfKxAHFymVMvG+XkCdKsx+Myz62b903UBy4BQFcpilx+rU2GDEii4JYt4Y0ct9mwD7of+Q80hpjbvZSyQa6T4AxVLn/hgctAD0yLCj/5TpnvbO1R86H9fSM+NviY9ImNkAUL/VgsRU4BODjASoWdlVt4wz9VGdqMU67y7RpvcLTVpJtwN+lIP0mzMkFMKN2d5j2h56wanHgXGqP1EVgQgnEzWK3lXWse/P5vVOIKpPQjpI1mkM9JMLFzpAgs05LGCbwdizogUknfaE+c8aIFKr6vMTbzjlNPgIs86DpzLoFPWi4X2/m3BvPMPxVPNvkDCgJm6Hg+jUZUIz0Mnnw1hHOM5EqjO6EoNz0LYJsvh4UNqOWN5dM1QyUtDT/vAoX+kwgXod9QJ3Y+9S+aNV9z06BXzn7cv1kuD9T03flDLzgw2gJU3zvmWLV5+40rgCAVZU5+3QL/mwzdIj7QM3jfmdwGvskqnVfoP2D1lrDswl9FVq7r/clh/WgrFt/lU5+4nCk75x2pKdC01+VZlsJODtdld6Pathf+IpU7Bh/gY8Z8Pts2V+uS1rSedwsA3sDv3mcQlDlmBZ6IMXj+aGyJGdW25YbKZFdHWhp6cV6080KJb6lmsg/HWoQzmRP/LX320cvnNQuf0snJdE3DaTx2e1ZXHJdfA6TB5t6LHti8Z7FDs5bydL4kUn2H0worDoGaln1nE35SEOOp6ioqzUpIhHfBgmC6wzbhtXtOhuh3Ysz5ArP2nM3hVjtdq/2cjhIlxhRAHwNNawih/Z2gn4ww9lu80tjGDP8vJnuOcgnF5bDioQH56R9dFzIIeLq/Rdpwh4l6AFusX4SEG+lJL05M/uSk1IQCDri7M53Xm8iHT8W7LXPgOFfxM3OVfDk6jlfbjXxFPkxEQtKCeU/v5V7PHiEbos1tqpgxrSm5qFkOJP/YHr+Mc6gr5jaJZeWiGTccRrlaX38wxGJ+fOF1TqAchhU9R45fdAOawXMhvJ8eRv6/f3gLl+ZojFCcmj/O0FQZ9DaUQbxpTQ5JTjmIz9kVBngXZK1yCNyL7TivV88GfLD+D5QiIXR8KblgwhmUkN/11iwh1d8YrPW53NAPG71g2ucHJwL6yv/zJ/xcuU5wVjanNcZV2pcN5kikFfTSVtp9yTuxPcXlFg5RBjlIIdiN44r/dXbz90iQnlRaN2aDDrzb8KLlnOfHMc7EE6PAkFgJOlwDr0w4Vne4m3yK5BxisMmr9zK2AYqZvNmkY3eLFYoyRy57SGmbtqF4MRFPCyX1folSxlJUQrVU6BWJQPX7p/3fKMv+KDqCUvDPLYjHQ9+7UH7ZLuoMZ7VfuW3lhJ6tj8obDAk54o+7Zq5izMFbYl9i2gfYSCOZSxWeAfjVnwIA64Na7oYdvEbHXsh/xeUu9WsLTgOgAQ2pI5j9hviVs7TaBZW6+RRr5rJUVnwwTIFcsqQWKUUNMUGipK4l3o1WsPgTX2BrT6MaScYqV7pmiqWIGA/xKleS7ELtij1X42Ww/Oyjxzc19haaiQsZv8EKTx9xj7jLPbEiqswi+6bY0sjJFUiXQmdIG71eClSNfNY10I3X5qaagvsTkfvfSB96nrn4SslWoEtAuZ41icplnToBofyyP/e1zTQ6YUHuxrKVaZJrpWRny3jkqWVrAAbvw6kdmmbfEuNobI+23ZcAGNnjstpmQKkLn4ySe+aTtsZTi61i5hATGVvuRCupmHz99wYySaanOFIiehzcXqkdJytZttVzmXN5Gey0/VPkQLRB+xa7Yz/k0tykgAO0AUUL8SldlL/9jlITfi0B1trCM1yCOt5jpBY/Sou1QLkXMe/3M/oo8MImu2NHuZvs/flm/f32UNq7mC8zdHXy9Ja/6xBFZY/Bad71LOuOFfmd5f8ukBiB944xjUHP1W30VURdXICKXSQ/J5j9ViNqhTrSYrkH8t6W4tT7/ageCr+8fR7REdswhckVQGKtZLncYaE52EMjntHxCi9aizrkklhhv3u9M4Fzxf7UsYuGkKS/1wKiF5loV6xKg/KC1jZnmqvEM9i1xeA0DDWWQn59ag9wBjHWgFZYycQrXS9NncLA8oz7XEOq7CcVM2Mnt9Javp0gLXOgYzDn+PHmy56zfwPfvupbCvg954o4tSKelgK7tqpV0TEEujVBBk4KS1uUtGu3oP4UuVHyxUK+u0b1Q9d4jKYrJdBwJsY86tyjtEBrbVnqy72smrB1sbN8rDmGkVC/7HXHjMxsQCqzyPhHRrsTTf4ghMjROiSkTkUCQe+Kt05/05vtG1w0txBZQ30ZSnE9cEKk8ZfEpzlV0qrqA3A6UMcmeHvfjt5riEWfiaf7n4SCXfpz1ZYH1YM30aWRi6/4wJTl2N3CDV+Pl6RdmH0GLhHK9PisqRBBjTOF6RlqDO8CyTovAByufHREVN/mzepipYu8H5lTn24yoZ9512Dk2yms1BhV38a7eyl0VpwnNh6TbFzF0H3E/IWD9hmvPNsUJk36yay0tcczFOGe6SPTmi5P9Y+4bV9GovsgoWIF6GEDecK6tU6diABSXDpHhe9fMWh0qclnaxk52qBMtKcAAhfaySwZRUuxoki2Q6zd/XOKqT5Rs872EAyVHjocEyExj1Y/VVUZ+rX12t9hKXkkss1MAEZTu+GwNCjZkR9LVkJQKgZPOZ/kgjSG79s9D9HWMou41bKn/dhpKgCBgO0QaR2V4h42QVLuvJFCQyOdUbUA1Gn8Q2s95tnBdFuruQnYBqUM628SIic+Fvwj+edmQktX78Mu+3xAjtLQ5Z5vEq/KYFRJWoZhMyflxLXac50XxmEjj9Fr/l6DJ++Jrt8zKn9CsSXe6T9iOrYKwSF5Jms2/W1jxjKiUnrSbIZ2E49TOAGlGRbKqwHIPcwQ1f4dDACW3hR7FW2uA8ECrfB2UElX1iz3+WBqhpy+bDqE5mTBArLr++UlzadYIXNSgEWyJh3MLXg661ZnaHuJP+Q2Bsdt/Cfy585gUBPLThaMeTJhWuVexk078lOfrxkNHfHNq3v47MDhs+8AUpEm/+DeSXqTMeaEs3+SpkCUhOlpVX5FSo/3sJEXJAh8ObCA0H9RgIDkIKuvVvYw4zzD23skLdKQXUtJuW1ZRcIfMFFb/3seTbORywkNf7BPiqDxzfCXO7xMaSSapKdhBDg5XQjcYLarAlxrnW7SL2GyRoqWAzfsEzHyUj6ghec+aqxOSTUo6rQsCBe0jPa+ixYa9tzP3qjSBBU52RMy+YPriNTSrMj8IaDjilz0Unk03K3CQDkaxywJE6AwGWxPN0um7pBZsckc+N39cliScLHNF2XcS12apqieXXUwipe48SzWRpFMe2Z+Iwq6TW2ZpxQUD4V8L4AcZQ8FOKhSM8iaGbjTm/t4h6o1lo6J6b2lkmD6wokx6iIK41v/lgRa7t0K7qXhLRnowDkH293saZCtozOcaA4f4VO5MhOlSQTqcGy2ImpyWk5RL2xWJV3QlnO4p3rf9tAA9/v/9KUbQkgsIYtx5qCU/enQYVCOt/CCaXUmY09sjDA6DWBVt/Prw3OXoZBIXXzEkjfDXYIr51wZgEDEmw4auokP6bCZQtGLcR5mn7tab4wu1K4SE5pT13kvVyF5yzucat3/n7499mOn8cpvZgVOZkiP91rfM+9c1cB5F5/GO7XdAmlShkoVV+17d4PrrzGPZkQgyCIiMq2vbo/I9hOA9HFOzyuli9G7oVffSUUU9bQCi3X5i9vhZau6zy2bShakflQejn6EvPL/N99uL0t+wI4uj+FLQfkyIcqMADOJUKmKIQEVOS5Y6BUiQw+lgEb8/qUUQJ444NtmXTwWnGPXV+6JH5Yh51BChBzUmTXH4cI7zVHGf6oo5PgG8XDGQRWK46eMAd/YXgW86LZOQ2CoGjbpjLr1Rp5Y/9812o1qfQ9lTJjZiVElrcmtCh1E5seqkntEQX3U9FXb2WnnkhcLHzqIQ9GYJDzA3iL2JZUTDioTpdgG8SaBReTnEkN1srTELGymYUmEcgZuRbql17l2Ab0P3RwaSHAljVdCraM2Gvpi9srLeMyzHkR0ZXQj2mCciloGfVQuJHnLcjbIVDUbc0dM7MHfFqFrxP+R2ptvLrlj+BvTrKFZxs0RFaR8qKlU3Z2zCfU+o4DFyA3VfPdYRoDMVvErBGV8To9IgpvPOkOc4AL7S5DPnuW44+v/G/nOkt7oILABvzzXkgS0B8LFDWZHJ5MFTHCsRJ25Owhe3cii7wubPlqWt63/LfT/Wu6gDlk64298BzG7b5o5VNZ3Rv/VrLO+8VQNn1ESEKvsBjuvmVlTGWC/Osz5v2kEMHhxWp0SacMjemJY46/UbziuTnKuA+dOK3N+KZzq0qMLk6njIzX4NHwh8bUj0TMY/XdPCzvd822HwR3287HzNdWK82DP6G7eYflA2YCG/qM7/DHfYWP2BobX6SCi6jh2otUt9r6kkOgwQBJRKLd9NPpn36zm59ZnWJ8Vut5Z0TSUk2rXWKcuaeSfGF5PL+2NR8gk9U2NCg2SIkNG+pgiNqy23+0yen6wo18qU4ZXJ08M3ZEQ58PpghPo/2NFfsZanSlaE+bnGpcfXz4NuT4uIOtY/EwLPj6Ghl3qQ01ngWikksWSWHniH/Mo6OD2PYb3SQYboK6v5q8WgcDhAHQFye50rSaQoYo9GI6mcRW2agFa8kH43gLuJKkzGyr7Cnyodn0G4fX6WeFV9qnfm46U7oXuvmr+FdBwl4+/aXvy4M7NJ8YciOZ1DLjazsSAeCANWypnirWYU25taEjTynkzWQ0tlQD0p67SiPjKqMWqYExBbPhfKKkxLePpr248H1eLHhQdoYjwX7xyUrS0h8XVbABp0XGaCfwkTCyMBEQ9SDQEeA64mTDW69OQ4yD7A6UM369LB5ntU6IvG4dZuaq+CyeGkvhGspSnZqEpSQ/wRtbujRA0sDgChCy6n02VbX+l9MaeHuSPiTijFD7NW0XAgO+KH4QbZhK+dREsLmcslvtFS1bTV7pg7jZPuv90S09IpH5JKXzXItalLbbPes9ccoXbLTR+/WJU65VDaMV2eMiAtf3sgPYWZ2ZI4E75cNdVS+kAuUZeqpszbP0udjYrSPSNsntBi8m+d3h9rbK1MwrqGrkTnOFZi9mE2lx2BS3pgYbXXxq4S14nrm4/AvIGXNEdekVAYoc21BOJ41tNXnWou1kHk+JpNsL3nuhT4qzPjjLcQQfLUYY4n+D8JtbtraJbK5aFmQAOFy0M0z1YAovW6L92R6rHueClkbtAUl2t2J2jdPZAGT0wAJnPQlpAEnmbE3s1q939AxuXsVnoTsFRGcQvEzLJ3nObXCVl9bNJH3pLvYO9R1ga+X4+G2u9CKGSKigwztB/Ie+Zv4V4CvQdBd8GWyr0/90fvN2bLXn37LuCk2CWP7BXUPVdsvArxhVzPIUOH2GL8NJQO/qr+qXhTEF32GfeIXjV3hxmJ5gW59I8pF9cctrER1seHHf0nJGh9s/7yj51gy3yQIvFO94e31nhvWi0a0627OuVuAqhaMBKOHx4F2VPjLwTkE+JbtOdWExkkwqK07rIbLCIYvqmvLSnYLrm7icnhNk+8nD36PneCD5ywlYZnUwb8ADIIXzlSjFdEJbVp5f7jv9lbx1tyQqhE2+AXWqAIcQ/HUyAM0/yjNmETUjT5zc6MxaxNd2YAQEzDRXHQZMMQlTr5GYxpKrA0MAX2F73APfSKYtW//S1pUMKXhDRvMb9V48P3CMRkTpBpxhRGyuJdBKiUKDBK5e5i7lNsity8wtdeuGDGaxCeLBR+to3csnWIkdpFbh0q7RIXETsE9OL9goEBjjclWbbq6Z7k49KggwW+f0g7Sup1LNRRCbxJLLCSifBGf235nJ8u37hkqJv189+DZtyljSGT6hGwrXGsYtQr+vZIskd/ZebpG6tVbJAiYuuwnl8h7eHi1zIqAGP/pJbcU3odEsIQYOg6xhbQsblRI/wYnOhnCtBmHTuL198dQAZ3GVfQGX+lykqMUFUg2hn2OYBjOvi27+Tdp+a+oLVZ5hsXGknuGEqggs6L6QmspI8CCUyz4kEy5/blr7aA++qXYf9OeYI1gNHyUZ9YWEvlQehM7F8B9WNRBIG+54I77omxUbcK9MWi6p3xXFxGuRetXpHZwOqtdS/z+ZVLwbwH2lVtAiRqKy/57vc5+UA9gEpBrtxZ91eCaJbxLgxYcgO7TCsAo6zU69OJriZXvEqB9b60ToWT/WbRYKelhdrnZxM6jWpx5Y/upYur2uSoUg9elP0zq3wQTma42o4WVz4mL10J7+eA1WrhWp6oNlfn2iColdaClK7ovBLEr3D1CnDt1dYrQOQOPUl8mp8XaREThOWNfllMMRJ770hrUkMI955BnzsWq47Nqo6angs6LApEWcHFCJghP8d7kIca0cPVwGMQF4raw09i05AsLp53YUwoIxiK+pTlbWRV423cYWNkypoBLUpjCTqWh7RLqr5InmxijJcVDOrwkFx7vjdTUJmY/krXTCc5mSSP5HIM1ZDjLmr7c+xWncHRVHLGLbihNLV8XmZBfzNg3JKSZRQXrmOvfUl3mKdXBJiHpsRiZW4aAsB9JxaOEcXhAObTdvOVxr/y5XMtf3ZR9QgQUj5xW69L0saLIKfP1Nq+1VeihufUOBk4QSNXQ8RB+9M1aE5s1RZlN/NnH2t/kYUhY+tf2dIpK3/xqFoXiJXmJYoE0J8jHNG+KuQtOc3XA9wSJ0EV1rFI9dyvBhNCoAAfpD6Ia7NjlvqWDsxViUrQ5T9p7lyAXKCBpupblhqsG/lsoolu1ANUv+qxEXLzzzJnAoDYPh+EW4h29PqUj4v9RuydEqBizG1TrZnaLuqbpsry3rulTC2hr/Eboxz1jaLbjnfvcawNuVYaR722MBsOY5YO0PYbjphBqD30+G/Ct9n+XyxcC9m0LkaKVZNJL1ZYn6CfpUz9VJ/emDvdM5FQuCOgtp3IHakoYHcx8jl7gp2zOcPyNNilnS6+xdPuRe6CC/ZALecv5Ak1jjcg5YmjSi6a3Oyz/MYbdpnZONoDhF06dRpQuYX3pRU369IP4ShJ40m+U9iwBpogiLbPSfxpdpNfWCvcoGBh6ElJ7J7ms9weL4J+8+R4A3gnarLD+nTYzswJv6Ft6Bv9r1klOLc4numAvNgQqj0KKHoef7uSvfkdvfXKYaFHCUvYt6eR7PsLj1ZS02vowSgvng4lwENpOo3dX9Gr66dBMoRHmTBx58/vV11sUfLajC+WTxp/grapX4D0Wa2q9ghebxGfzdqa7aZ3tBUD4y3wltZr1Y8qzE7FbnEM0fftqwmTuf8XfzEhsSZU7cBvXW3e/Zu/A3SZd7zA/vwXvY48MSTiu0AAAuXRIx3PEybHaesXytNgp2gBs2XMW8Fx3oHwuRJMXcQqPN14YEyUubibwXA74Qj5JA42J47Yr+pvy8jrcmljq2XVRL1PSKq8A4DqQ3YDFVrPN06ei7e/V7FlW+0eIQZp9Fx7kkjNbmlnz8j9C//Fg8CWK7JRcdmfgAT4KxAjVm2iR3jy+s9Tw5ntyWhEwR5niSFF47BO5usxhh61k87hG3A7X1TZnBqeroQ9aQg4Dzw+gxN+LmddnPkYMAc0bSEONY4WGHws6D5AMzBf1a0owCuCAsvnWw2JlQZNwLJ6s9IMVK/NDWCFD7BeJEJUKHedVrYuwLb84/UBS2xuNK4lD/V0L6mXpuI0Jdj+Ln42EU2b3BMONDiuCeV1Z4bUAz0NUDIvwd8qd0tNvAAAAAA=" width="160" height="160" alt=""></span>
       <b class="boot-load__name">FrostPom</b>
       <span class="boot-load__bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
     </div>
@@ -75,7 +157,7 @@
     <header class="hud">
       <div class="hud__card hud__card--me ae-lq">
         <!-- (revisión del 21 de diciembre) El logo de la app, solo en el escritorio -->
-        <span class="hud__logo" aria-hidden="true"><img src="assets/icons/icon-512.png" width="44" height="44" alt=""></span>
+        <span class="hud__logo" aria-hidden="true"><img src="assets/icons/icon-carga.webp" width="44" height="44" alt=""></span>
         <a class="hud__me" href="#/perfil" aria-label="Ver tu perfil">
           <span class="avatar" id="hudAvatar"><img class="pic pic--avatar" src="assets/icons/pinguino.webp" width="27" height="27" alt="" aria-hidden="true"></span>
         </a>

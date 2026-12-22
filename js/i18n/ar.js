@@ -1399,4 +1399,5 @@ export default Object.freeze({
   "{min} esta temporada": "{min} هذا الموسم",
   "Tu participación y cómo funciona": "مشاركتك وكيف يعمل",
   "Reloj y sonido": "المؤقت والصوت",
+  "Volver al reloj": "العودة إلى المؤقّت",
 });

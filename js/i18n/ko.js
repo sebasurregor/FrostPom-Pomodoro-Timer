@@ -1399,4 +1399,5 @@ export default Object.freeze({
   "{min} esta temporada": "이번 시즌 {min}",
   "Tu participación y cómo funciona": "내 참여 현황과 작동 방식",
   "Reloj y sonido": "타이머와 소리",
+  "Volver al reloj": "타이머로 돌아가기",
 });

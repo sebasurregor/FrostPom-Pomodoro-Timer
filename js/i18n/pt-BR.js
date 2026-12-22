@@ -1399,4 +1399,5 @@ export default Object.freeze({
   "{min} esta temporada": "{min} nesta temporada",
   "Tu participación y cómo funciona": "Sua participação e como funciona",
   "Reloj y sonido": "Timer e som",
+  "Volver al reloj": "Voltar ao timer",
 });

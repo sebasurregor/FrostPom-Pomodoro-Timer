@@ -1399,4 +1399,5 @@ export default Object.freeze({
   "{min} esta temporada": "{min} в этом сезоне",
   "Tu participación y cómo funciona": "Твоё участие и как это работает",
   "Reloj y sonido": "Таймер и звук",
+  "Volver al reloj": "Назад к таймеру",
 });

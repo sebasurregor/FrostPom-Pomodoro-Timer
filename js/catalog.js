@@ -9,7 +9,7 @@
  */
 import * as U from './util.js';
 import { TIERS, rankForXp } from './game.js';
-import { t, tr } from './i18n.js';
+import { t, tr, isolateLtr } from './i18n.js';
 
 // =========================================================
 // Premium
@@ -137,7 +137,7 @@ export function sessionDurations(settings, premium) {
 }
 /** Texto corto de un modo: "25 + 5". */
 export function presetLabel(preset, settings) {
-  return preset.study ? `${preset.study} + ${preset.brk}` : `${settings.customStudyMin} + ${settings.customBreakMin}`;
+  return isolateLtr(preset.study ? `${preset.study} + ${preset.brk}` : `${settings.customStudyMin} + ${settings.customBreakMin}`);
 }
 
 /** Qué bloque sigue después de uno terminado. cycle = pomodoros completos hasta ahora. */

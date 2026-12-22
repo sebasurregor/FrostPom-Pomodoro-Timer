@@ -17,7 +17,7 @@ import { petArt } from './companions.js';
 import { currentPetId } from '../pet.js';
 import { pic } from './pics.js';
 import { state, today } from './context.js';
-import { t, tr } from '../i18n.js';
+import { t, tr, isolateLtr } from '../i18n.js';
 
 const calm = () => document.documentElement.classList.contains('reduce-motion')
   || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -74,7 +74,7 @@ export async function sessionDone(rec, res, { breakMin }) {
       h('h2', { class: 'rankup__name done__title', id: 'dlgTitle', text: t('¡{n} min!', { n: min }) }),
       h('div', { class: 'done__tiles' },
         tile('gold', 'destellos', xpEl, r.nextName ? t('{n} para {rank}', { n: fmtInt(r.xpToNext), rank: r.nextName }) : tr('XP ganada')),
-        tile('paper', 'reloj', h('b', { class: 'done-tile__n', text: `${fmtInt(todayMin)} min` }), tr('hoy')),
+        tile('paper', 'reloj', h('b', { class: 'done-tile__n', text: isolateLtr(`${fmtInt(todayMin)} min`) }), tr('hoy')),
         tile('blue', 'fuego', h('b', { class: 'done-tile__n', text: fmtInt(streak) }), tr(streak === 1 ? 'día de racha' : 'días de racha'))),
       mis ? h('div', { class: 'done__mission' },
         pic(mis.p.done ? 'check' : 'diana', 24),

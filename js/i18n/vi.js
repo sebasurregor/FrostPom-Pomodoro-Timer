@@ -1399,4 +1399,5 @@ export default Object.freeze({
   "{min} esta temporada": "{min} mùa này",
   "Tu participación y cómo funciona": "Thành tích của bạn và cách hoạt động",
   "Reloj y sonido": "Hẹn giờ và âm thanh",
+  "Volver al reloj": "Quay lại đồng hồ",
 });

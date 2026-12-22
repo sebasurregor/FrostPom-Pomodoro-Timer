@@ -291,10 +291,10 @@ function camp() {
     s('ellipse', { class: 'sc-fire-ground', cx: FIRE.x - 20, cy: FIRE.y + 2, rx: 120, ry: 15, fill: '#FFC478', opacity: '0.32' }),
     // oso con malvavisco: una tira de 5 cuadros que se recorre dentro de una ventana
     s('svg', { class: 'sc-roast', x: ROAST.x, y: ROAST.y, width: ROAST.w, height: ROAST.h, viewBox: `0 0 ${ROAST.w} ${ROAST.h}`, overflow: 'hidden' },
-      s('image', { class: 'sc-roast__strip', href: 'assets/sprites/oso-malvavisco.webp', x: 0, y: 0, width: ROAST.w * ROAST.frames, height: ROAST.h, preserveAspectRatio: 'none' })),
+      s('image', { class: 'sc-roast__strip', 'data-href': 'assets/sprites/oso-malvavisco.webp', x: 0, y: 0, width: ROAST.w * ROAST.frames, height: ROAST.h, preserveAspectRatio: 'none' })),
     // zorro con malvavisco (mira el malvavisco, se asoma, se le hace agua la boca, ¡se quema!, se lo come)
     s('svg', { class: 'sc-roast2', x: ROAST2.x, y: ROAST2.y, width: ROAST2.w, height: ROAST2.h, viewBox: `0 0 ${ROAST2.w} ${ROAST2.h}`, overflow: 'hidden' },
-      s('image', { class: 'sc-roast2__strip', href: 'assets/sprites/zorro-malvavisco.webp', x: 0, y: 0, width: ROAST2.w * ROAST2.frames, height: ROAST2.h, preserveAspectRatio: 'none' })),
+      s('image', { class: 'sc-roast2__strip', 'data-href': 'assets/sprites/zorro-malvavisco.webp', x: 0, y: 0, width: ROAST2.w * ROAST2.frames, height: ROAST2.h, preserveAspectRatio: 'none' })),
     // fogata del dibujo: leños quietos y llama que titila
     s('image', { class: 'sc-fire-logs', href: 'assets/sprites/fogata-lenos.webp', x: FIRE.x - 24.75, y: FIRE.y - 17.75, width: 49.5, height: 18, preserveAspectRatio: 'none' }),
     // (v6.0.0) La fogata nueva de la noche ártica (la misma de la entrada): la llama crece y se ladea desde
@@ -348,12 +348,13 @@ export function mount(container) {
   fit(); // (v4.5.1) con los animales ya puestos: se sabe a qué altura caminan
   rootEl.dataset.weather = rootEl.dataset.weather || 'light';
   // (v4.2.1) La nieve es un solo dibujo (snow.js); no se anima mientras la tapa la pantalla de
-  // entrada u otra ventana, ni mientras escribes en el celular (ver main.js: is-typing)
+  // entrada u otra ventana, ni mientras escribes en el celular (ver main.js: is-typing). En Progreso se
+  // queda quieta: es un tablero (CLAUDE.md: nada se repite para siempre ahí)
   const html = document.documentElement;
   snow = createSnow(rootEl, {
     weather: rootEl.dataset.weather,
     className: 'scenery__snow',
-    active: () => !html.classList.contains('night-calm') && !html.classList.contains('gate-open') && !html.classList.contains('dlg-open') && !html.classList.contains('sheet-full') && !html.hasAttribute('data-typing'),
+    active: () => document.body.dataset.route !== 'progreso' && !html.classList.contains('night-calm') && !html.classList.contains('gate-open') && !html.classList.contains('dlg-open') && !html.classList.contains('sheet-full') && !html.hasAttribute('data-typing'),
   });
 }
 
@@ -413,5 +414,12 @@ export function phaseFor(date = new Date(), timeZone) {
   return 'night';
 }
 export function setPhase(phase) {
-  if (rootEl) rootEl.dataset.phase = phase;
+  if (!rootEl) return;
+  rootEl.dataset.phase = phase;
+  // El oso y el zorro de la fogata (170 KB) solo salen de noche: se piden cuando hacen falta
+  if (phase !== 'night') return;
+  for (const img of rootEl.querySelectorAll('image[data-href]')) {
+    img.setAttribute('href', img.dataset.href);
+    img.removeAttribute('data-href');
+  }
 }

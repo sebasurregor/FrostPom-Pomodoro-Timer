@@ -25,11 +25,12 @@ import { joinDialog, ensureJoined, onBoardToggle, boardBlocker, relinkFlow } fro
 import { reconnectFlow } from './cloud-ui.js';
 import { openDialog, toast } from './feedback.js';
 import { state, store, mutate } from './context.js';
-import { t, tr, locale } from '../i18n.js';
+import { t, tr, locale, isolateLtr } from '../i18n.js';
 
 const LIMIT = 30;
 let period = 'week';
 let token = 0;
+let retriedAt = 0; // cuándo se tocó «Reintentar» (para que la carga alcance a verse)
 
 /** Tu fila usa tu avatar real; las demás, el animal de cada persona (v5.1.0: ícono, no emoji). */
 const who = (r) => ({
@@ -191,7 +192,7 @@ function timeLeftLabel() {
     const ms = BOARD.nextWeekReset().getTime() - Date.now();
     if (ms <= 0) return '';
     const hrs = Math.floor(ms / 3600_000);
-    return hrs >= 24 ? `${Math.floor(hrs / 24)} d ${hrs % 24} h` : `${hrs} h ${Math.floor((ms % 3600_000) / 60_000)} min`;
+    return isolateLtr(hrs >= 24 ? `${Math.floor(hrs / 24)} d ${hrs % 24} h` : `${hrs} h ${Math.floor((ms % 3600_000) / 60_000)} min`);
   }
   const left = daysLeft(seasonFor(new Date(), config.season.months), U.dateKey());
   return `${left} d`;
@@ -294,6 +295,9 @@ async function renderGlobal(mine, { you, season }) {
   try {
     rows = await BOARD.fetchBoard(period, LIMIT);
   } catch (e) {
+    // «Reintentar» sin conexión falla al instante: la carga se ve al menos medio segundo, para que se note que lo intentó
+    const wait = 500 - (Date.now() - retriedAt);
+    if (wait > 0) await new Promise((done) => { setTimeout(done, wait); });
     if (mine !== token) return;
     $('#board').removeAttribute('aria-busy');
     // (v4.3) Ya no se muestra "llega pronto" aquí: el ranking ya existe; si el servidor no responde
@@ -307,7 +311,7 @@ async function renderGlobal(mine, { you, season }) {
       h('span', { class: 'board-error__art', 'aria-hidden': 'true' }, companion('pinguino', { size: 120 })),
       h('h2', { class: 'board-error__title', text: 'No pudimos cargar el ranking' }),
       h('p', { class: 'board-error__text', text: e.kind === 'offline' ? 'Revisa tu conexión e inténtalo otra vez. Tu tiempo de estudio sigue guardado.' : 'Inténtalo otra vez en un momento. Tu tiempo de estudio sigue guardado.' }),
-      h('button', { type: 'button', class: 'btn btn--gold board-error__retry', id: 'boardRetry', onclick: () => { FX.haptic('light'); renderRanking(); } }, retryIcon(), 'Reintentar')));
+      h('button', { type: 'button', class: 'btn btn--gold board-error__retry', id: 'boardRetry', onclick: () => { FX.haptic('light'); retriedAt = Date.now(); renderRanking(); } }, retryIcon(), 'Reintentar')));
     return;
   }
   if (mine !== token) return;

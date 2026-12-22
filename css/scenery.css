@@ -395,7 +395,7 @@
 .night-calm .calm { display: block; }
 .night-calm .scenery > :not(.calm):not(.scenery__snow) { display: none; }
 .night-calm .scenery__snow { visibility: hidden; }
-.calm__aurora { position: absolute; left: -10%; top: -40px; width: 120%; height: 300px; mix-blend-mode: screen; opacity: 0.8; animation: calm-aurora 16s ease-in-out infinite alternate both; }
+.calm__aurora { position: absolute; left: -10%; top: -40px; width: 120%; height: 300px; opacity: 0.8; animation: calm-aurora 16s ease-in-out infinite alternate both; }
 @keyframes calm-aurora { 0% { transform: translateX(-4%) scaleY(0.92); opacity: 0.55; } 100% { transform: translateX(4%) scaleY(1.08); opacity: 1; } }
 .calm__sea { position: absolute; left: 0; right: 0; bottom: 0; height: 136px; border-top: 1px solid rgba(120, 160, 230, 0.22); background: linear-gradient(180deg, #0D1C41, #0A1636); }
 .calm__berg { position: absolute; left: 8%; bottom: 124px; --d: 18px; animation: sc-drift 46s ease-in-out infinite alternate; }

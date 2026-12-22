@@ -320,7 +320,7 @@ def main():
         print('G. Paisaje')
         ctx, pg, errs, missing = open_app(browser, state(None, {'pinguino': {'fullness': 80, 'at': ago(0.1)}}), width=1280)
         check(pg.evaluate("document.querySelector('.walker--fox .sprite--zorro-camina') !== null"), 'el zorro camina con su sprite de 4 cuadros')
-        check(pg.evaluate("document.querySelector('.sc-roast2 image').getAttribute('href')") == 'assets/sprites/zorro-malvavisco.webp', 'de noche el zorro asa malvaviscos junto a la fogata')
+        check(pg.evaluate("(() => { const i = document.querySelector('.sc-roast2 image'); return i.getAttribute('href') || i.dataset.href; })()") == 'assets/sprites/zorro-malvavisco.webp', 'de noche el zorro asa malvaviscos junto a la fogata')
         # La prueba "pone la noche" a mano. Pero la app, cada minuto, vuelve a poner la fase según la hora real
         # (updatePhase en main.js): si ese minuto cae justo aquí, la noche se quita y la prueba fallaba a veces.
         # Por eso NIGHT vuelve a poner la noche si la app la quitó. Además, el paisaje cambia de fase con una

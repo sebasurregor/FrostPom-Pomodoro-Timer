@@ -13,8 +13,6 @@
  * Idioma: el que la persona eligió en Ajustes; si no eligió, el del sistema (si FrostPom habla ese
  * idioma); y si no, inglés.
  */
-import EN from './i18n-en.js';
-
 const KEY = 'st2_lang';
 // (v5.2.0) En el orden en que salen en Ajustes. name = como se escribe en ese idioma.
 export const LANGS = Object.freeze([
@@ -74,11 +72,13 @@ export const isSpanish = lang === 'es';
 // (v5.2.0) El diccionario del idioma activo (si no es español ni inglés). Se pide antes de que arranque
 // la app (los módulos que importan este esperan), así la primera pantalla ya sale en ese idioma.
 // Sin conexión y sin copia guardada: inglés.
+// El inglés también se pide solo si hace falta: en español no se usa, y son unos 35 KB menos al abrir.
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-let DICT = null;
-if (lang !== 'es' && lang !== 'en') {
-  try { DICT = (await import(`./i18n/${lang}.js`)).default; } catch { DICT = null; }
-}
+const load = (file) => import(file).then((m) => m.default, () => null);
+const [EN, DICT] = lang === 'es' ? [{}, null] : await Promise.all([
+  load('./i18n-en.js').then((d) => d || {}),
+  lang === 'en' ? null : load(`./i18n/${lang}.js`),
+]);
 
 /** La traducción tal cual está en el diccionario (con todas sus formas de plural, si las tiene). */
 export function trRaw(text) {
@@ -101,8 +101,26 @@ export function tr(text) {
 export function t(text, vars) {
   const out = tr(text);
   if (!vars) return out;
-  return out.replace(/\{(\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m));
+  const filled = out.replace(/\{(\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(vars, k) ? isolateData(String(vars[k])) : m));
+  return dir === 'rtl' ? isolateNumbers(filled) : filled;
 }
+
+// En árabe (de derecha a izquierda), los nombres en letra latina y los números con unidad se desordenan:
+// «+33 XP» se leía «XP 33+» y «25 + 5», «5 + 25». Los aisladores de Unicode los dejan en su orden.
+const LTR = '\u2066'; // aquí empieza algo que va de izquierda a derecha
+const AUTO = '\u2068'; // aquí empieza un dato: su dirección la decide su primera letra
+const END = '\u2069';
+/** Un número con su unidad o una cuenta corta («5 h 12 min», «25 + 5»): en árabe se lee igual que en los demás. */
+export const isolateLtr = (text) => (dir === 'rtl' ? LTR + text + END : text);
+const isolateData = (text) => (dir === 'rtl' && /[A-Za-z]/.test(text) && !text.includes(LTR) ? AUTO + text + END : text);
+// Lo que se desordena: con signo («+33 XP»), rangos y fechas («21–27», «1/2») y con unidad («5 h»). Un número solo se lee bien.
+const UNIT = '\\s?(?:XP|min|h|s|%)(?![A-Za-z])';
+const NUM = '\\d+(?:[.,:]\\d+)*';
+const TANGLED = new RegExp(`[+\u2212-]${NUM}(?:${UNIT})?|${NUM}(?:[–/-]${NUM})+(?:${UNIT})?|${NUM}${UNIT}`, 'g');
+/** Aísla los números que se desordenan en una frase. Lo que ya está aislado no se toca. */
+export const isolateNumbers = (text) => text.split(/([\u2066\u2068][^\u2069]*\u2069)/)
+  .map((part, i) => (i % 2 ? part : part.replace(TANGLED, (n) => LTR + n + END)))
+  .join('');
 
 /** Cambia el idioma y recarga la app para que todo salga en el idioma nuevo. */
 export function setLang(id) {

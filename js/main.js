@@ -273,6 +273,13 @@ function legalInLanguage() {
   }, true);
 }
 
+/** Corre algo cuando la página terminó de cargar y hay un respiro (como mucho, 4 s después). */
+function afterLoad(fn) {
+  const soon = () => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
+  if (document.readyState === 'complete') soon();
+  else window.addEventListener('load', soon, { once: true });
+}
+
 function boot() {
   initPerf(); // (v5.1.0) modo liviano en celulares modestos (antes de armar el paisaje y la nieve)
   translateDom(); // textos fijos del HTML en el idioma elegido (antes de pintar)
@@ -319,8 +326,12 @@ function boot() {
   });
   syncStorePremium(); // con cobro real: Premium sigue a la suscripción de Microsoft Store
   hintReducedMotion();
-  registerServiceWorker();
+  // La copia para usar sin conexión (5 MB) se guarda cuando la app ya está quieta: así no le quita internet
+  // ni procesador a los primeros toques
+  afterLoad(registerServiceWorker);
   document.documentElement.classList.add('is-ready');
+  // La pantalla de carga ya cumplió: se va del todo (si no, su barra seguía animándose escondida)
+  setTimeout(() => $('#bootLoad')?.remove(), 400);
 }
 
 boot();

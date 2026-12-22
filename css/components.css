@@ -137,7 +137,7 @@ a.btn { text-decoration: none; }
 .dlg--onb .dlg__actions .btn { width: 100%; }
 .dlg--rankup .dlg__actions .btn { min-width: 60%; }
 .btn--crown { --btn-bg: linear-gradient(180deg, #FFF1B8, #FFE27A); --btn-fg: var(--ink); --btn-edge: var(--gold-edge); }
-.dlg--onb-photo .dlg__actions .btn { width: auto; flex: 1 1 140px; }
+.dlg--onb-photo:not(.dlg--gate) .dlg__actions .btn { width: auto; flex: 1 1 140px; }
 /* Botones claros → oscuros (los dorados y de menta no cambian) */
 html[data-theme="dark"] .btn:not(.btn--gold):not(.btn--mint):not(.btn--coral):not(.btn--crown) { --btn-fg: var(--text); --btn-edge: transparent; }
 .board-status .btn { margin-top: 14px; }
@@ -234,7 +234,7 @@ html[data-theme="dark"] .form-error.is-progress { color: #6EE7A0; }
 }
 .switch input:checked + .switch__ui { background: var(--mint); }
 .switch input:checked + .switch__ui::after { transform: translateX(22px); }
-.switch input:focus-visible + .switch__ui { outline: 3px solid var(--gold); outline-offset: 3px; }
+.switch input:focus-visible + .switch__ui { outline: 3px solid var(--focus); outline-offset: 3px; }
 .switch input:disabled + .switch__ui { opacity: 0.45; }
 .switch__text { display: grid; }
 .switch__text b { font-size: 0.98rem; }
@@ -291,7 +291,7 @@ html[data-theme="dark"] .form-error.is-progress { color: #6EE7A0; }
 
 .choice__dot::after { content: ""; width: 10px; height: 10px; border-radius: var(--r-round); background: var(--ink); transform: scale(0); transition: transform .15s ease; }
 .choice__opt input:checked + .choice__dot::after { transform: scale(1); }
-.choice__opt input:focus-visible + .choice__dot { outline: 3px solid var(--gold); outline-offset: 3px; }
+.choice__opt input:focus-visible + .choice__dot { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 .check-row { display: flex; align-items: flex-start; gap: var(--sp-5); margin: 6px 0 4px; font-weight: 700; color: var(--text); cursor: pointer; line-height: 1.35; }
 .check-row input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: #E0484F; }
@@ -307,7 +307,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   border: 0; border-radius: 10px; background: transparent; color: var(--card-muted, #6B7A90); cursor: pointer;
 }
 .pass-eye:hover { color: var(--text, #13294B); background: rgba(127, 150, 190, 0.14); }
-.pass-eye:focus-visible { outline: 3px solid var(--focus, #2D68BC); outline-offset: 1px; }
+.pass-eye:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .pass-eye svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pass-eye[aria-pressed="true"] { color: var(--text, #13294B); }
 
@@ -613,7 +613,7 @@ html[data-theme="dark"] .tabs.ae-liquid { background: linear-gradient(180deg, rg
 .tab[aria-current="page"] svg { stroke-width: 2.2; }
 .tab:hover:not([aria-current="page"]) { background: rgba(255, 255, 255, 0.28); }
 html[data-theme="dark"] .tab:hover:not([aria-current="page"]) { background: rgba(255, 255, 255, 0.08); }
-.tab:focus-visible { outline: 3px solid var(--focus, #2D68BC); outline-offset: -3px; }
+.tab:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 
 /* =====================================================================
    Pestañas pequeñas
@@ -735,7 +735,7 @@ html[data-theme="dark"] .player__dot { box-shadow: 0 0 0 3px #1A2640; }
 .player__main--mint .player__icon { background: linear-gradient(160deg, #D8F6E0, var(--ae-mint)); box-shadow: 0 4px 0 #7FD6B4, 0 12px 24px rgba(127, 214, 180, 0.35); }
 .player__main--paper .player__icon { background: linear-gradient(160deg, #FFFFFF, #E9EEF6); box-shadow: 0 4px 0 #C7D2E3, 0 12px 24px rgba(13, 35, 70, 0.18); }
 .player__main:focus-visible { outline: none; }
-.player__main:focus-visible .player__icon { outline: 3px solid var(--focus, #2D68BC); outline-offset: 3px; }
+.player__main:focus-visible .player__icon { outline: 3px solid var(--focus); outline-offset: 3px; }
 .player__label { max-width: 100%; font-size: 0.75rem; font-weight: 800; text-align: center; }
 /* (revisión del 21 de diciembre) Reiniciar y Saltar siempre a la vista, a los lados del botón principal:
    un círculo de cristal de 60 px con su texto debajo (tableros AE-Enfocar-activo, AV-pausa y AE-Descanso). */
@@ -750,7 +750,7 @@ html[data-theme="dark"] .player__dot { box-shadow: 0 0 0 3px #1A2640; }
 .player__ctl svg .is-fill { fill: currentColor; stroke: none; }
 .player__ctl-label { font-size: 0.75rem; font-weight: 800; line-height: 1.15; text-align: center; }
 .player__ctl:focus-visible { outline: none; }
-.player__ctl:focus-visible .player__ctl-btn { outline: 3px solid var(--focus, #2D68BC); outline-offset: 3px; }
+.player__ctl:focus-visible .player__ctl-btn { outline: 3px solid var(--focus); outline-offset: 3px; }
 [dir="rtl"] .player__ctl svg { transform: scaleX(-1); }
 /* Con el descanso listo para empezar: Saltar a la izquierda y los minutos de hoy a la derecha (AV-espera) */
 .player[data-view="wait"] #skipBtn { order: -1; }
@@ -1184,7 +1184,7 @@ html.is-feeding, html.is-feeding * { cursor: grabbing !important; }
 .tray-pet img, .tray-pet .companion { width: 44px; height: 44px; object-fit: contain; }
 .tray-pet.is-current { border-color: var(--gold); background: var(--ae-mint); box-shadow: none; }
 .tray-pet:hover { border-color: #F5C451; }
-.tray-pet:focus-visible { outline: 3px solid var(--focus, #2D68BC); outline-offset: 2px; }
+.tray-pet:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 html[data-theme="dark"] .tray-pet { background: rgba(255, 255, 255, 0.09); }
 html[data-theme="dark"] .tray-pet.is-current { background: rgba(189, 232, 196, 0.28); }
 @keyframes tray-up { from { transform: translateY(30px); opacity: 0; } }
@@ -2556,7 +2556,7 @@ html[data-theme="dark"] .view--paper .mission.is-ready { background: transparent
     color: var(--text); font: inherit; cursor: pointer;
   }
   .sheet-tile:active { transform: translateY(1px); }
-  .sheet-tile:focus-visible { outline: 3px solid var(--focus, #2D68BC); outline-offset: 2px; }
+  .sheet-tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .sheet-tile__icon { font-size: 1.6rem; line-height: 1; }
   .sheet-tile__text { display: grid; min-width: 0; }
   .sheet-tile__text b { font-family: var(--font-display); font-weight: var(--ae-display-ui-weight); font-size: 0.85rem; line-height: 1.1; }
@@ -2781,7 +2781,6 @@ html.perf-lite :is(.ae-pill, .ae-round) { -webkit-backdrop-filter: none; backdro
 html.perf-lite[data-theme="dark"] :is(.ae-pill, .ae-round):not(.ae-pill--gold) { background: #18263F; }
 .ae-glass {
   background: var(--card); border-radius: 28px;
-  -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
   box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow);
 }
 
@@ -2790,7 +2789,6 @@ html.perf-lite[data-theme="dark"] :is(.ae-pill, .ae-round):not(.ae-pill--gold) {
 .hero {
   display: block; padding: 12px; border-radius: 30px; overflow: visible;
   background: var(--card); color: var(--text);
-  -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
   box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow);
 }
 .hero__row { display: flex; align-items: center; gap: 10px; padding: 0 4px 10px; }
@@ -2831,7 +2829,7 @@ html[data-theme="dark"] .stat-tile .streak-card__go { color: #FF9AA8; }
 
 .day-chart {
   position: relative; height: 142px; overflow: hidden; border-radius: 28px; color: var(--text);
-  background: var(--card); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+  background: var(--card);
   box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow);
 }
 .day-chart__title { position: absolute; left: 16px; top: 12px; margin: 0; font: 800 0.8125rem/1.2 var(--font-body); }
@@ -2852,7 +2850,6 @@ html[data-theme="dark"] .day-chart__day.is-today { fill: #EAF1FB; }
 html[data-theme="dark"] .day-chart__bubble { background: #F4F7FC; color: var(--ink); }
 
 .view--paper .missions { gap: 0; padding: 4px 14px; border: 0; border-radius: 28px; background: var(--card);
-  -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
   box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
 .view--paper .mission { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .view--paper .mission + .mission { border-top: 1px solid rgba(13, 35, 70, 0.12); }
@@ -2876,7 +2873,7 @@ html[data-theme="dark"] .mission__ring.is-done .mission__ring-fill { stroke: #4B
 .prog.is-empty .day-chart, .prog.is-empty .prog__block--missions { display: none; }
 .prog-empty {
   display: grid; justify-items: center; gap: 10px; padding: 26px 20px 20px; text-align: center; border-radius: 30px; color: var(--text);
-  background: var(--card); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+  background: var(--card);
   box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow);
 }
 .prog-empty__title { margin: 4px 0 0; font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 1.375rem; letter-spacing: -0.04em; text-transform: uppercase; line-height: 1.1; }
@@ -2884,7 +2881,7 @@ html[data-theme="dark"] .mission__ring.is-done .mission__ring-fill { stroke: #4B
 .prog-empty__go { width: 100%; min-height: 56px; margin-top: 6px; }
 .streak-row {
   display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 24px; color: var(--text);
-  background: var(--card); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+  background: var(--card);
   box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow);
 }
 .streak-row__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(255, 255, 255, 0.85); flex: none; }
@@ -2916,8 +2913,7 @@ html[data-theme="dark"] .view--paper .hero.hero { --text: #EAF1FB; --card-muted:
 
 /* --- Ranking (AE-Ranking) --- */
 .board-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
-.board-bar .seg { margin: 0; flex: none; padding: 4px; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.74);
-  -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+.board-bar .seg { margin: 0; flex: none; padding: 4px; border-radius: var(--r-pill); background: var(--card);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 8px 24px rgba(13, 35, 70, 0.10); }
 html[data-theme="dark"] .board-bar .seg { background: rgba(20, 32, 55, 0.80); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
 .board-bar .seg__btn { padding: 0 16px; border-radius: var(--r-pill); }
@@ -2956,7 +2952,7 @@ html[data-theme="dark"] .board-bar .seg { background: rgba(20, 32, 55, 0.80); bo
 
 .board { gap: 0; max-width: none; }
 .board > .row { min-height: 54px; padding: 0 0 0 8px; gap: 10px; grid-template-columns: 22px 40px minmax(0, 1fr) auto; border-radius: 0; box-shadow: none;
-  background: var(--card); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3); }
+  background: var(--card); }
 .board > .row.has-more { grid-template-columns: 22px 40px minmax(0, 1fr) auto 44px; }
 .board > .row.is-first { border-radius: 28px 28px 0 0; padding-top: 4px; }
 .board > .row.is-last { border-radius: 0 0 28px 28px; padding-bottom: 4px; }
@@ -3010,7 +3006,6 @@ html.reduce-motion .dlg--sheet[open] { animation: none; }
 /* --- Perfil (AE-Perfil) --- */
 #view-perfil .profile-grid { gap: 10px; }
 #view-perfil .profile-card { padding: 14px 16px; border: 0; border-radius: 30px; background: var(--card);
-  -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
   box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
 #view-perfil .profile-card__top { flex-wrap: nowrap; gap: 14px; }
 .profile-card__face { position: relative; flex: none; }
@@ -3032,7 +3027,7 @@ html[data-theme="dark"] .avatar-picker__cam { border-color: #18263F; background:
 .profile-card__flagbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; font-weight: 700; color: var(--card-muted); text-decoration: none; }
 .profile-previews { display: grid; gap: 10px; min-width: 0; }
 .pstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; padding: 12px 4px; border: 0; border-radius: 24px; color: var(--text); cursor: pointer; font: inherit;
-  background: var(--card); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+  background: var(--card);
   box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
 .pstat { display: grid; text-align: center; min-width: 0; }
 .pstat b { font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 1.25rem; letter-spacing: -0.05em; line-height: 1.2; }
@@ -3057,7 +3052,7 @@ html[data-theme="dark"] .psec-head__link { color: #EAF1FB; }
 .pcomp__badge { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--ink); color: #FFC94D; font-size: 0.625rem; font-weight: 800; }
 .pcomp__lock { position: absolute; right: 10px; top: 10px; }
 .pbadges { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 10px 12px; border: 0; border-radius: 24px; color: var(--text); cursor: pointer; font: inherit;
-  background: var(--card); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+  background: var(--card);
   box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
 .pbadges__row { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
 .pbadge { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 8px rgba(13, 35, 70, 0.1); }
@@ -3068,7 +3063,7 @@ html[data-theme="dark"] .pbadge { background: rgba(255, 255, 255, 0.1); box-shad
 .pbadges__count span { font-size: 0.6875rem; font-weight: 700; color: var(--card-muted); }
 .pduo { display: flex; gap: 10px; }
 .pskins { flex: 1.5; min-width: 0; padding: 10px; border: 0; border-radius: 22px; color: var(--text); cursor: pointer; font: inherit; text-align: left;
-  background: var(--card); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+  background: var(--card);
   box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
 .pskins__title { display: block; margin-bottom: 6px; font-size: 0.75rem; font-weight: 800; }
 .pskins__row { display: flex; gap: 6px; }
@@ -3122,7 +3117,6 @@ html[data-theme="dark"] .companion-card .btn--sm { --btn-bg: var(--ink); --btn-f
 #view-ajustes .ae-head .view__title { flex: 1; }
 #view-ajustes .settings-grid { gap: 10px; }
 #view-ajustes .panel { margin: 0; padding: 14px 16px; border: 0; border-radius: 28px; background: var(--card); color: var(--text);
-  -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
   box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
 #view-ajustes .panel__title { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 0.9375rem; letter-spacing: -0.01em; text-transform: uppercase; }
 #view-ajustes .panel__text, #view-ajustes .acc-cloud__text, #view-ajustes .acc-mail__text { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--card-muted); }
@@ -3143,14 +3137,14 @@ html[data-theme="dark"] #view-ajustes .link-btn--danger { color: #FF8FA3; }
 .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
 .field-pair .field { margin: 0; }
 #view-ajustes .field label, #view-ajustes .field__label { font-size: 0.8125rem; font-weight: 800; }
-#view-ajustes .field select { min-height: 52px; padding: 0 12px; border: 0; border-radius: 18px; background-color: var(--card-soft); color: var(--text); font: 700 0.9375rem var(--font-body); box-shadow: inset 0 0 0 1px var(--card-line-2); }
+#view-ajustes .field select { min-height: 52px; padding: 0 34px 0 12px; text-overflow: ellipsis; border: 0; border-radius: 18px; background-color: var(--card-soft); color: var(--text); font: 700 0.9375rem var(--font-body); box-shadow: inset 0 0 0 1px var(--card-line-2); }
 html[data-theme="dark"] #view-ajustes .field select { background-color: rgba(255, 255, 255, 0.08); }
 .ae-seg { display: flex; padding: 4px; border-radius: var(--r-pill); background: var(--card-soft); box-shadow: inset 0 0 0 1px var(--card-line-2); }
 html[data-theme="dark"] .ae-seg { background: rgba(255, 255, 255, 0.07); }
 .ae-seg__btn { flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; border: 0; border-radius: var(--r-pill); background: none; color: var(--card-muted); font: 800 0.8125rem var(--font-body); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ae-seg__btn[aria-checked="true"] { background: var(--ink); color: #FFFFFF; }
 html[data-theme="dark"] .ae-seg__btn[aria-checked="true"] { background: rgba(255, 255, 255, 0.92); color: var(--ink); }
-.ae-seg__btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.ae-seg__btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 
 /* Interruptores (todos): verdes al encender, sin el contorno marino */
 .switch__ui { width: 52px; height: 32px; border: 0; background: rgba(13, 35, 70, 0.16); flex: none; }
@@ -3158,7 +3152,7 @@ html[data-theme="dark"] .ae-seg__btn[aria-checked="true"] { background: rgba(255
 html[data-theme="dark"] .switch__ui { background: rgba(255, 255, 255, 0.16); }
 .switch input:checked + .switch__ui, .switch input:checked ~ .switch__ui { background: #34C17B; }
 .switch input:checked + .switch__ui::after, .switch input:checked ~ .switch__ui::after { transform: translateX(20px); }
-.switch input:focus-visible ~ .switch__ui { outline: 3px solid var(--gold); outline-offset: 3px; }
+.switch input:focus-visible ~ .switch__ui { outline: 3px solid var(--focus); outline-offset: 3px; }
 .switch input:disabled ~ .switch__ui { opacity: 0.45; }
 /* (Fase 8b) En árabe el botón descansa a la derecha: encendido se salía del interruptor y tapaba el texto */
 [dir="rtl"] .switch__ui::after { left: auto; right: 3px; }
@@ -3288,7 +3282,7 @@ html[data-theme="dark"] .dlg--premium .plan[aria-checked="true"] { background: l
 [dir="rtl"] .hero__more svg, [dir="rtl"] .ae-back svg { transform: scaleX(-1); }
 [dir="rtl"] .companion-card.is-using .companion-card__art { right: auto; left: 6px; }
 [dir="rtl"] .companion-card .btn--sm { right: auto; left: 10px; }
-[dir="rtl"] :is(.pskins, .pseason, .podium__spot) { text-align: right; }
+[dir="rtl"] :is(.pcomp, .pskins, .pseason, .podium__spot) { text-align: right; }
 /* El correo de recuperación ya va en su propia tarjeta: sin el recuadro de adentro */
 #view-ajustes .acc-mail, #view-ajustes .acc-cloud { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 /* De noche, «Compañeros» y «Ver los 5» van sobre el cielo claro: en una cápsula oscura, como los títulos de Progreso */
@@ -4115,7 +4109,7 @@ html[data-theme="dark"] .ico--yes { color: #8FF0C9; }
 .stat-tile__icon .ico { color: #13213F; }
 /* 4. Sin tarjetas dentro de tarjetas: el rango y las 4 cifras son tarjetas hermanas */
 .view--paper .hero:not(.hero--compact) { padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; }
-.view--paper .hero:not(.hero--compact) .hero__row { margin-bottom: 8px; padding: 12px 14px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3); }
+.view--paper .hero:not(.hero--compact) .hero__row { margin-bottom: 8px; padding: 12px 14px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
 /* 6. Esquinas: la interior = la exterior (30) menos el relleno (12) */
 .view--paper .hero--compact .hero__row { border-radius: 18px; }
 .view--paper .mission { border-radius: 18px; }
@@ -4125,6 +4119,9 @@ html[data-theme="dark"] .ico--yes { color: #8FF0C9; }
 html[data-theme="dark"] .hist .icon-btn { color: #A9B8D2; }
 /* 7. Nada se repite para siempre en el tablero: el paisaje de fondo se queda quieto */
 body[data-route="progreso"] #scenery * { animation-play-state: paused !important; }
+/* En Ranking, Perfil y Ajustes siguen la nieve y los animales, pero lo que se mueve DENTRO del dibujo (humo,
+   petróleo, viento) se queda quieto: obligaba a repintar el paisaje entero en cada cuadro, casi todo tapado */
+body:is([data-route="ranking"], [data-route="perfil"], [data-route="ajustes"]) #scenery .scenery__svg * { animation-play-state: paused !important; }
 /* (Fase 8b) Nivel C′ en la bienvenida, el widget, la cuenta creada, los XP y la subida de rango: el degradado
    con brillos de aurora, estrellas y nieve ligera, sin luna ni montañas. La racha, el cofre y las gemas
    conservan su propia noche. */
@@ -4259,7 +4256,9 @@ html[data-theme="dark"] #view-ajustes .switch__text small { color: #A9B8D2; }
 .boot-load__logo { width: 132px; height: 132px; border-radius: 30px; }
 .boot-load__name { font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 2.25rem; letter-spacing: -0.03em; text-transform: uppercase; }
 .boot-load__bar { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; width: 100%; margin-top: 40px; }
-.boot-load__bar i { height: 18px; border-radius: 5px; background: rgba(255, 255, 255, 0.12); animation: boot-seg 2.8s ease-in-out infinite; }
+.boot-load__bar i { position: relative; height: 18px; border-radius: 5px; background: rgba(255, 255, 255, 0.12); }
+/* Solo cambia opacity: así la barra se mueve pareja aunque el procesador esté ocupado armando la app */
+.boot-load__bar i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c); opacity: 0; animation: boot-seg 2.8s ease-in-out infinite; animation-delay: inherit; }
 .boot-load__bar i:nth-child(5n+1) { --c: #CDBAFF; } .boot-load__bar i:nth-child(5n+2) { --c: #B5D9FF; } .boot-load__bar i:nth-child(5n+3) { --c: #BDE8C4; }
 .boot-load__bar i:nth-child(5n+4) { --c: #FFCC9E; } .boot-load__bar i:nth-child(5n) { --c: #FFDA92; }
 .boot-load__bar i:nth-child(1) { animation-delay: 0ms; }
@@ -4276,9 +4275,9 @@ html[data-theme="dark"] #view-ajustes .switch__text small { color: #A9B8D2; }
 .boot-load__bar i:nth-child(12) { animation-delay: 1320ms; }
 .boot-load__bar i:nth-child(13) { animation-delay: 1440ms; }
 .boot-load__bar i:nth-child(14) { animation-delay: 1560ms; }
-@keyframes boot-seg { 0%, 8% { background: rgba(255, 255, 255, 0.12); } 30%, 70% { background: var(--c); } 100% { background: rgba(255, 255, 255, 0.12); } }
-@media (prefers-reduced-motion: reduce) { .boot-load .boot-load__bar i { animation: none; background: var(--c); opacity: 0.85; } .boot-load { transition: none; } }
-html.reduce-motion .boot-load .boot-load__bar i { animation: none; background: var(--c); opacity: 0.85; }
+@keyframes boot-seg { 0%, 8%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .boot-load .boot-load__bar i::after { animation: none; opacity: 0.85; } .boot-load { transition: none; } }
+html.reduce-motion .boot-load .boot-load__bar i::after { animation: none; opacity: 0.85; }
 
 /* =====================================================================
    (v6.0.0) Aurora · Fase 8b: la interfaz de noche (FONDOS-NOCHE.md, «La interfaz de noche»)
@@ -4291,3 +4290,39 @@ html[data-theme="dark"] .hud .chip-stat--crown, html[data-theme="dark"] .hud .ch
 /* Sobre la noche tranquila los títulos se leen solos: ya no necesitan su cápsula oscura */
 html.night-calm[data-theme="dark"] .prog__head .prog__title:not([data-sheet] .prog__title),
 html.night-calm[data-theme="dark"] .psec-head__title { padding-inline: 0; background: none; }
+
+/* =====================================================================
+   (v6.0.0) Lo que encontraron los probadores (22 de diciembre de 2026): cuatro personas simuladas
+   recorrieron la app en celular y en computador
+   ===================================================================== */
+/* El aro del teclado (--focus, tokens.css) va en dorado sobre lo que siempre es de noche… */
+.dlg--rankup, .dlg--welcome, .dlg--chest, .gate--entry { --focus: #FFC94D; }
+/* …y en azul marino dentro de las tarjetas doradas y de color, que son claras en los dos temas */
+.panel--premium > *, .companion-card.is-unlocked > * { --focus: #12315F; }
+/* El sonido elegido se lee también con el cristal sólido (modo liviano, menos transparencia, más contraste):
+   el fondo blanco de esos modos ganaba y «Silencio» quedaba blanco sobre blanco. */
+html .ambient-row .ambient-chip.ae-lq.is-on { background: var(--ink); }
+html[data-theme="dark"] .ambient-row .ambient-chip.ae-lq.is-on { background: #F4F7FC; }
+/* Las pantallas de acceso: si no caben, la ventana se desplaza; nada se encoge ni se monta encima de lo demás */
+.dlg--gate .gate-box > * { flex-shrink: 0; }
+/* Las listas de mes y año también muestran su flecha (el fondo de .acc-input la borraba) */
+select.acc-input { background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 32px; }
+[dir="rtl"] select.acc-input { background-position: 14px 50%, 20px 50%; padding-right: 12px; padding-left: 32px; }
+/* En árabe, «Crear cuenta» avanza hacia la izquierda; la etiqueta de la tarjeta de compañero va a la derecha */
+[dir="rtl"] .dlg--welcome .dlg__actions .btn { padding: 0 24px 0 10px; }
+[dir="rtl"] .dlg--welcome .dlg__actions .btn::after { transform: scaleX(-1); }
+[dir="rtl"] #view-ajustes .field select { padding: 0 12px 0 34px; }
+[dir="rtl"] .country-field__flag { left: auto; right: 10px; }
+[dir="rtl"] .country-field__toggle { right: auto; left: 4px; }
+[dir="rtl"] .country-field .acc-input.country-search.country-search { padding-left: 40px; padding-right: 44px; }
+[dir="rtl"] .companion-card { text-align: right; }
+[dir="rtl"] .companion-card__tag { left: auto; right: 10px; }
+/* 1. Toques de 44 px: «Eliminar mi cuenta» y «Quitar» */
+#view-ajustes .link-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+#view-ajustes .acc-delete { margin: 0 0 -8px; }
+/* Los siete días del recordatorio en una sola fila: cada toque sigue midiendo 44 px y el círculo se ve un poco más chico */
+.rem-days { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 0; justify-items: center; max-width: 372px; margin-inline: -8px; }
+.rem-days .day-chip { position: relative; isolation: isolate; border: 0; background: none; box-shadow: none; }
+.rem-days .day-chip::before { content: ""; position: absolute; inset: 2px; z-index: -1; border: 2px solid var(--card-line-2); border-radius: 50%; background: var(--surface); }
+.rem-days .day-chip.is-on::before { border-color: #18B184; background: var(--mint); }
+@media (max-width: 350px) { .rem-days { grid-template-columns: repeat(4, 44px); } }

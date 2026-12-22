@@ -26,7 +26,7 @@ import { birthField, ensureJoined } from './board-ui.js';
 import { settleClaims } from './live.js';
 import { markUnlocked, rememberDevice, forgetDevice, keepSignedInField, newPasswordError, verifyWithGuard } from './account.js';
 import { oauthButtons, startOAuth, failText as oauthFailText, providerLabel, setOAuthNotice, takeOAuthNotice } from './oauth-ui.js';
-import { state, store, mutate, replaceState } from './context.js';
+import { state, store, mutate, replaceState, today } from './context.js';
 import { t, tr, locale } from '../i18n.js';
 import { guardianField, GUARDIAN_MISSING } from './guardian.js';
 import * as U from '../util.js';
@@ -1101,7 +1101,12 @@ export async function bootCloud() {
     }
     return;
   }
-  if (state.account.cloudPending && navigator.onLine && !triedNow) await connectFlow({ pending: true });
+  // «Ahora no» se respeta el resto del día: antes la ventana volvía a tapar el reloj cada vez que se abría la app
+  // (en Ajustes → Tu cuenta sigue estando «Conectar»).
+  if (state.account.cloudPending && navigator.onLine && !triedNow && store.pref.get('connect_day') !== today()) {
+    await connectFlow({ pending: true });
+    if (state.account && state.account.cloudPending) store.pref.set('connect_day', today());
+  }
 }
 
 // ---------------------------------------------------------------------

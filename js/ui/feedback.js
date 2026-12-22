@@ -122,7 +122,7 @@ export function openDialog({ title, body = [], actions = [], className = '', dis
       h('div', { class: `dlg__box${back ? ' dlg__box--back' : ''}${gate ? ' gate-box' : ''}` },
         gate ? h('div', { class: 'gate-top' },
           backBtn,
-          h('span', { class: 'gate-brand' }, h('img', { class: 'gate-brand__logo', src: 'assets/icons/icon-512.png', width: '30', height: '30', alt: '', 'aria-hidden': 'true' }), 'FrostPom'),
+          h('span', { class: 'gate-brand' }, h('img', { class: 'gate-brand__logo', src: 'assets/icons/icon-carga.webp', width: '30', height: '30', alt: '', 'aria-hidden': 'true' }), 'FrostPom'),
           topAction ? h('button', { type: 'button', class: 'gate-top__action', onclick: () => dlg.close(topAction.value) }, topAction.label) : null) : backBtn,
         gate ? h('div', { class: `gate-head${art ? ' has-art' : ''}` },
           h('div', { class: 'gate-head__text' },
@@ -167,7 +167,13 @@ export function openDialog({ title, body = [], actions = [], className = '', dis
     dlg.addEventListener('close', () => {
       dlg.removeEventListener('cancel', onCancel);
       // Si enseguida se abre otro diálogo (por ejemplo, la foto después del registro), el paisaje sigue
-      setTimeout(() => { if (!dlg.open) document.documentElement.classList.remove('gate-open', 'dlg-open'); }, 150);
+      setTimeout(() => {
+        if (dlg.open) return;
+        document.documentElement.classList.remove('gate-open', 'dlg-open');
+        // El navegador devuelve el foco a lo que abrió la ventana; si eso ya no está, el teclado sigue desde la página
+        const main = $('#main');
+        if (main && document.activeElement === document.body) main.focus({ preventScroll: true });
+      }, 150);
       resolve(dlg.returnValue || 'cancel');
     }, { once: true });
     if (gate) placeGateActions(); // (revisión del 21 de diciembre) Entrar, Continuar y Crear cuenta dentro de la tarjeta
@@ -181,6 +187,20 @@ export function openDialog({ title, body = [], actions = [], className = '', dis
   return p;
 }
 
+// Enter dentro de un campo hace lo mismo que el botón principal. Los formularios (<form>) ya lo hacen solos, y lo que
+// borra o reporta (botón coral) siempre se confirma con el botón.
+if (dlg && dlg.addEventListener) {
+  dlg.addEventListener('keydown', (e) => {
+    const field = e.target;
+    if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.repeat) return;
+    if (!field.matches('input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"])') || field.form) return;
+    const btn = dlg.querySelector('.dlg__actions [data-primary]:not(.btn--coral)');
+    if (!btn || btn.disabled || !btn.offsetParent) return;
+    e.preventDefault();
+    btn.click();
+  });
+}
+
 /**
  * (v4.5.2) Los avisos de las ventanas (.form-error) que dicen que algo AVANZA ("Conectando…",
  * "Creando tu cuenta…", "Enviando…", "Comprobando…", "Guardando…") se ven en verde y con una
@@ -190,6 +210,10 @@ export const isProgressText = (text) => /(…|\.\.\.)\s*$/.test(String(text || '
 function paintProgress() {
   for (const el of dlg.querySelectorAll('.form-error')) {
     const on = isProgressText(el.textContent);
+    if (el.textContent !== el.dataset.seen) { // un aviso nuevo se trae a la vista (en pantallas bajitas quedaba cortado abajo)
+      el.dataset.seen = el.textContent;
+      if (el.textContent && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    }
     if (el.classList.contains('is-progress') !== on) el.classList.toggle('is-progress', on);
     // Mientras avanza no es una alerta (el lector de pantalla lo lee sin interrumpir)
     if (el.getAttribute('role') === 'alert' || el.dataset.role) {

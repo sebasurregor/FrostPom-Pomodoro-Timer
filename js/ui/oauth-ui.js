@@ -56,7 +56,7 @@ export function connectOrbit(provider) {
   const logo = h('img', { src: `assets/oauth/${provider}.svg`, alt: '', width: '44', height: '44' });
   logo.addEventListener('error', () => logo.remove());
   return h('div', { class: 'orbit', 'aria-hidden': 'true' },
-    h('span', { class: 'orbit__tile orbit__tile--app' }, h('img', { src: 'assets/icons/icon-512.png', alt: '', width: '64', height: '64' })), // el logo de la app, no un compañero
+    h('span', { class: 'orbit__tile orbit__tile--app' }, h('img', { src: 'assets/icons/icon-carga.webp', alt: '', width: '64', height: '64' })), // el logo de la app, no un compañero
     h('span', { class: `orbit__tile orbit__tile--prov orbit__tile--${provider}` }, logo));
 }
 

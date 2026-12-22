@@ -24,7 +24,7 @@ import { birthField, applyRename, adoptEmailSession, deleteBoardOnAccountDelete,
 import * as SYNC from '../sync.js';
 import { createOnline, afterOnlineCreated, signInFlow, deleteOnlineAccount, changeOnlinePassword, isOnline, signOutOnline, justSignedOut, reloadApp, oauthEnter, oauthUnlock, verifyEmailFlow } from './cloud-ui.js';
 import { state, store, mutate, migrated } from './context.js';
-import { t, tr } from '../i18n.js';
+import { t, tr, isSpanish, isolateLtr } from '../i18n.js';
 import { guardianField, GUARDIAN_MISSING } from './guardian.js';
 import { companion } from './companions.js';
 
@@ -173,7 +173,7 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
   const nameHint = h('p', { class: 'acc-hint', 'aria-live': 'polite', text: NAME_HINT });
   const pass1 = h('input', { type: 'password', class: 'acc-input', id: 'accPass1', maxlength: '64', autocomplete: 'new-password' });
   const pass2 = h('input', { type: 'password', class: 'acc-input', id: 'accPass2', maxlength: '64', autocomplete: 'new-password' });
-  const email = h('input', { type: 'email', class: 'acc-input', id: 'accEmail', maxlength: '254', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email', placeholder: 'tucorreo@ejemplo.com' });
+  const email = h('input', { type: 'email', class: 'acc-input', id: 'accEmail', 'aria-describedby': SYNC.enabled() ? 'accEmailHint' : null, maxlength: '254', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email', placeholder: 'tucorreo@ejemplo.com' });
   const showEmail = withEmail && CLOUD.isConfigured();
   // Mes y año: para el ranking global (v3.9) y para saber si puede tener cuenta en línea (v4.0)
   const birth = withBirth && CLOUD.isConfigured() && (BOARD.enabled() || SYNC.enabled()) ? birthField('accBirth', '', { hint: false }) : null; // sin nota: la pantalla queda más corta
@@ -208,7 +208,8 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
     birth ? birth.nodes : null,
     guardian ? guardian.node : null,
     showEmail && SYNC.enabled() ? [
-      h('label', { class: 'pin-label', for: 'accEmail', text: 'Correo' }), email,
+      h('label', { class: 'pin-label', for: 'accEmail', text: 'Correo' }),
+      h('p', { class: 'acc-hint', id: 'accEmailHint', text: 'Escribe tu correo: con él y tu contraseña entras desde cualquier equipo.' }), email,
     ] : showEmail ? [
       h('label', { class: 'pin-label', for: 'accEmail', text: 'Correo (opcional)' }), email,
       h('p', { class: 'acc-hint', text: 'Solo para enviarte un código si olvidas la contraseña.' }),
@@ -773,6 +774,8 @@ export async function onboarding() {
     1: { kicker: migrated ? '' : '¡Hola!', title: migrated ? '¡Tu app subió de nivel!' : 'Crea tu cuenta', sub: migrated ? '' : 'de estudio en FrostPom', art: () => gateArt('mint', companion('zorro-artico', { size: 118 })) },
     2: { kicker: 'Paso 2 · tus datos', title: 'Casi listo', sub: '', art: () => gateArt('blue', penguin('amor', { size: 52 }), penguin('amor', { size: 52 }), penguin('amor', { size: 52 })) },
   };
+  // «Continuar» es también la palabra del reloj en pausa («Resume» en inglés): en los demás idiomas se usa la de «Seguir»
+  const nextLabel = () => (isSpanish ? 'Continuar' : tr('Seguir'));
   function showStep(n, box) {
     step = n;
     step1.hidden = n !== 1;
@@ -793,9 +796,9 @@ export async function onboarding() {
     const back = box.querySelector('#dlgBack');
     if (back && !entry) back.hidden = n === 1;
     const pill = box.querySelector('.gate-steps');
-    if (pill) { pill.dataset.step = String(n); pill.querySelector('b').textContent = `${n} / 2`; }
+    if (pill) { pill.dataset.step = String(n); pill.querySelector('b').textContent = isolateLtr(`${n} / 2`); }
     const btn = box.querySelector('.dlg__actions [data-primary]');
-    if (btn && btn.firstChild) btn.firstChild.textContent = tr(n === 1 ? 'Continuar' : 'Crear cuenta');
+    if (btn && btn.firstChild) btn.firstChild.textContent = n === 1 ? nextLabel() : tr('Crear cuenta');
     const tip = box.querySelector('#onbHelp');
     if (tip) tip.hidden = n !== 2;
   }
@@ -823,7 +826,7 @@ export async function onboarding() {
       h('div', { id: 'onbHelp', hidden: true }, consentLine()),
     ],
     actions: [{
-      label: 'Continuar', value: 'ok', variant: 'btn--gold btn--xl', primary: true,
+      label: nextLabel(), value: 'ok', variant: 'btn--gold btn--xl', primary: true,
       validate: async (btn) => {
         const box = btn.closest('.dlg__box');
         if (step === 1) {
@@ -840,7 +843,7 @@ export async function onboarding() {
       const box = d.querySelector('.dlg__box');
       // «1 / 2» arriba a la derecha y la flecha del paso 2 vuelve al paso 1 (no a la entrada)
       const top = box.querySelector('.gate-top');
-      if (top) top.append(h('span', { class: 'gate-steps', dataset: { step: '1' }, 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('b', { text: '1 / 2' })));
+      if (top) top.append(h('span', { class: 'gate-steps', dataset: { step: '1' }, 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('b', { text: isolateLtr('1 / 2') })));
       d.addEventListener('click', (ev) => {
         if (step === 2 && ev.target.closest('#dlgBack')) { ev.stopPropagation(); ev.preventDefault(); showStep(1, box); acc.focus(); }
       }, true);

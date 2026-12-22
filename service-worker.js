@@ -9,7 +9,7 @@
  */
 // (v6.0.0) Durante el rediseño Aurora cada fase cambia el número de -dev, así el navegador no se queda
 // con los estilos viejos guardados. Al terminar (Fase 10) vuelve a ser la versión de la app.
-const VERSION = '6.0.0-dev.13';
+const VERSION = '6.0.0-dev.14';
 const CACHE = `frostpom-${VERSION}`;
 const PRECACHE = [
   './',
@@ -29,6 +29,7 @@ const PRECACHE = [
   './css/legal.css',
   './assets/icons/icon-48.png',
   './assets/icons/icon-96.png',
+  './assets/icons/icon-carga.webp', // el logo del menú de escritorio (22 KB; el de 512 pesa 270). El de la carga va dentro de index.html
   './js/config.js',
   './js/i18n.js',
   './js/i18n-en.js',

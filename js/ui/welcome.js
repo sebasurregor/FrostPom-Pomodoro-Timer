@@ -62,6 +62,7 @@ function carousel(slides, { label, onChange } = {}) {
   const dots = h('div', { class: 'tour__dots', role: 'group', 'aria-label': tr('Elegir tarjeta') }, slides.map((s, n) => h('button', {
     type: 'button', class: 'tour__dot', 'aria-label': t('Tarjeta {n}', { n: n + 1 }), onclick: () => { go(n); stop(); },
   })));
+  dots.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) stop(); }); // con el teclado, las tarjetas dejan de pasar solas
   function go(n) {
     i = (n + slides.length) % slides.length;
     panes.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.toggleAttribute('inert', k !== i); p.setAttribute('aria-hidden', String(k !== i)); });
@@ -153,7 +154,7 @@ export async function welcomeTour() {
 function playIntro(dlg, scene, tour, skipValue) {
   const box = dlg.querySelector('.dlg__box');
   box.prepend(h('div', { class: 'welcome__top' },
-    h('span', { class: 'gate-brand' }, h('img', { class: 'gate-brand__logo', src: 'assets/icons/icon-512.png', width: '30', height: '30', alt: '', 'aria-hidden': 'true' }), 'FrostPom'),
+    h('span', { class: 'gate-brand' }, h('img', { class: 'gate-brand__logo', src: 'assets/icons/icon-carga.webp', width: '30', height: '30', alt: '', 'aria-hidden': 'true' }), 'FrostPom'),
     h('button', { type: 'button', class: 'welcome__skip', id: 'welcomeSkip', onclick: () => { tour.stop(); dlg.close(skipValue); } }, 'Saltar')));
   if (calm()) { scene.classList.add('is-ready'); tour.start(); return; }
   scene.classList.add('is-intro');
