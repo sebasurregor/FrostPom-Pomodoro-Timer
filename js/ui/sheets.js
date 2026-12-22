@@ -55,6 +55,20 @@ export function closeSheet({ restore = true } = {}) {
   return true;
 }
 
+// (v6.0.0, QA-001) Una ventana que ocupa la pantalla es modal: con Tab el foco da la vuelta dentro de ella
+// y no se escapa a los botones que quedan tapados detrás (las misiones, la barra de abajo…).
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function trapTab(e) {
+  if (!current || current.getAttribute('aria-modal') !== 'true' || document.querySelector('dialog[open]')) return;
+  const items = [...current.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length && !el.closest('[hidden], [inert]'));
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const inside = current.contains(document.activeElement);
+  if (e.shiftKey && (!inside || document.activeElement === first)) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (!inside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
+}
+
 /** Botones de las secciones escondidas (se vuelven a pintar cuando cambian los datos). */
 export function renderSheetTiles() {
   const boxes = new Map();
@@ -99,6 +113,7 @@ export function initSheets() {
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && current && !document.querySelector('dialog[open]')) closeSheet();
+    if (e.key === 'Tab') trapTab(e);
   });
   window.addEventListener('hashchange', () => closeSheet({ restore: false }));
   if (typeof window.matchMedia === 'function') {

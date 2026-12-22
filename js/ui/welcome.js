@@ -153,7 +153,7 @@ export async function welcomeTour() {
 function playIntro(dlg, scene, tour, skipValue) {
   const box = dlg.querySelector('.dlg__box');
   box.prepend(h('div', { class: 'welcome__top' },
-    h('span', { class: 'gate-brand' }, h('img', { class: 'gate-brand__logo', src: 'assets/icons/pinguino.webp', width: '30', height: '30', alt: '', 'aria-hidden': 'true' }), 'FrostPom'),
+    h('span', { class: 'gate-brand' }, h('img', { class: 'gate-brand__logo', src: 'assets/icons/icon-512.png', width: '30', height: '30', alt: '', 'aria-hidden': 'true' }), 'FrostPom'),
     h('button', { type: 'button', class: 'welcome__skip', id: 'welcomeSkip', onclick: () => { tour.stop(); dlg.close(skipValue); } }, 'Saltar')));
   if (calm()) { scene.classList.add('is-ready'); tour.start(); return; }
   scene.classList.add('is-intro');

@@ -732,16 +732,28 @@ html[data-theme="dark"] .player__dot { box-shadow: 0 0 0 3px #1A2640; }
 .player__main:focus-visible { outline: none; }
 .player__main:focus-visible .player__icon { outline: 3px solid var(--focus, #2D68BC); outline-offset: 3px; }
 .player__label { max-width: 100%; font-size: 0.75rem; font-weight: 800; text-align: center; }
-/* El menú de «Opciones»: Terminar y guardar, Saltar y Reiniciar, en cristal encima del panel */
-.player__menu {
-  position: absolute; z-index: 4; left: 12px; bottom: calc(100% + 8px);
-  display: grid; gap: 6px; min-width: 210px; padding: 8px; border-radius: 24px;
-  animation: ae-menu-in var(--ae-dur-ui) var(--ae-ease-out) both;
+/* (revisión del 21 de diciembre) Reiniciar y Saltar siempre a la vista, a los lados del botón principal:
+   un círculo de cristal de 60 px con su texto debajo (tableros AE-Enfocar-activo, AV-pausa y AE-Descanso). */
+.player__ctl {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px; max-width: 96px;
+  padding: 0; border: 0; background: none; color: var(--ae-on-glass); font: inherit; cursor: pointer;
 }
-.player__menu[hidden] { display: none; }
-@keyframes ae-menu-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
-.player__menu .btn { width: 100%; justify-content: flex-start; min-height: 44px; border-radius: 16px; }
-.player__menu .btn[hidden] { display: none; }
+.player__ctl[hidden] { display: none; }
+.player__ctl-btn { display: grid; place-items: center; width: 60px; height: 60px; border-radius: var(--r-round); transition: transform var(--ae-dur-press) ease; }
+.player__ctl:active .player__ctl-btn { transform: scale(0.97); }
+.player__ctl svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.player__ctl svg .is-fill { fill: currentColor; stroke: none; }
+.player__ctl-label { font-size: 0.75rem; font-weight: 800; line-height: 1.15; text-align: center; }
+.player__ctl:focus-visible { outline: none; }
+.player__ctl:focus-visible .player__ctl-btn { outline: 3px solid var(--focus, #2D68BC); outline-offset: 3px; }
+[dir="rtl"] .player__ctl svg { transform: scaleX(-1); }
+/* Con el descanso listo para empezar: Saltar a la izquierda y los minutos de hoy a la derecha (AV-espera) */
+.player[data-view="wait"] #skipBtn { order: -1; }
+/* La línea con marcas solo va en reposo: no sale con la sesión en marcha ni debajo del aviso del descanso */
+.player:not([data-view="idle"]) .player__track { display: none; }
+/* «Terminar y guardar sesión», un enlace centrado debajo de los botones */
+.player__finish { display: block; min-height: 44px; margin: 4px auto -6px; padding: 0 12px; color: var(--ae-on-glass); font-size: 0.8125rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.player__finish[hidden] { display: none; }
 
 /* El clima de tu polo y su salud, debajo del panel */
 .focus-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; width: min(100%, 440px); }
@@ -4146,3 +4158,71 @@ html[data-theme="dark"] #view-ajustes .switch__text small { color: #A9B8D2; }
 
 /* (v6.0.0) Paywall: el botón de compra siempre a la vista (pegado abajo mientras se lee lo demás) */
 .dlg--paywall .dlg__actions { position: sticky; bottom: 0; z-index: 2; margin-top: 12px; padding: 12px 0 calc(env(safe-area-inset-bottom, 0px) + 4px); background: var(--ae-sheet); box-shadow: 0 -14px 18px -10px var(--ae-sheet); }
+
+/* ===== QA de Codex (v6.0.0) ===== */
+/* QA-002 · Todos los rangos: el rango actual va con letra oscura sobre el ámbar (también en tema oscuro), y los
+   rangos que faltan ya no se apagan con opacity (bajaba el contraste del texto): se apaga solo la insignia. */
+.ladder__item { opacity: 1; filter: none; }
+.ladder__item:not(.is-reached) svg { opacity: 0.45; filter: grayscale(0.8); }
+.ladder__item:not(.is-reached) .ladder__name { color: var(--on-paper-muted); }
+.ladder__item.is-current, .ladder__item.is-current .ladder__name { color: #0B1B33; }
+.ladder__item.is-current .ladder__xp { color: #5A4A20; }
+/* QA-003 · En árabe (de derecha a izquierda) la flecha de volver apunta a la derecha, como las flechas de avanzar. */
+[dir="rtl"] .back-arrow { transform: scaleX(-1); }
+/* QA-004 · Las misiones por reclamar después de la primera: píldora suave, misma forma que la dorada. */
+.mission .mission__claim.btn--paper { border-radius: var(--r-pill); min-height: 44px; }
+/* QA-005 · El ojo de la contraseña ocupa 44 × 44 px (regla 1); en árabe va a la izquierda del campo. */
+.pass-eye { width: 46px; height: 46px; right: 3px; }
+.pass-wrap > input { padding-right: 54px; }
+[dir="rtl"] .pass-eye { right: auto; left: 3px; }
+[dir="rtl"] .pass-wrap > input { padding-right: 14px; padding-left: 54px; }
+/* QA-007 · «¿Prefieres un solo pago?» vive en la barra fija, debajo del botón de comprar. */
+.dlg--paywall .dlg__actions { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+.dlg--paywall .dlg__actions > .btn { width: 100%; }
+.dlg--paywall .dlg__actions .premium__forever { order: 9; align-self: center; width: auto; max-width: 100%; margin: 0; text-align: center; }
+/* QA-008 · Títulos de acceso: las palabras ya no se parten en cualquier letra (solo se partiría una palabra que
+   sola no cabe en la línea); en celulares angostos el dibujo y la letra se achican un poco para que quepan enteras. */
+.gate-box .gate-head .dlg__title { overflow-wrap: break-word; -webkit-hyphens: manual; hyphens: manual; }
+@media (max-width: 400px) {
+  .gate-head.has-art { min-height: 112px; }
+  .gate-head.has-art .gate-head__text { padding-right: 108px; }
+  [dir="rtl"] .gate-head.has-art .gate-head__text { padding-right: 0; padding-left: 108px; }
+  .gate-art .gate-blob { width: 104px; height: 104px; }
+  .gate-art .gate-blob > :is(img, svg, .sprite) { max-width: 84px; max-height: 84px; }
+  .gate-box .gate-head .dlg__title { font-size: clamp(1.375rem, 6.8vw, 2.375rem); }
+}
+/* QA-009 · Los números siempre se leen de izquierda a derecha: en árabe, 6 y luego 1 muestra 61, no 16. */
+.kp__digits { direction: ltr; unicode-bidi: isolate; }
+/* QA-011 · Celular en horizontal (bajito y ancho): el reloj a la izquierda y los sonidos y el reproductor a la
+   derecha, para que «Empezar» se vea sin desplazar la pantalla. */
+@media (max-width: 899px) and (max-height: 520px) and (orientation: landscape) {
+  .focus-main { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ring ambient" "ring player" "pole pole"; align-items: center; justify-items: stretch; column-gap: 20px; row-gap: 8px; padding-top: 0; }
+  .focus-main > .ring { grid-area: ring; justify-self: center; --size: max(150px, min(42vw, calc(100dvh - 190px))); }
+  .focus-main > .ambient-row { grid-area: ambient; align-self: end; min-width: 0; }
+  .focus-main > .player { grid-area: player; align-self: start; width: 100%; max-width: 460px; }
+  .focus-main > :not(.ring):not(.ambient-row):not(.player) { grid-column: 1 / -1; }
+}
+/* QA-012 · Los títulos grandes (Progreso, Ranking, Perfil, Ajustes) ya no se cortan con «…»: la letra se achica un
+   poco en celulares y, si la palabra sigue sin caber (FORTSCHRITT, ПРОГРЕСС…), las píldoras bajan a la línea de abajo. */
+:is(#view-progreso, #view-ranking, #view-perfil, #view-ajustes) .view__title { font-size: clamp(1.375rem, 7vw, 2.375rem); white-space: nowrap; overflow: visible; text-overflow: clip; }
+.ae-head { flex-wrap: wrap; row-gap: 8px; }
+.ae-head .view__title { flex: 1 1 auto; min-width: min-content; max-width: 100%; }
+/* QA-013 · Perfil con el texto al 200 %: la columna ya no se estira hasta el ancho de su contenido más largo
+   (antes, minmax(auto, 1fr) empujaba la página a 592 px); el nombre se recorta con «…» y los encabezados bajan de línea. */
+@media (max-width: 899px) { .profile-grid { grid-template-columns: minmax(0, 1fr); } }
+.profile-grid > *, .profile-previews > * { min-width: 0; }
+.profile-previews { grid-template-columns: minmax(0, 1fr); }
+#view-perfil .profile-card__who { grid-template-columns: minmax(0, 1fr); flex: 1 1 0; }
+.psec-head { flex-wrap: wrap; }
+.psec-head__title { min-width: 0; overflow-wrap: break-word; }
+
+/* ===== Revisión del 21 de diciembre ===== */
+/* El botón principal dentro de la tarjeta del formulario (AV-iniciar-sesion, AV-crear-cuenta, AV-hola-de-nuevo) */
+.gate-box .pin-form > .dlg__actions { margin-top: 14px; }
+.gate-box .pin-form > .dlg__actions .btn[data-primary] { box-shadow: inset 0 0 0 1px var(--gate-field-line), 0 8px 20px rgba(13, 35, 70, 0.14); }
+/* El logo de la app en la barra de arriba del escritorio (en el celular no se ve) */
+.hud__logo { display: none; }
+@media (min-width: 900px) {
+  .hud__logo { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-inline-end: 4px; }
+  .hud__logo img { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; }
+}

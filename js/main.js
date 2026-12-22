@@ -259,9 +259,23 @@ async function greet() {
   if (!store.persistent) toast('Este navegador no permite guardar datos: tu progreso se perderá al cerrar.', 'warn', { ms: 7000 });
 }
 
+/** (QA-010) Términos, Privacidad, Normas y Eliminar cuenta tienen versión en español y en inglés (#english).
+ * Con la app en cualquier idioma que no sea español, los enlaces abren directo la versión en inglés. */
+const legalHref = (page) => (isSpanish ? page : `${page.split('#')[0]}#english`);
+function legalInLanguage() {
+  if (isSpanish) return;
+  document.querySelectorAll('a[data-page]').forEach((a) => a.setAttribute('href', legalHref(a.dataset.page)));
+  // Los enlaces que se crean después (en las ventanas): se ajustan al tocarlos, antes de abrirse
+  document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('a[data-page]') : null;
+    if (a) a.setAttribute('href', legalHref(a.dataset.page));
+  }, true);
+}
+
 function boot() {
   initPerf(); // (v5.1.0) modo liviano en celulares modestos (antes de armar el paisaje y la nieve)
   translateDom(); // textos fijos del HTML en el idioma elegido (antes de pintar)
+  legalInLanguage(); // (QA-010) las páginas legales se abren en su versión en inglés si la app no está en español
   mountGateSnow(); // nevada suave de la pantalla de entrada
   watchTyping(); // en el celular, el paisaje se queda quieto mientras escribes
   initSheets(); // (v4.3) en el celular, varias secciones se abren como ventana

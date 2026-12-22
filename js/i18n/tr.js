@@ -1386,4 +1386,7 @@ export default Object.freeze({
   "{price}/año": "{price}/yıl",
   "{price}/mes": "{price}/ay",
   "¿Prefieres un solo pago? De por vida, {price}": "Tek seferlik ödeme mi istersin? Ömür boyu, {price}",
+  "Terminar y guardar sesión": "Oturumu bitir ve kaydet",
+  "Pausar descanso": "Molayı duraklat",
+  "Seguir descanso": "Molaya devam et",
 });

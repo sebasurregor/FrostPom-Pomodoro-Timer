@@ -25,3 +25,6 @@ skills-lock.json
 docs/rediseno-aurora/
 # Capturas del rediseño (tests/capturas_aurora.py): antes y después
 capturas/
+
+# Pruebas de Codex (QA de vistas): reportes, capturas y scripts. Se quedan solo en este computador.
+qa-codex/

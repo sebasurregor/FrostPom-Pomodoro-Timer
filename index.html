@@ -63,6 +63,8 @@
          A la izquierda tú (foto, nombre, barra de XP y rango); a la derecha racha, gemas y Premium. -->
     <header class="hud">
       <div class="hud__card hud__card--me ae-lq">
+        <!-- (revisión del 21 de diciembre) El logo de la app, solo en el escritorio -->
+        <span class="hud__logo" aria-hidden="true"><img src="assets/icons/icon-512.png" width="44" height="44" alt=""></span>
         <a class="hud__me" href="#/perfil" aria-label="Ver tu perfil">
           <span class="avatar" id="hudAvatar"><img class="pic pic--avatar" src="assets/icons/pinguino.webp" width="27" height="27" alt="" aria-hidden="true"></span>
         </a>
@@ -181,24 +183,25 @@
               <span class="player__dot" id="playerDot"></span>
             </div>
             <div class="player__row">
-              <!-- v4.3: la duración se abre desde aquí (como ventana) -->
+              <!-- En reposo: la duración (izquierda) y los minutos de hoy (derecha). Durante la sesión y el descanso
+                   (revisión del 21 de diciembre): Reiniciar · botón principal · Saltar, siempre a la vista, sin menú. -->
               <button type="button" class="player__side duration-chip ae-lq-clear" id="durationChip" aria-controls="durationPanel" aria-expanded="false" aria-haspopup="dialog"><span class="player__side-text" id="durationChipText">25 + 5</span></button>
-              <button type="button" class="player__side ae-lq-clear" id="optionsBtn" aria-controls="playerMenu" aria-expanded="false" aria-label="Opciones de sesión: guardar, saltar o reiniciar" hidden>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg>
-                <span class="player__sub" aria-hidden="true">Opciones</span>
+              <button type="button" class="player__ctl" id="resetBtn" hidden>
+                <span class="player__ctl-btn ae-lq-clear" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8"/></svg></span>
+                <span class="player__ctl-label">Reiniciar</span>
               </button>
               <button class="player__main" id="mainBtn" type="button">Empezar</button>
+              <button type="button" class="player__ctl" id="skipBtn" hidden>
+                <span class="player__ctl-btn ae-lq-clear" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="is-fill" d="M6 5.5v13l9-6.5z"/><path d="M18 5.5v13"/></svg></span>
+                <span class="player__ctl-label" id="skipLabel">Saltar</span>
+              </button>
               <a class="player__side ae-lq-clear" id="todayBtn" href="#/progreso">
                 <b id="todayMin">0 min</b><span class="player__sub" aria-hidden="true">hoy</span>
                 <span class="sr-only" id="todaySessions">0 sesiones</span>
               </a>
             </div>
-            <!-- Terminar y guardar, Saltar y Reiniciar: en un menú que se abre con «Opciones» (F-08) -->
-            <div class="controls__row player__menu ae-lq" id="playerMenu" role="group" aria-label="Opciones" hidden>
-              <button class="btn btn--paper btn--sm" id="finishBtn" type="button">Terminar y guardar</button>
-              <button class="btn btn--paper btn--sm" id="skipBtn" type="button">Saltar</button>
-              <button class="btn btn--paper btn--sm" id="resetBtn" type="button">Reiniciar</button>
-            </div>
+            <!-- Debajo, mientras estudias: guardar lo que llevas -->
+            <button type="button" class="link-btn player__finish" id="finishBtn" hidden>Terminar y guardar sesión</button>
           </section>
 
           <!-- El clima de tu polo y su salud -->

@@ -259,7 +259,7 @@ export function initNative() {
     const a = e.target && e.target.closest ? e.target.closest('a[data-page]') : null;
     if (!a) return;
     e.preventDefault();
-    N.openPage(a.dataset.page);
+    N.openPage(a.getAttribute('href') || a.dataset.page); // (QA-010) el href ya trae #english si la app no está en español
   });
   const v = $('#appVersion');
   if (v) v.dataset.platform = 'android';

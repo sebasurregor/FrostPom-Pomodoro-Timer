@@ -1386,4 +1386,7 @@ export default Object.freeze({
   "{price}/año": "{price}/năm",
   "{price}/mes": "{price}/tháng",
   "¿Prefieres un solo pago? De por vida, {price}": "Muốn trả một lần? Trọn đời, {price}",
+  "Terminar y guardar sesión": "Kết thúc và lưu phiên",
+  "Pausar descanso": "Tạm dừng giờ nghỉ",
+  "Seguir descanso": "Tiếp tục giờ nghỉ",
 });

@@ -50,7 +50,7 @@ let dialogChain = Promise.resolve();
  */
 /** Flecha para volver (el SVG que diseñó el autor; el color sale de CSS con currentColor). */
 export function backArrow() {
-  return svg('svg', { width: 18, height: 18, viewBox: '0 0 18 18', fill: 'none', 'aria-hidden': 'true', focusable: 'false' },
+  return svg('svg', { class: 'back-arrow', width: 18, height: 18, viewBox: '0 0 18 18', fill: 'none', 'aria-hidden': 'true', focusable: 'false' },
     svg('path', { d: 'M3.80042 8.55124H16.64', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round' }),
     svg('path', { d: 'M8.71799 2.1983L2.48682 8.42947L8.71799 14.6607', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
 }
@@ -89,6 +89,19 @@ function nightSky() {
     h('span', { class: 'night-sky__snow' }));
 }
 
+/**
+ * (revisión del 21 de diciembre) En las pantallas de acceso, el botón principal (Entrar, Continuar, Crear cuenta)
+ * va DENTRO de la tarjeta del formulario, al final, como en los tableros. Se usa la última tarjeta visible
+ * (no la de las cajitas del código). onboarding() la vuelve a llamar al pasar del paso 1 al 2.
+ */
+export function placeGateActions() {
+  const acts = dlg.querySelector('.gate-box .dlg__actions');
+  if (!acts) return;
+  const cards = [...dlg.querySelectorAll('.gate-box .dlg__body .pin-form:not(.code-card)')].filter((c) => !c.closest('[hidden]'));
+  const card = cards[cards.length - 1];
+  if (card && acts.parentElement !== card) card.append(acts);
+}
+
 export function openDialog({ title, body = [], actions = [], className = '', dismissable = true, onOpen, back = null, kicker = '', sub = '', art = null, topAction = null, footer = null }) {
   const run = () => new Promise((resolve) => {
     const me = ++openSeq;
@@ -101,11 +114,14 @@ export function openDialog({ title, body = [], actions = [], className = '', dis
     const gate = /\bdlg--gate\b/.test(className);
     const backBtn = back ? h('button', { type: 'button', class: 'dlg__back', id: 'dlgBack', 'aria-label': 'Volver', title: 'Volver', onclick: () => dlg.close(back) }, backArrow()) : null;
     const titleEl = title ? h('h2', { class: 'dlg__title', id: 'dlgTitle', text: title }) : null;
+    // Las tarjetas de un formulario que se vuelve a abrir (crear cuenta) traen dentro los botones de la ventana
+    // anterior (placeGateActions los metió ahí): se quitan para que solo queden los de esta ventana.
+    if (gate) [].concat(body).forEach((n) => { if (n && n.querySelectorAll) n.querySelectorAll('.dlg__actions').forEach((a) => a.remove()); });
     dlg.replaceChildren(
       h('div', { class: `dlg__box${back ? ' dlg__box--back' : ''}${gate ? ' gate-box' : ''}` },
         gate ? h('div', { class: 'gate-top' },
           backBtn,
-          h('span', { class: 'gate-brand' }, h('img', { class: 'gate-brand__logo', src: 'assets/icons/pinguino.webp', width: '30', height: '30', alt: '', 'aria-hidden': 'true' }), 'FrostPom'),
+          h('span', { class: 'gate-brand' }, h('img', { class: 'gate-brand__logo', src: 'assets/icons/icon-512.png', width: '30', height: '30', alt: '', 'aria-hidden': 'true' }), 'FrostPom'),
           topAction ? h('button', { type: 'button', class: 'gate-top__action', onclick: () => dlg.close(topAction.value) }, topAction.label) : null) : backBtn,
         gate ? h('div', { class: `gate-head${art ? ' has-art' : ''}` },
           h('div', { class: 'gate-head__text' },
@@ -153,6 +169,7 @@ export function openDialog({ title, body = [], actions = [], className = '', dis
       setTimeout(() => { if (!dlg.open) document.documentElement.classList.remove('gate-open', 'dlg-open'); }, 150);
       resolve(dlg.returnValue || 'cancel');
     }, { once: true });
+    if (gate) placeGateActions(); // (revisión del 21 de diciembre) Entrar, Continuar y Crear cuenta dentro de la tarjeta
     enhancePasswords(dlg); // (v4.3) el ojo para ver la contraseña, en todos los campos
     dlg.returnValue = '';
     dlg.showModal();

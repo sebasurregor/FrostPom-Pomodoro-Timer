@@ -153,7 +153,7 @@ export async function gemsDialog() {
     className: 'dlg--gems dlg--sheet',
     body: [
       gemHero(150, '', '¿Necesitas más gemas?', balanceText()),
-      h('div', { class: 'gemopts', role: 'list' }, opts),
+      h('div', { class: 'gemopts' }, opts), // (QA-006) sin role=list: sus hijos son botones, no elementos de lista
     ],
     actions: [{ label: 'Cerrar', value: 'close' }],
     onOpen: () => { const first = dlg.querySelector('.gemopt:not([disabled])'); if (first) first.focus(); },

@@ -110,13 +110,14 @@ test('aurora fase 4: Enfocar con reloj Aurora, sonidos en chips y el reproductor
     'xpHint', 'durationChip', 'durationChipText', 'ambientBtn', 'todayMin', 'todaySessions', 'weatherLine', 'polePill', 'poleFill', 'polePct', 'foodTray', 'durationPanel', 'presets', 'customizeBtn', 'customPanel']) {
     assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `#${id} sigue (una vez)`);
   }
-  for (const id of ['ambientChips', 'playerPhase', 'playerFill', 'playerDot', 'optionsBtn', 'playerMenu', 'todayBtn']) assert.match(html, new RegExp(`id="${id}"`), `#${id} nuevo`);
+  for (const id of ['ambientChips', 'playerPhase', 'playerFill', 'playerDot', 'todayBtn', 'skipLabel']) assert.match(html, new RegExp(`id="${id}"`), `#${id} nuevo`);
   assert.match(html, /<section class="controls player ae-lq" aria-label="Controles de la sesión">/);
-  assert.match(html, /id="playerMenu" role="group" aria-label="Opciones" hidden>/, 'el menú de opciones empieza cerrado');
+  // (revisión del 21 de diciembre) Sin menú de «Opciones»: Reiniciar y Saltar siempre a la vista
+  assert.doesNotMatch(html, /id="optionsBtn"|id="playerMenu"/, 'ya no hay menú de opciones');
   const focus = read('js/ui/focus.js');
   assert.match(focus, /const RING_R = 133;/);
-  assert.match(focus, /\$\('#optionsBtn'\)\.hidden = !inSession;/);
-  assert.match(focus, /function togglePlayerMenu/);
+  assert.match(focus, /\$\('#resetBtn'\)\.hidden = !\(view === 'session' \|\| view === 'break'\);/);
+  assert.doesNotMatch(focus, /togglePlayerMenu|optionsBtn/);
   assert.match(read('js/ui/sound.js'), /row\.replaceChildren\(btn, \.\.\.chips\)/, 'los sonidos en chips');
   const comp = read('css/components.css');
   assert.match(comp, /\.ring__face \{ fill: var\(--ae-disc\); \}/);

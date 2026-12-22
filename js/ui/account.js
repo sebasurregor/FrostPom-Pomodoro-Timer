@@ -9,7 +9,7 @@ import * as CLOUD from '../cloud.js';
 import { checkUsername, isValidNick, makeNickname } from '../identity.js';
 import * as FX from './effects.js';
 import { $, h, fmtInt } from './dom.js';
-import { toast, openDialog, confirmDialog, dlg, gateArt } from './feedback.js';
+import { toast, openDialog, confirmDialog, dlg, gateArt, placeGateActions } from './feedback.js';
 import { penguin } from './companions.js';
 import { countryPicker, avatarPic } from './widgets.js';
 import { chooseAndLoad, photoCropper } from './photo.js';
@@ -777,6 +777,7 @@ export async function onboarding() {
     step = n;
     step1.hidden = n !== 1;
     step2.hidden = n !== 2;
+    placeGateActions(); // el botón (Continuar o Crear cuenta) se muda a la tarjeta del paso que se ve
     nextHint.hidden = n !== 1;
     (n === 1 ? step1 : step2).append(acc.err);
     const head = HEAD[n];

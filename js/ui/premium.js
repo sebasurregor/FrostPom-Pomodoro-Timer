@@ -459,7 +459,6 @@ async function playDialog({ only = '' } = {}) {
       paidFeatures(),
       held ? h('p', { class: 'dlg__text premium__warn', text: 'Tu suscripción está en espera: Google Play no pudo cobrarla. Arregla tu medio de pago en Google Play y Premium vuelve solo.' }) : null,
       h('div', { class: 'plans', role: 'radiogroup', 'aria-label': 'Planes de Premium' }, cards),
-      lifeBtn,
       timeline,
       terms,
       err,
@@ -478,7 +477,9 @@ async function playDialog({ only = '' } = {}) {
         },
       },
     ].filter(Boolean),
-    onOpen: paint,
+    // (QA-007) El enlace del pago único va dentro de la barra fija de abajo, debajo del botón de comprar:
+    // así nunca queda tapado por ella (antes, en celulares bajitos, la barra lo cubría a medias).
+    onOpen: () => { const acts = dlg.querySelector('.dlg__actions'); if (lifeBtn && acts) acts.append(lifeBtn); paint(); },
   });
   // (v6.0.0) Empezó una prueba gratis: el aviso 2 días antes del primer cobro, de verdad
   if (r === 'buy' && result && pick.trial) scheduleTrialNotice(pick);

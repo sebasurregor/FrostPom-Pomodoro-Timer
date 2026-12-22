@@ -1386,4 +1386,7 @@ export default Object.freeze({
   "{price}/año": "{price}/년",
   "{price}/mes": "{price}/월",
   "¿Prefieres un solo pago? De por vida, {price}": "한 번만 결제할래요? 평생, {price}",
+  "Terminar y guardar sesión": "세션 종료 후 저장",
+  "Pausar descanso": "휴식 일시정지",
+  "Seguir descanso": "휴식 계속하기",
 });

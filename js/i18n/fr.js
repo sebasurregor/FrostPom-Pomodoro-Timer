@@ -1386,4 +1386,7 @@ export default Object.freeze({
   "{price}/año": "{price}/an",
   "{price}/mes": "{price}/mois",
   "¿Prefieres un solo pago? De por vida, {price}": "Tu préfères un paiement unique ? À vie, {price}",
+  "Terminar y guardar sesión": "Terminer et enregistrer la session",
+  "Pausar descanso": "Mettre la pause en pause",
+  "Seguir descanso": "Reprendre la pause",
 });

@@ -217,12 +217,17 @@ function renderMissions() {
   const missions = G.dailyMissions(t0);
   const claimedCount = missions.filter((m) => state.progress.claimed[m.id]).length;
   $('#missionsMeta').textContent = t('{a} de {b}', { a: claimedCount, b: missions.length });
+  // (QA-004) Si hay varias misiones por reclamar, solo la primera lleva el botón dorado: el dorado marca una sola acción.
+  let goldLeft = true;
   $('#missionList').replaceChildren(...missions.map((m) => {
     const prog = G.missionProgress(m, day);
     const claimed = !!state.progress.claimed[m.id];
     let action;
     if (claimed) action = h('span', { class: 'mission__done' }, pic('check', 20), 'Reclamada');
-    else if (prog.done) action = h('button', { type: 'button', class: 'btn btn--gold btn--sm mission__claim', onclick: (e) => claimMission(m.id, e.currentTarget) }, 'Reclamar');
+    else if (prog.done) {
+      action = h('button', { type: 'button', class: `btn ${goldLeft ? 'btn--gold' : 'btn--paper'} btn--sm mission__claim`, onclick: (e) => claimMission(m.id, e.currentTarget) }, 'Reclamar');
+      goldLeft = false;
+    }
     else action = h('span', { class: 'mission__reward', text: t('+{xp} XP y +{gems} gemas', { xp: m.reward.xp, gems: m.reward.gems }) });
     return h('li', { class: `mission${claimed ? ' is-claimed' : prog.done ? ' is-ready' : ''}` },
       h('span', { class: 'mission__icon', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(prog.target), 'aria-valuenow': String(prog.current), 'aria-label': m.text }, missionRing(prog.current, prog.target, prog.done || claimed)),

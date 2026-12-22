@@ -494,22 +494,6 @@ function playerIcon(kind) {
   return svg;
 }
 
-/** (v6.0.0) El menú de «Opciones» del reproductor: Terminar y guardar, Saltar y Reiniciar. */
-function togglePlayerMenu(open) {
-  const menu = $('#playerMenu');
-  const btn = $('#optionsBtn');
-  const show = open ?? menu.hidden;
-  menu.hidden = !show;
-  btn.setAttribute('aria-expanded', String(show));
-  if (show) ($$('button:not([hidden]):not(:disabled)', menu)[0] || btn).focus({ preventScroll: true });
-}
-function closePlayerMenu() {
-  const menu = $('#playerMenu');
-  if (!menu || menu.hidden) return;
-  menu.hidden = true;
-  $('#optionsBtn').setAttribute('aria-expanded', 'false');
-}
-
 export function renderTimer() {
   session.syncDuration(); // en reposo, el reloj siempre refleja los ajustes en efecto
   const st = session.state;
@@ -526,7 +510,8 @@ export function renderTimer() {
   $('#modeLabel').textContent = MODE_NAMES[st.mode];
   const main = $('#mainBtn');
   // (v6.0.0) El botón dorado redondo con su ícono (empezar, pausar o seguir) y el texto debajo
-  const label = tr(st.status === 'running' ? 'Pausar' : st.status === 'paused' ? 'Continuar' : st.mode === 'study' ? 'Empezar a estudiar' : 'Empezar descanso');
+  const brk = st.mode !== 'study';
+  const label = tr(st.status === 'running' ? (brk ? 'Pausar descanso' : 'Pausar') : st.status === 'paused' ? (brk ? 'Seguir descanso' : 'Continuar') : brk ? 'Empezar descanso' : 'Empezar a estudiar');
   const icon = st.status === 'running' ? 'pause' : 'play';
   if (main.dataset.icon !== icon || main.textContent !== label) {
     main.replaceChildren(playerIcon(icon), h('span', { class: 'player__label', text: label }));
@@ -538,16 +523,17 @@ export function renderTimer() {
   $('#playerPhase').textContent = st.mode === 'study'
     ? t('{mode} · sesión {n} de {m}', { mode: MODE_NAMES[st.mode], n: Math.min(done + 1, every), m: every })
     : MODE_NAMES[st.mode];
-  // A la izquierda: la duración en reposo y las opciones (guardar, saltar o reiniciar) durante la sesión
-  const inSession = !(st.status === 'idle' && st.mode === 'study');
-  $('#durationChip').hidden = inSession;
-  $('#optionsBtn').hidden = !inSession;
-  if (!inSession) closePlayerMenu();
-  const finish = $('#finishBtn');
-  finish.hidden = st.mode !== 'study';
-  finish.disabled = st.status === 'idle';
-  $('#resetBtn').disabled = st.status === 'idle';
-  $('#skipBtn').textContent = tr(st.mode === 'study' ? 'Saltar al descanso' : 'Saltar descanso');
+  // (revisión del 21 de diciembre) Sin menú de «Opciones»: en reposo, la duración y los minutos de hoy;
+  // estudiando, Reiniciar · Pausar/Continuar · Saltar y debajo «Terminar y guardar sesión»; en el descanso,
+  // Reiniciar · Pausar descanso · Saltar descanso; con el descanso listo para empezar, Saltar · Empezar descanso · hoy.
+  const view = st.mode === 'study' ? (st.status === 'idle' ? 'idle' : 'session') : (st.status === 'idle' ? 'wait' : 'break');
+  $('.player').dataset.view = view;
+  $('#durationChip').hidden = view !== 'idle';
+  $('#todayBtn').hidden = !(view === 'idle' || view === 'wait');
+  $('#resetBtn').hidden = !(view === 'session' || view === 'break');
+  $('#skipBtn').hidden = view === 'idle';
+  $('#skipLabel').textContent = tr(view === 'break' ? 'Saltar descanso' : 'Saltar');
+  $('#finishBtn').hidden = view !== 'session';
   renderCycleDots(st);
   renderBuddy();
   syncAmbient();
@@ -562,20 +548,9 @@ export function bindFocus() {
   LIVE.connect({ changed: timerChanged }); // (v4.5) el reloj cambió desde otro aparato
   connectNative({ apply: applyNative }); // (v4.6) los botones de la notificación y del widget
   $('#mainBtn').addEventListener('click', startOrToggle);
-  $('#finishBtn').addEventListener('click', () => { closePlayerMenu(); finishEarly(); });
-  $('#skipBtn').addEventListener('click', () => { closePlayerMenu(); skip(); });
-  $('#resetBtn').addEventListener('click', () => { closePlayerMenu(); resetTimer(); });
-  // (v6.0.0) «Opciones» abre y cierra su menú; se cierra con Escape o tocando afuera
-  $('#optionsBtn').addEventListener('click', () => togglePlayerMenu());
-  $('#playerMenu').addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    e.stopPropagation();
-    closePlayerMenu();
-    $('#optionsBtn').focus({ preventScroll: true });
-  });
-  document.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('#playerMenu, #optionsBtn')) closePlayerMenu();
-  });
+  $('#finishBtn').addEventListener('click', () => finishEarly());
+  $('#skipBtn').addEventListener('click', () => skip());
+  $('#resetBtn').addEventListener('click', () => resetTimer());
   $('#customizeBtn').addEventListener('click', openCustomizer);
   $('#durationChip').addEventListener('click', (e) => openSheet($('#durationPanel'), e.currentTarget));
   $('#presets').addEventListener('keydown', (e) => {

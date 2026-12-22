@@ -1386,4 +1386,7 @@ export default Object.freeze({
   "{price}/año": "{price}/年",
   "{price}/mes": "{price}/月",
   "¿Prefieres un solo pago? De por vida, {price}": "一回払いがいい？買い切り、{price}",
+  "Terminar y guardar sesión": "セッションを終了して保存",
+  "Pausar descanso": "休憩を一時停止",
+  "Seguir descanso": "休憩を再開",
 });

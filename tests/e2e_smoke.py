@@ -342,7 +342,7 @@ with sync_playwright() as p:
     pg.goto(URL + "#/enfocar"); pg.clock.run_for(400)
     if pg.get_attribute("#ring", "data-mode") != "study":
         opciones(pg); pg.click("#skipBtn") if pg.is_visible("#skipBtn") else None; pg.clock.run_for(300)
-    check(pg.get_attribute("#ring", "data-mode") == "study" and pg.evaluate("getComputedStyle(document.querySelector('.controls__row')).display === 'none'"), "sin un pomodoro en curso no se ven Terminar, Saltar ni Reiniciar")
+    check(pg.get_attribute("#ring", "data-mode") == "study" and not any(pg.is_visible(x) for x in ("#finishBtn", "#skipBtn", "#resetBtn")), "sin un pomodoro en curso no se ven Terminar, Saltar ni Reiniciar")
     # (v6.0.0) en reposo y en estudio, el círculo de la izquierda del reproductor es la duración
     check(pg.evaluate("getComputedStyle(document.getElementById('durationPanel')).display === 'none' && getComputedStyle(document.getElementById('durationChip')).display !== 'none'"), "celular: la duración es un botón pequeño, no un panel")
     check(pg.evaluate("(() => { const b = document.querySelector('#durationChipText b'); const s = document.querySelector('#durationChipText .player__sub'); return !!b && /\\d/.test(b.textContent) && !!s && s.textContent.length > 1; })()"), f"el botón dice los minutos y el modo ({pg.inner_text('#durationChipText')})")
