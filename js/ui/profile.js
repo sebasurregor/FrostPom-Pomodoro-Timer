@@ -108,15 +108,18 @@ function renderPreviews() {
 
   // Logros: los conseguidos primero (los más recientes), hasta 5; el resto con candado
   const got = G.ACHIEVEMENTS.filter((a) => achievements[a.id]).sort((a, b) => String(achievements[b.id]).localeCompare(String(achievements[a.id])));
-  const badges = Array.from({ length: 5 }, (_, i) => h('span', { class: `pbadge${got[i] ? '' : ' is-locked'}` }, pic(got[i] ? got[i].icon : 'candado', 28)));
+  // (Fase 9) En la web se ven los 18 (AW-Perfil); en el celular, los 5 primeros (el resto lo esconde el CSS)
+  const badges = Array.from({ length: G.ACHIEVEMENTS.length }, (_, i) => h('span', { class: `pbadge${got[i] ? '' : ' is-locked'}${i >= 5 ? ' pbadge--wide' : ''}` }, pic(got[i] ? got[i].icon : 'candado', 28)));
 
   // Temas del reloj: el que usas y dos más
   const { study } = C.sessionDurations(state.settings, state.premium.active);
   const clock = `${study}:00`;
   const mine = C.SKINS.find((s) => s.id === state.settings.skin) || C.SKINS[0];
-  const three = [mine, ...C.SKINS.filter((s) => s.id !== mine.id)].slice(0, 3);
+  // (Fase 9) En la web se ven todos con su nombre (AW-Perfil); en el celular, el que usas y dos más
+  const three = [mine, ...C.SKINS.filter((s) => s.id !== mine.id)];
   const swatches = three.map((s, i) => {
-    const el = h('span', { class: `pskin${i === 0 ? ' is-using' : ''}`, text: clock });
+    const el = h('span', { class: `pskin${i === 0 ? ' is-using' : ''}${i >= 3 ? ' pskin--wide' : ''}` },
+      h('span', { class: 'pskin__clock', text: clock }), h('span', { class: 'pskin__name', text: s.name }));
     el.style.setProperty('--a', s.a);
     el.style.setProperty('--b', s.b);
     return el;

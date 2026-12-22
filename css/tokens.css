@@ -53,6 +53,8 @@
         · Utilidades
         · Rendimiento: lo que no se ve no se anima
         · Menos animaciones
+   7. desktop.css     (Fase 9) la versión web de 900 px o más: el marco, cada vista sin desplazamiento,
+                      las hojas como ventanas centradas, el acceso con el dibujo y las pantallas completas
    (css/legal.css es aparte: solo lo usan las páginas de privacidad, normas y eliminar cuenta.)
 
    Una regla vive con el componente que pinta, que es el último del selector:

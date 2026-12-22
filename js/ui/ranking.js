@@ -288,7 +288,7 @@ async function renderGlobal(mine, { you, season }) {
   const sc = statusCard();
   const ok = sc && sc.id === 'boardOk';
   $('#boardSoon').replaceChildren(...(sc && !ok ? [sc] : []));
-  $('#boardInfo').replaceChildren(...(ok ? [sc] : []), $('#boardNotice'));
+  $('#boardInfo').replaceChildren(infoTitle(), ...(ok ? [sc] : []), $('#boardNotice'));
   $('#board').setAttribute('aria-busy', 'true');
   let rows;
   try {
@@ -382,6 +382,27 @@ function renderTable(rows) {
   if (you) you.classList.add('is-pinned');
   $('#board').replaceChildren(...items, ...(you ? [you] : []));
   $('#board').setAttribute('start', '4');
+  renderMe(youRow);
+}
+
+/** (Fase 9) El título de «Cómo funciona» (en el celular está escondido: lo dice el botón de la (i)). */
+function infoTitle() {
+  return document.querySelector('#boardInfo .board-info__title') || h('h2', { class: 'board-info__title', text: tr('Cómo funciona') });
+}
+
+/** (Fase 9) «Tu participación» (escritorio, AW-Ranking): tu puesto y tus minutos de la semana o la temporada. */
+function renderMe(r) {
+  const box = $('#boardMe');
+  if (!box) return;
+  box.hidden = !r;
+  if (!r) return;
+  $('#boardMeBody').replaceChildren(
+    h('span', { class: 'board-me__art', 'aria-hidden': 'true' }, podiumArt(r, 48)),
+    h('span', { class: 'board-me__text' },
+      h('b', { class: 'board-me__pos', text: t('Puesto {n}', { n: r.position }) }),
+      h('span', { class: 'board-me__min', text: period === 'week'
+        ? t('{min} esta semana', { min: U.formatMinutes(r.minutes) })
+        : t('{min} esta temporada', { min: U.formatMinutes(r.minutes) }) })));
 }
 
 export async function renderRanking() {
@@ -395,7 +416,8 @@ export async function renderRanking() {
   $('#seasonTab').title = season.name;
   $$('.seg__btn').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.period === period)));
   renderTimeLeft();
-  $('#boardInfo').replaceChildren($('#boardNotice'));
+  $('#boardInfo').replaceChildren(infoTitle(), $('#boardNotice'));
+  renderMe(null);
   if (BOARD.enabled()) return renderGlobal(mine, { you, season });
   let rows;
   try {

@@ -7,6 +7,8 @@ FrostPom v6.0.0 — ayudas para las pruebas: la bienvenida, la entrada y «Crea 
                   se queda en el paso 1 con el error, como antes.
   onb_submit(pg, label) → «Crear cuenta»: si todavía está el paso 1, primero «Continuar»; si pasó, crea.
 """
+import _ajustes_tabs  # noqa: F401  (Fase 9) las dos páginas de Ajustes en el escritorio
+
 
 
 def _fake_clock(pg):

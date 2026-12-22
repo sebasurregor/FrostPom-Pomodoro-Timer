@@ -33,6 +33,8 @@ export function renderHUD() {
   $('#hudXpText').textContent = t('{n} XP para subir', { n: fmtInt(r.xpToNext) });
   const streak = G.computeStreak(state.daily, today());
   FX.rollText($('#hudStreakN'), String(streak.current)); // (v6.0.0) los dígitos ruedan
+  const poloStreak = $('#poloTodayStreak'); // (Fase 9) «Tu polo hoy» del escritorio
+  if (poloStreak) poloStreak.textContent = String(streak.current);
   $('#hudStreak').classList.toggle('is-hot', streak.activeToday);
   // (v4.5.2) Mientras hoy no cuenta, el fuego está congelado. (v6.0.0) Aurora: la llama nueva
   // (js/ui/flame.js), en reposo; apagada es la llama gris.
@@ -64,6 +66,8 @@ function renderWeather(levelId = G.poleLevel(poleNow()).id) {
   const lab = weatherLabel(id, { night: scenery.phaseFor(now, tz) === 'night', dirty: levelId === 'contaminado' || levelId === 'critico' });
   const line = $('#weatherLine');
   if (line) line.replaceChildren(h('span', { class: 'weather-line__icon', 'aria-hidden': 'true' }, pic(lab.icon, 20)), ` ${t('Clima en tu polo: {w}', { w: lab.text })}`);
+  const polo = $('#poloTodayWeather'); // (Fase 9) «Tu polo hoy» del escritorio
+  if (polo) polo.replaceChildren(pic(lab.icon, 22), h('b', { text: lab.text }));
 }
 
 

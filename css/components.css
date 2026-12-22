@@ -652,6 +652,11 @@ html[data-theme="dark"] .view--paper .mini-seg__btn[aria-selected="true"] {
   padding: 2px 2px 6px; margin-bottom: -4px;
 }
 .ambient-row::-webkit-scrollbar { display: none; }
+/* (Fase 9) La tarjeta de los sonidos: en el celular no se ve (solo la fila); en el escritorio, ver desktop.css */
+.ambient-card { display: grid; justify-items: center; width: min(100%, 440px); min-width: 0; }
+.ambient-card__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
+.ambient-card .ambient-row { width: 100%; }
+.polo-today, .player__kbd { display: none; }
 .ambient-chip {
   position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px;
   height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-pill);
@@ -2444,7 +2449,8 @@ html[data-theme="dark"] .view--paper .mission.is-ready { background: transparent
 
   /* --- Enfocar: sonidos, reproductor y estado --- */
   /* (v6.0.0) La fila de sonidos llega hasta el borde derecho (se desliza de lado) */
-  .ambient-row { width: calc(100% + 14px); margin-inline-end: -14px; padding-inline-end: 14px; }
+  .ambient-card { width: 100%; }
+  .ambient-row, .ambient-card .ambient-row { width: calc(100% + 14px); margin-inline-end: -14px; padding-inline-end: 14px; }
   /* En el celular la duración se abre desde el círculo de la izquierda del reproductor */
   .player .duration-chip { visibility: visible; }
 
@@ -2919,6 +2925,10 @@ html[data-theme="dark"] .board-bar .seg { background: rgba(20, 32, 55, 0.80); bo
 .board-left[hidden] { display: none; }
 .board-info { margin: 0 0 12px; display: grid; gap: 8px; }
 .board-info[hidden] { display: none; }
+/* (Fase 9) La columna de la derecha del escritorio (desktop.css); en el celular no existe */
+.board-side { display: contents; }
+.board-me { display: none; }
+.board-info__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
 .board-info .notice { margin: 0; border-radius: 22px; background: var(--card); color: var(--text); box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
 
 .podium { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 0 0 10px; max-width: none; align-items: stretch; }
@@ -3064,6 +3074,8 @@ html[data-theme="dark"] .pbadge { background: rgba(255, 255, 255, 0.1); box-shad
 .pskins__row { display: flex; gap: 6px; }
 .pskin { flex: 1; display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 14px; background: linear-gradient(150deg, var(--a), var(--b)); color: var(--ink); font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 0.75rem; }
 .pskin.is-using { box-shadow: inset 0 0 0 2px var(--ink); }
+/* (Fase 9) Los logros y temas de más y los nombres solo se ven en la web (desktop.css) */
+.pbadge--wide, .pskin--wide, .pskin__name { display: none; }
 html[data-theme="dark"] .pskin.is-using { box-shadow: inset 0 0 0 2px #FFFFFF; }
 .pseason { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 10px 12px; border: 0; border-radius: 22px; background: var(--ink); color: #FFFFFF; cursor: pointer; font: inherit; text-align: left; }
 html[data-theme="dark"] .pseason { background: linear-gradient(135deg, #FFDA92, #FFF1C9); color: var(--ink); }
@@ -4198,9 +4210,9 @@ html[data-theme="dark"] #view-ajustes .switch__text small { color: #A9B8D2; }
 @media (max-width: 899px) and (max-height: 520px) and (orientation: landscape) {
   .focus-main { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ring ambient" "ring player" "pole pole"; align-items: center; justify-items: stretch; column-gap: 20px; row-gap: 8px; padding-top: 0; }
   .focus-main > .ring { grid-area: ring; justify-self: center; --size: max(150px, min(42vw, calc(100dvh - 190px))); }
-  .focus-main > .ambient-row { grid-area: ambient; align-self: end; min-width: 0; }
+  .focus-main > .ambient-card { grid-area: ambient; align-self: end; min-width: 0; width: 100%; }
   .focus-main > .player { grid-area: player; align-self: start; width: 100%; max-width: 460px; }
-  .focus-main > :not(.ring):not(.ambient-row):not(.player) { grid-column: 1 / -1; }
+  .focus-main > :not(.ring):not(.ambient-card):not(.player) { grid-column: 1 / -1; }
 }
 /* QA-012 · Los títulos grandes (Progreso, Ranking, Perfil, Ajustes) ya no se cortan con «…»: la letra se achica un
    poco en celulares y, si la palabra sigue sin caber (FORTSCHRITT, ПРОГРЕСС…), las píldoras bajan a la línea de abajo. */
@@ -4226,3 +4238,45 @@ html[data-theme="dark"] #view-ajustes .switch__text small { color: #A9B8D2; }
   .hud__logo { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-inline-end: 4px; }
   .hud__logo img { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; }
 }
+
+/* ===== Fase 9 · La carga (AV-carga, AW-Carga) =====
+   Fondo de noche a toda la pantalla y una columna de 393 px con el logo, el nombre y la barra de colores.
+   Se desvanece cuando la app ya arrancó (main.js pone html.is-ready). No recibe toques. */
+.boot-load {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; pointer-events: none;
+  background:
+    radial-gradient(60% 30% at 20% 12%, rgba(75, 224, 176, 0.18), transparent 70%),
+    radial-gradient(50% 30% at 85% 30%, rgba(155, 120, 255, 0.22), transparent 70%),
+    linear-gradient(180deg, #0B1632 0%, #121E44 55%, #1A2550 100%);
+  color: #EAF1FB; transition: opacity 320ms ease, visibility 0s linear 320ms;
+}
+.is-ready .boot-load { opacity: 0; visibility: hidden; }
+.boot-load__col { display: grid; justify-items: center; gap: 18px; width: min(100%, 393px); padding: 0 32px; box-sizing: border-box; }
+.boot-load__halo {
+  display: grid; place-items: center; width: 200px; height: 200px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 10px rgba(189, 232, 196, 0.10), 0 0 60px 18px rgba(205, 186, 255, 0.28), 0 0 90px 30px rgba(255, 214, 160, 0.12);
+}
+.boot-load__logo { width: 132px; height: 132px; border-radius: 30px; }
+.boot-load__name { font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 2.25rem; letter-spacing: -0.03em; text-transform: uppercase; }
+.boot-load__bar { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; width: 100%; margin-top: 40px; }
+.boot-load__bar i { height: 18px; border-radius: 5px; background: rgba(255, 255, 255, 0.12); animation: boot-seg 2.8s ease-in-out infinite; }
+.boot-load__bar i:nth-child(5n+1) { --c: #CDBAFF; } .boot-load__bar i:nth-child(5n+2) { --c: #B5D9FF; } .boot-load__bar i:nth-child(5n+3) { --c: #BDE8C4; }
+.boot-load__bar i:nth-child(5n+4) { --c: #FFCC9E; } .boot-load__bar i:nth-child(5n) { --c: #FFDA92; }
+.boot-load__bar i:nth-child(1) { animation-delay: 0ms; }
+.boot-load__bar i:nth-child(2) { animation-delay: 120ms; }
+.boot-load__bar i:nth-child(3) { animation-delay: 240ms; }
+.boot-load__bar i:nth-child(4) { animation-delay: 360ms; }
+.boot-load__bar i:nth-child(5) { animation-delay: 480ms; }
+.boot-load__bar i:nth-child(6) { animation-delay: 600ms; }
+.boot-load__bar i:nth-child(7) { animation-delay: 720ms; }
+.boot-load__bar i:nth-child(8) { animation-delay: 840ms; }
+.boot-load__bar i:nth-child(9) { animation-delay: 960ms; }
+.boot-load__bar i:nth-child(10) { animation-delay: 1080ms; }
+.boot-load__bar i:nth-child(11) { animation-delay: 1200ms; }
+.boot-load__bar i:nth-child(12) { animation-delay: 1320ms; }
+.boot-load__bar i:nth-child(13) { animation-delay: 1440ms; }
+.boot-load__bar i:nth-child(14) { animation-delay: 1560ms; }
+@keyframes boot-seg { 0%, 8% { background: rgba(255, 255, 255, 0.12); } 30%, 70% { background: var(--c); } 100% { background: rgba(255, 255, 255, 0.12); } }
+@media (prefers-reduced-motion: reduce) { .boot-load .boot-load__bar i { animation: none; background: var(--c); opacity: 0.85; } .boot-load { transition: none; } }
+html.reduce-motion .boot-load .boot-load__bar i { animation: none; background: var(--c); opacity: 0.85; }

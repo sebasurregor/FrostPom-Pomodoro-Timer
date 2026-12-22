@@ -1139,7 +1139,7 @@ test('estilos (v4.4.0): cada CSS de index.html existe, va en orden y queda guard
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
   const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
-  assert.deepEqual(links, ['tokens', 'base', 'layout', 'components', 'scenery', 'utilities'].map((n) => `css/${n}.css`),
+  assert.deepEqual(links, ['tokens', 'base', 'layout', 'components', 'scenery', 'utilities', 'desktop'].map((n) => `css/${n}.css`),
     'el orden importa: si dos reglas pesan lo mismo, gana la del archivo que va después');
   for (const href of links) {
     assert.ok(existsSync(new URL(`../${href}`, import.meta.url)), `existe ${href}`);

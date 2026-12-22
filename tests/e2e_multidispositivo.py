@@ -301,6 +301,7 @@ with sync_playwright() as p:
     check(blockX in idsA and blockX in idsB, 'sin internet, cada aparato guardó el pomodoro (y lo anotó para preguntar después)')
     # En A se compra un tema; en B se estudia otro pomodoro
     A.goto(URL + '#/perfil'); settle(fake, both, 600)
+    A.evaluate("import('./js/ui/sheets.js').then(m => { if (matchMedia('(min-width: 900px)').matches) m.openSheet(document.querySelector('[data-sheet=\"Temas\"]')); })"); A.wait_for_timeout(300)  # (Fase 9) en la web, Temas es una ventana
     buy = A.query_selector('#skinGrid button[aria-label*="Menta"]')
     if buy:
         buy.click(); A.wait_for_timeout(300); A.clock.run_for(600)

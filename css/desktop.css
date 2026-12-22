@@ -1,0 +1,402 @@
+/* FrostPom — Fase 9: la versión web (900 px o más), según los tableros 05-referencia/web/AW-*.
+   Va al final de todo: solo cambia cómo se ve en el computador. En el celular no hace nada.
+
+   Reglas (03-pantallas/VERSION-WEB.md):
+   1. No hay desplazamiento: todo cabe en la ventana (referencia 1440 × 900).
+   2. El marco es siempre el mismo: barra de arriba, menú a la izquierda y el contenido.
+   3. Las hojas del teléfono son ventanas centradas (480–560 px, esquinas de 32 px, fondo oscurecido).
+   4. Las pantallas completas: fondo a todo el ancho y el contenido en una columna de 393 px.
+   5. Acceso: panel de cristal a la izquierda y el dibujo de la noche a la derecha.
+   El mapa de todos los estilos está al principio de tokens.css. */
+
+@media (min-width: 900px) {
+  /* =====================================================================
+     Marco: barra de arriba, menú y contenido
+     ===================================================================== */
+  :root { --dk-win-bg: #FFFFFF; }
+  html[data-theme="dark"] { --dk-win-bg: #18264A; }
+  :root { --dk-pad: clamp(16px, 2vw, 28px); --dk-top: 92px; --dk-gap: clamp(14px, 1.6vw, 22px); --dk-card-r: 28px; }
+  .shell {
+    max-width: 1640px;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    grid-template-columns: clamp(96px, 8vw, 116px) minmax(0, 1fr);
+    column-gap: var(--dk-gap);
+    padding: 20px var(--dk-pad) 20px;
+  }
+  .hud { top: 20px; }
+  .hud__card { min-height: 64px; }
+  .tabs { top: var(--dk-top); margin-top: 16px; }
+  .tab { height: clamp(72px, 9.4vh, 84px); }
+  .views { padding-top: 16px; }
+  .view { padding-top: 0; }
+
+  /* Las tarjetas de escritorio: cristal oscuro de noche, claro de día, con el título en versalitas */
+  .dk-card, #durationPanel:not(.is-open), .ambient-card, .polo-today {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 18px 20px;
+    border-radius: var(--dk-card-r);
+    background: var(--card);
+    border: 2px solid var(--card-line);
+    box-shadow: var(--card-shadow);
+    color: var(--text);
+  }
+  .dk-title, #durationPanel .panel__title, .ambient-card__title, .polo-today__title {
+    position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; margin: 0 0 12px;
+    font-family: var(--font-display); font-weight: var(--ae-display-weight);
+    font-size: 0.9375rem; line-height: 1.1; letter-spacing: 0.02em; text-transform: uppercase;
+  }
+
+  /* =====================================================================
+     Enfocar (AW-Enfocar, -activo, -pausa, -descanso, -espera, -hambre, -lapida)
+     El reloj y el reproductor a la izquierda; Duración, Sonido ambiente, Tu polo hoy y
+     «Siempre encima» a la derecha. Las dos columnas se vuelven una sola rejilla.
+     ===================================================================== */
+  .view--focus {
+    grid-template-columns: minmax(0, 1.2fr) minmax(340px, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      "ring dur"
+      "ring snd"
+      "player polo"
+      "player pin"
+      "notes pin2";
+    column-gap: 26px;
+    row-gap: 18px;
+    align-items: start;
+    padding-top: 0;
+  }
+  .view--focus .focus-main, .view--focus .focus-side { display: contents; }
+  .view--focus .ring { grid-area: ring; justify-self: center; align-self: center; --size: clamp(260px, min(26vw, calc(100dvh - 420px)), 400px); }
+  .view--focus .ambient-card { grid-area: snd; width: 100%; justify-items: stretch; }
+  .view--focus .player { grid-area: player; justify-self: center; width: min(100%, 680px); align-self: start; }
+  .view--focus #durationPanel { grid-area: dur; }
+  .view--focus .polo-today { grid-area: polo; display: block; }
+  .view--focus .pin-btn { grid-area: pin; }
+  .view--focus .focus-status { display: none; } /* el clima va en «Tu polo hoy» (AW-Enfocar) */
+  /* Los avisos de debajo del reproductor (logros, sesión guardada, hambre, lápida) */
+  .view--focus > :not(.focus-main):not(.focus-side):not(h1) { grid-column: 1; }
+
+  /* Duración: los seis modos en dos filas y «Personalizar · Premium» debajo */
+  #durationPanel .panel__head { margin: 0; }
+  #durationPanel .duration__sub { display: none; }
+  #durationPanel .presets { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  #durationPanel .preset { min-height: 62px; }
+  #durationPanel .customize-btn { min-height: 50px; margin-top: 12px; }
+
+  /* Sonido ambiente: los chips en varias filas, todos a la vista (no se desliza) */
+  .ambient-card .ambient-row { flex-wrap: wrap; overflow: visible; width: 100%; margin: 0; padding: 0; gap: 8px; }
+  .ambient-card .ambient-chip { height: 40px; padding: 0 14px; }
+
+  /* Tu polo hoy: tres datos en fila */
+  .polo-today__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
+  .polo-today__cell { display: grid; gap: 2px; min-width: 0; color: inherit; text-decoration: none; }
+  .polo-today__n { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.1; }
+  .polo-today__n b { font-weight: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #poloTodayWeather { font-family: var(--font-body); font-size: 0.9375rem; font-weight: 800; letter-spacing: 0; }
+  .polo-today__sub { font-size: 0.75rem; font-weight: 700; color: var(--card-muted, var(--on-paper-muted)); }
+  a.polo-today__cell:focus-visible { outline: 3px solid var(--focus, #2D68BC); outline-offset: 4px; border-radius: 10px; }
+
+  /* «Siempre encima · ventana flotante»: un botón ancho de cristal */
+  .view--focus .pin-btn {
+    position: static; width: 100%; height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px;
+    border: 2px solid var(--card-line); border-radius: var(--r-pill); box-shadow: var(--card-shadow);
+    background: var(--card); color: var(--text);
+    font: inherit; font-size: 0.875rem; font-weight: 800;
+  }
+  .view--focus .pin-btn svg { width: 18px; height: 18px; }
+  .view--focus .pin-btn:hover { transform: translateY(-1px); }
+  .view--focus .pin-btn:active { transform: scale(0.98); box-shadow: none; }
+  .view--focus .pin-btn:focus-visible { outline: 3px solid var(--focus, #2D68BC); outline-offset: 3px; }
+
+  /* El reproductor: más ancho, con el atajo del teclado debajo en reposo */
+  .player { padding: 16px 22px 14px; }
+  .player .duration-chip { visibility: visible; }
+  .player__kbd { display: block; margin: 8px 0 0; text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--ae-ink-2-on-glass); }
+  .player:not([data-view="idle"]) .player__kbd { display: none; }
+
+  /* Secciones que en la web solo existen como ventana (Rangos, Resumen, los sonidos de Ajustes) */
+  [data-dk-win]:not(.is-open) { display: none !important; }
+
+  /* Páginas sin título grande (AW-Progreso, AW-Perfil, AW-Ajustes): el marco ya dice dónde estás */
+  #weekPill { display: none; }
+  #view-progreso > .view__head, #view-perfil > .view__head, #view-ajustes > .view__head {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px;
+  }
+
+  /* =====================================================================
+     Progreso (AW-Progreso): el rango y cuatro cifras arriba, el calendario debajo;
+     a la derecha las misiones y las últimas cinco sesiones («Ver más» abre la ventana)
+     ===================================================================== */
+  #view-progreso .prog { width: 100%; max-width: none; grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr); gap: var(--dk-gap); padding-bottom: 0; align-items: start; }
+  #view-progreso .prog__main, #view-progreso .prog__side { gap: 14px; }
+  #view-progreso .showcase { grid-column: auto; grid-template-columns: 1fr; gap: 14px; }
+  #view-progreso .day-chart { display: none; }
+  #view-progreso .hero { grid-template-columns: minmax(0, 1fr); padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; display: grid; gap: 14px; }
+  #view-progreso .hero__row {
+    position: relative; min-height: clamp(150px, 21vh, 200px); padding: 20px 26px; border-radius: 30px; gap: 20px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--rank-a) 30%, #FFF8E6), color-mix(in srgb, var(--rank-a) 70%, #FFE7A6));
+    color: #0D2346; box-shadow: var(--card-shadow);
+  }
+  #view-progreso .hero__emblem { order: 2; }
+  #view-progreso .hero__emblem svg { width: clamp(88px, 11vh, 120px); height: auto; }
+  #view-progreso .hero__info { order: 1; }
+  #view-progreso .hero__more { order: 3; position: absolute; top: 14px; right: 14px; background: rgba(255, 255, 255, 0.75); color: #0D2346; }
+  [dir="rtl"] #view-progreso .hero__more { right: auto; left: 14px; }
+  #view-progreso .hero__name { font-size: clamp(2.2rem, 3.4vw, 3.25rem); color: #0D2346; letter-spacing: -0.04em; }
+  #view-progreso .hero__next { margin-top: 6px; font-size: 0.875rem; color: #33476F; }
+  #view-progreso .xpbar--hero { height: 8px; margin-top: 10px; max-width: 360px; background: rgba(13, 35, 70, 0.14); }
+  #view-progreso .stat-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  #view-progreso .stat-tile { height: clamp(96px, 12.5vh, 116px); }
+
+  /* Tu estudio: el calendario más bajito para que todo quepa */
+  #view-progreso .prog__block[data-sheet="Tu estudio"]:not(.is-open) .prog__card { padding: 12px 16px; }
+  #view-progreso .prog__block[data-sheet="Tu estudio"]:not(.is-open) .cal__grid { row-gap: 4px; }
+  #view-progreso .prog__block[data-sheet="Tu estudio"]:not(.is-open) .cal__day { aspect-ratio: auto; height: clamp(30px, 4vh, 38px); min-height: 0; }
+  #view-progreso .prog__block[data-sheet="Tu estudio"]:not(.is-open) .cal__detail { display: none; }
+
+  /* Historial: cinco filas en la página; la ventana tiene la lista completa */
+  [data-sheet="Historial"]:not(.is-open) .history > li:nth-child(n+6) { display: none; }
+
+  /* =====================================================================
+     Ranking (AW-Ranking, -error, -opciones-fila, -reportar, -unirse): el podio y la tabla a la
+     izquierda; «Tu participación» y «Cómo funciona» a la derecha
+     ===================================================================== */
+  #view-ranking:not([hidden]) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(300px, 400px);
+    grid-template-areas: "head bar side" "soon soon side" "podium podium side" "board board side" ". . side";
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: var(--dk-gap); align-items: start;
+  }
+  #view-ranking > .view__head { grid-area: head; margin: 0; }
+  #view-ranking > .view__head .view__title { margin: 0; }
+  #boardInfoBtn { display: none; }
+  #view-ranking > .board-bar { grid-area: bar; align-self: center; margin: 0; }
+  #view-ranking > #boardSoon { grid-area: soon; }
+  #view-ranking > .podium { grid-area: podium; }
+  #view-ranking > .board { grid-area: board; margin-top: 12px; }
+  #view-ranking > .board-side { grid-area: side; display: grid; gap: 14px; align-content: start; }
+  .board-me, .board-info, .board-info[hidden] {
+    display: block; margin: 0; padding: 18px 20px; border-radius: var(--dk-card-r);
+    background: var(--card); border: 2px solid var(--card-line); box-shadow: var(--card-shadow); color: var(--text);
+  }
+  .board-me[hidden] { display: none; }
+  #boardInfo[hidden] { display: block !important; }
+  .board-me__title, .board-info__title {
+    position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; margin: 0 0 12px;
+    font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 0.9375rem; letter-spacing: 0.02em; text-transform: uppercase;
+  }
+  .board-me__body { display: flex; align-items: center; gap: 12px; }
+  .board-me__art { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--ae-mint); }
+  .board-me__art :is(img, svg) { max-width: 44px; max-height: 44px; }
+  .board-me__text { display: grid; gap: 2px; min-width: 0; }
+  .board-me__pos { font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 1.6rem; letter-spacing: -0.03em; text-transform: uppercase; line-height: 1.05; }
+  .board-me__min { font-size: 0.8125rem; font-weight: 700; color: var(--card-muted, var(--on-paper-muted)); }
+  .board-info .notice { margin: 0; padding: 0; background: none !important; color: inherit; border: 0; box-shadow: none !important; font-size: 0.875rem; line-height: 1.45; }
+  .board-info .board-ok { margin: 0 0 8px; }
+
+  /* El podio: tres columnas (2.º · 1.º · 3.º) con el compañero encima de cada bloque */
+  #view-ranking .podium { max-width: none; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "s2 s1 s3"; align-items: end; gap: 14px; padding-top: 70px; }
+  #view-ranking .podium__pair { display: contents; }
+  #view-ranking .podium__spot, #view-ranking .podium { overflow: visible; }
+  #view-ranking > .board { width: 100%; max-width: none; }
+  #view-ranking .podium__spot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; grid-template-columns: none; gap: 4px; text-align: center; padding: 18px 12px 14px; border-radius: 26px; min-width: 0; }
+  #view-ranking .podium__spot--1 { grid-area: s1; min-height: 200px; }
+  #view-ranking .podium__spot--2 { grid-area: s2; min-height: 160px; }
+  #view-ranking .podium__spot--3 { grid-area: s3; min-height: 140px; }
+  #view-ranking .podium__art { position: absolute; left: 50%; bottom: 100%; top: auto; right: auto; transform: translate(-50%, 18%); width: auto; height: auto; margin: 0; pointer-events: none; }
+  #view-ranking .podium__spot--1 .podium__art :is(img, svg) { width: 96px; height: 96px; }
+  #view-ranking .podium__spot:not(.podium__spot--1) .podium__art :is(img, svg) { width: 74px; height: 74px; }
+  #view-ranking .podium__label { display: none; }
+  #view-ranking .podium__leader, #view-ranking .podium__pair .podium__spot { height: auto; padding: 18px 12px 14px; border-radius: 26px; }
+  #view-ranking .podium__title { padding: 0; font-family: var(--font-body); letter-spacing: 0; }
+  #view-ranking .podium__who { position: static; }
+  #view-ranking .podium__spot > * { grid-column: auto; grid-row: auto; justify-self: center; text-align: center; }
+  #view-ranking .podium__title { display: grid; justify-items: center; gap: 2px; width: 100%; font-size: 1rem; }
+  #view-ranking .podium__pos { font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 2.25rem; line-height: 1; }
+  #view-ranking .podium__pos { font-size: 0; }
+  #view-ranking .podium__pos::before { content: "1"; font-size: 2.25rem; }
+  #view-ranking .podium__block { font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 2.25rem; line-height: 1; position: static; }
+  #view-ranking .podium__who { display: grid; justify-items: center; gap: 2px; min-width: 0; max-width: 100%; }
+  #view-ranking .podium__nick { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: 0.875rem; }
+  #view-ranking .podium__min { display: inline-flex; align-items: center; gap: 4px; justify-content: center; font-size: 0.8125rem; font-weight: 800; }
+  #view-ranking .podium__spot .row__more { position: absolute; top: 6px; right: 6px; }
+  [dir="rtl"] #view-ranking .podium__spot .row__more { right: auto; left: 6px; }
+  #view-ranking .board .row { min-height: 50px; }
+  #view-ranking .podium__spot { color: #0D2346; box-shadow: var(--card-shadow); }
+  #view-ranking .podium__spot--1 { background: linear-gradient(180deg, #FFF1C9, var(--ae-amber)); }
+  #view-ranking .podium__spot--2 { background: linear-gradient(180deg, #EAF3FF, var(--ae-glacier)); }
+  #view-ranking .podium__spot--3 { background: linear-gradient(180deg, #FFEBD8, var(--ae-peach)); }
+  #view-ranking .podium__spot .podium__block { height: auto; padding: 0; background: none; border-radius: 0; color: inherit; }
+  #view-ranking .podium__spot :is(.podium__nick, .podium__min) { color: #0D2346; text-shadow: none; }
+  #view-ranking .podium__spot .row__more { color: #0D2346; text-shadow: none; }
+
+  /* =====================================================================
+     Perfil (AW-Perfil): tu tarjeta, tres cifras y Premium a la izquierda; compañeros, logros,
+     temas y temporadas a la derecha. Cada bloque abre su ventana (AW-Companeros, -Logros, -Temas, -Temporadas).
+     ===================================================================== */
+  #view-perfil:not([hidden]) {
+    display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    grid-template-areas: "card chead" "card comps" "stats badges" "prem duo" ". duo";
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: var(--dk-gap); row-gap: 14px; align-items: start; position: relative;
+  }
+  #view-perfil > .view__head, #view-perfil .profile-grid, #view-perfil .profile-grid > .col, #view-perfil .profile-previews {
+    display: contents; position: static; width: auto; height: auto; overflow: visible; clip: auto; margin: 0;
+  }
+  #view-perfil > .view__head .view__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
+  #view-perfil .profile-grid > .col > [data-sheet]:not(.is-open), #view-perfil .profile-grid > [data-sheet]:not(.is-open) { display: none; }
+  #view-perfil .profile-card { grid-area: card; margin: 0; padding: 22px 18px 18px; }
+  #view-perfil .profile-card__top { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+  #view-perfil .profile-card__who { display: grid; justify-items: center; width: 100%; flex: none; }
+  #view-perfil .profile-card__nick { justify-content: center; max-width: 100%; }
+  #view-perfil .profile-card__nick-text { font-size: clamp(1.4rem, 2vw, 1.9rem); }
+  #view-perfil :is(.profile-card__rank, .profile-card__country) { justify-content: center; }
+  #profileSettingsBtn { grid-area: card; justify-self: end; align-self: start; margin: 12px 12px 0 0; z-index: 2; }
+  [dir="rtl"] #profileSettingsBtn { justify-self: start; margin: 12px 0 0 12px; }
+  #profilePremiumBtn { grid-area: prem; width: 100%; justify-content: flex-start; min-height: 52px; padding: 0 18px; border-radius: 20px; font-size: 0.9375rem; }
+  #view-perfil .pstats { grid-area: stats; }
+  #view-perfil .psec-head { grid-area: chead; margin: 0; }
+  #view-perfil .pcomps { grid-area: comps; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; overflow: visible; }
+  #view-perfil .pcomp { width: auto; height: clamp(130px, 18vh, 168px); }
+  #view-perfil .pbadges { grid-area: badges; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 14px 16px; }
+  #view-perfil .pbadges__row { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; overflow: visible; }
+  #view-perfil .pbadge, #view-perfil .pbadge--wide { display: grid; width: auto; aspect-ratio: 1; height: auto; max-width: 54px; justify-self: center; }
+  #view-perfil .pduo { grid-area: duo; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 14px; }
+  #view-perfil .pskins { padding: 14px 16px; }
+  #view-perfil .pskins__row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+  #view-perfil .pskin, #view-perfil .pskin--wide { display: grid; justify-items: center; gap: 6px; height: auto; padding: 0; background: none; box-shadow: none; color: var(--text); }
+  #view-perfil .pskin__clock { display: grid; place-items: center; width: 100%; max-width: 48px; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(150deg, var(--a), var(--b)); color: var(--ink); font-size: 0.56rem; letter-spacing: -0.02em; }
+  #view-perfil .pskin.is-using .pskin__clock { box-shadow: 0 0 0 3px var(--gold); }
+  #view-perfil .pskin__name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-body); font-size: 0.6875rem; font-weight: 700; }
+  #view-perfil .pseason { padding: 16px 18px; }
+  #view-perfil .pseason__name { font-size: 1.05rem; }
+
+  /* =====================================================================
+     Ajustes (AW-Ajustes-cuenta, AW-Ajustes-reloj): dos columnas de tarjetas que caben en la ventana
+     ===================================================================== */
+  #view-ajustes .set-tabs { display: inline-flex; margin: 0 0 14px; padding: 4px; border-radius: var(--r-pill); background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
+  #view-ajustes .set-tabs { gap: 2px; }
+  .set-tabs__btn {
+    min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text); cursor: pointer;
+    font-family: var(--font-display); font-weight: var(--ae-display-ui-weight); font-size: 1rem;
+  }
+  .set-tabs__btn[aria-pressed="true"] { background: var(--gold); color: #0D2346; box-shadow: inset 0 0 0 2px var(--gold-deep); }
+  .set-tabs__btn:focus-visible { outline: 3px solid var(--focus, #2D68BC); outline-offset: 2px; }
+  #view-ajustes .settings-grid { display: block; }
+  #view-ajustes .settings-grid > .col { display: block; column-count: 2; column-gap: var(--dk-gap); }
+  @media (min-width: 1100px) { #view-ajustes #setColReloj { column-count: 3; } }
+  #view-ajustes[data-set-tab="cuenta"] #setColReloj, #view-ajustes[data-set-tab="reloj"] #setColCuenta { display: none; }
+  #view-ajustes .settings-grid > .col > * { break-inside: avoid; margin: 0 0 14px; }
+  #view-ajustes .panel { padding: 14px 16px; }
+  #view-ajustes .panel__head { margin-bottom: 8px; }
+  #view-ajustes .panel__title { font-size: 1.05rem; }
+
+  /* =====================================================================
+     Acceso (AW-Iniciar-sesion, -Crear-cuenta, -Crear-cuenta-2, -Codigo, -Foto, -Hola-de-nuevo):
+     el formulario en un panel de cristal a la izquierda y el dibujo de la noche ártica a la derecha
+     ===================================================================== */
+  .gate-open .gate-scene__art { display: block; left: calc((100vw - var(--w)) * 0.62); }
+  .gate-open .gate-scene__art::after { background: rgba(4, 10, 24, 0.10); }
+  .dlg--gate .dlg__box.gate-box {
+    width: clamp(400px, 31vw, 460px); max-width: none; height: calc(100dvh - 56px);
+    margin: 28px auto 28px 28px; padding: 18px 22px 22px;
+    border-radius: 32px; background: var(--gate-glass);
+    box-shadow: inset 0 0 0 1px var(--gate-line), 0 30px 80px rgba(4, 10, 24, 0.35);
+    -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3);
+  }
+  [dir="rtl"] .dlg--gate .dlg__box.gate-box { margin: 28px 28px 28px auto; }
+  html[data-theme="dark"] .dlg--gate .dlg__box.gate-box { --gate-glass: rgba(16, 26, 52, 0.78); }
+  /* La entrada: el dibujo se ve completo (sin la sombra de abajo del celular) y el panel siempre es de noche */
+  html.gate-entry .gate-scene__art { transform: none; }
+  html.gate-entry .gate-scene__art::after, html.gate-entry .gate-scene::after { background: rgba(4, 10, 24, 0.10); }
+  .gate--entry .dlg__box.gate-box { --gate-glass: rgba(16, 26, 52, 0.80); --gate-line: rgba(255, 255, 255, 0.14); justify-content: center; }
+  .gate--entry .gate-top { margin-bottom: auto; }
+  .gate--entry .dlg__footer, .gate--entry .entry__legal { margin-top: auto; }
+  html.perf-lite .dlg--gate .dlg__box.gate-box { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+  /* =====================================================================
+     Pantallas completas: el fondo a todo el ancho y el contenido en una columna de 393 px
+     (Personalizar, AW-AN-personalizar; las celebraciones ya van así)
+     ===================================================================== */
+  .dlg--keypad .dlg__box { max-width: 393px; }
+  .kp__title { font-size: 2.1rem; overflow-wrap: normal; }
+
+  /* =====================================================================
+     Ventanas centradas: las hojas del teléfono (Duración, Tu estudio, Historial, Rangos,
+     Compañeros, Temporadas, Temas, Logros, sonidos) y la bandeja de comida
+     ===================================================================== */
+  [data-sheet].is-open, .food-tray:not([hidden]) {
+    position: fixed !important;
+    z-index: 60;
+    left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important;
+    transform: translate(-50%, -50%);
+    width: min(540px, calc(100vw - 64px)) !important;
+    max-height: min(760px, calc(100dvh - 64px));
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: 0 !important;
+    padding: 22px 24px 24px;
+    border-radius: 32px !important;
+    background: var(--dk-win-bg) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    border: 2px solid var(--card-line);
+    color: var(--text);
+    box-shadow: 0 0 0 100vmax rgba(5, 12, 30, 0.55), 0 30px 80px rgba(0, 0, 0, 0.45);
+    animation: dk-win-in var(--ae-dur-sheet, 340ms) var(--ae-ease-spring, cubic-bezier(.2, .8, .2, 1)) both;
+  }
+  .dk-holder { visibility: hidden; }
+  [data-sheet].is-open .sheet-close { display: grid; place-items: center; margin-inline-start: auto; width: 44px; height: 44px; border-radius: var(--r-round); font-size: 1.5rem; line-height: 1; }
+  [data-sheet].is-open :is(.panel__head, .prog__head) { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
+  [data-sheet].is-open .duration__sub { display: block; }
+  [data-sheet].is-open .prog__title { color: var(--text); text-shadow: none; background: none; padding: 0; font-size: 1.5rem; text-transform: uppercase; }
+  [data-sheet].is-open .panel__title { font-size: 1.5rem; }
+  html.sheet-open .hud, html.sheet-open .tabs { z-index: 1; }
+  .reduce-motion [data-sheet].is-open, .reduce-motion .food-tray:not([hidden]) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { [data-sheet].is-open, .food-tray:not([hidden]) { animation: none; } }
+  html.perf-lite [data-sheet].is-open { box-shadow: 0 0 0 100vmax rgba(5, 12, 30, 0.6); }
+
+  /* La bandeja de comida (AW-Bandeja) */
+  .food-tray:not([hidden]) { width: min(480px, calc(100vw - 64px)) !important; }
+}
+
+@keyframes dk-win-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 24px)) scale(0.98); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+/* =====================================================================
+   Computador angosto o bajito (900–1279 px de ancho, o menos de 820 px de alto):
+   lo mismo, más compacto, para que siga cabiendo sin desplazar
+   ===================================================================== */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .view--focus { grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); column-gap: 18px; }
+  .ambient-card .ambient-chip { height: 36px; padding: 0 11px; font-size: 0.75rem; }
+  #view-progreso .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-progreso .stat-tile { height: 84px; padding: 10px 12px; }
+  #view-progreso .hero__row { min-height: 120px; }
+  #view-perfil .pcomps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  #view-perfil .pskins__row { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; }
+}
+@media (min-width: 900px) and (max-height: 860px) {
+  .shell { padding-top: 14px; padding-bottom: 12px; }
+  .hud { top: 14px; }
+  .hud__card { min-height: 56px; }
+  .views { padding-top: 12px; }
+  .view--focus { row-gap: 12px; }
+  .view--focus .ring { --size: clamp(220px, min(24vw, calc(100dvh - 430px)), 360px); }
+  .dk-card, #durationPanel:not(.is-open), .ambient-card, .polo-today { padding: 14px 16px; }
+  .dk-title, #durationPanel .panel__title, .ambient-card__title, .polo-today__title { margin-bottom: 8px; }
+  #durationPanel .preset { min-height: 52px; }
+  #durationPanel .customize-btn { min-height: 44px; margin-top: 8px; }
+  .player { padding: 12px 18px 10px; }
+  .player__kbd { margin-top: 4px; }
+  .view--focus .pin-btn { height: 44px; }
+  .polo-today__n { font-size: 1.25rem; }
+  #view-ajustes .panel { padding: 10px 14px; }
+  #view-ajustes .settings-grid > .col > * { margin-bottom: 10px; }
+  #view-ajustes { font-size: 0.9rem; }
+  #view-progreso .prog__block[data-sheet="Tu estudio"]:not(.is-open) .cal__day { height: 26px; }
+  #view-progreso .prog__block[data-sheet="Tu estudio"]:not(.is-open) .cal__nav { margin-bottom: 4px; }
+}

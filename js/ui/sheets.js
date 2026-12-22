@@ -18,21 +18,32 @@ const PHONE = '(max-width: 899px)';
 const isPhone = () => typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches;
 let current = null;
 let opener = null;
+let holder = null; // (Fase 9) en el escritorio guarda el lugar de la sección mientras es ventana
 
 export const sheetOpen = () => !!current;
+export const isWide = () => !isPhone();
 
-/** Abre una sección como ventana (solo en el celular). */
+/** Abre una sección como ventana. (Fase 9) En el escritorio también: una ventana centrada (VERSION-WEB.md). */
 export function openSheet(sec, from = null) {
-  if (!sec || !isPhone()) return;
+  if (!sec) return;
   closeSheet({ restore: false });
+  if (!isPhone()) {
+    // La sección sigue en su lugar de la página: un hueco del mismo tamaño evita que lo de alrededor se mueva
+    const r = sec.getBoundingClientRect();
+    if (r.height) {
+      holder = h('div', { class: 'dk-holder', 'aria-hidden': 'true' });
+      holder.style.height = `${r.height}px`;
+      sec.before(holder);
+    }
+  }
   document.dispatchEvent(new Event('frostpom:sheet-open')); // la tienda de comida se cierra
   current = sec;
   opener = from;
   sec.classList.add('is-open');
   sec.setAttribute('role', 'dialog');
-  sec.setAttribute('aria-modal', sec.dataset.sheetStyle === 'bottom' ? 'false' : 'true');
+  sec.setAttribute('aria-modal', sec.dataset.sheetStyle === 'bottom' && isPhone() ? 'false' : 'true');
   document.documentElement.classList.add('sheet-open');
-  if (sec.dataset.sheetStyle !== 'bottom') document.documentElement.classList.add('sheet-full');
+  if (sec.dataset.sheetStyle !== 'bottom' || !isPhone()) document.documentElement.classList.add('sheet-full');
   if (from) from.setAttribute('aria-expanded', 'true');
   const x = sec.querySelector('.sheet-close');
   if (x) x.focus({ preventScroll: true });
@@ -45,6 +56,9 @@ export function closeSheet({ restore = true } = {}) {
   current.classList.remove('is-open');
   current.removeAttribute('role');
   current.removeAttribute('aria-modal');
+  if (holder) { holder.remove(); holder = null; }
+  const was = current;
+  queueMicrotask(() => document.dispatchEvent(new CustomEvent('frostpom:sheet-close', { detail: was })));
   document.documentElement.classList.remove('sheet-open', 'sheet-full');
   if (opener) {
     opener.setAttribute('aria-expanded', 'false');
@@ -108,9 +122,16 @@ export function initSheets() {
     const sec = document.querySelector(`[data-sheet="${CSS.escape(el.dataset.opensSheet)}"]`);
     if (!sec) return;
     e.preventDefault();
-    if (isPhone()) openSheet(sec, el);
-    else sec.scrollIntoView({ behavior: document.documentElement.classList.contains('reduce-motion') ? 'auto' : 'smooth', block: 'start' });
+    openSheet(sec, el); // (Fase 9) la web no se desplaza: también se abre como ventana
   });
+  // (Fase 9) En el escritorio, un clic en el fondo oscurecido cierra la ventana (y no toca lo de detrás)
+  document.addEventListener('click', (e) => {
+    if (!current || isPhone() || document.querySelector('dialog[open]')) return;
+    if (current.contains(e.target) || !e.target.isConnected) return;
+    e.preventDefault();
+    e.stopPropagation();
+    closeSheet();
+  }, true);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && current && !document.querySelector('dialog[open]')) closeSheet();
     if (e.key === 'Tab') trapTab(e);
@@ -118,7 +139,7 @@ export function initSheets() {
   window.addEventListener('hashchange', () => closeSheet({ restore: false }));
   if (typeof window.matchMedia === 'function') {
     const mq = window.matchMedia(PHONE);
-    const onChange = () => { if (!mq.matches) closeSheet({ restore: false }); };
+    const onChange = () => closeSheet({ restore: false }); // de celular a escritorio (o al revés) cambia la ventana
     if (mq.addEventListener) mq.addEventListener('change', onChange);
   }
 }

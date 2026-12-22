@@ -21,6 +21,8 @@ servidor) y, por si acaso, cualquier llamada a Supabase falla al instante (nunca
 Uso (con la app servida: python -m http.server 8000):
     python tests/e2e_encima.py http://localhost:8000/
 """
+import _ajustes_tabs  # noqa: F401  (Fase 9) las dos páginas de Ajustes en el escritorio
+
 import os
 import sys
 from playwright.sync_api import sync_playwright
@@ -75,9 +77,12 @@ def main():
           const r = (s) => document.querySelector(s).getBoundingClientRect();
           const a = r('#pinBtn'), clock = r('#clock'), ring = r('#ring'), shop = r('#shopBtn');
           const hit = (x, y) => !(x.right <= y.left || y.right <= x.left || x.bottom <= y.top || y.bottom <= x.top);
-          return { inRing: a.left >= ring.left - 1 && a.right <= ring.right + 1 && a.top >= ring.top - 1, overClock: hit(a, clock), overShop: hit(a, shop) };
+          const side = r('#poloToday');
+          return { below: a.top >= side.bottom - 1 && Math.abs(a.left - side.left) < 2, wide: a.width >= 300 && a.height >= 44, overClock: hit(a, clock), overShop: hit(a, shop) };
         }""")
-        check(boxes['inRing'] and not boxes['overClock'] and not boxes['overShop'], 'queda en la esquina del reloj, sin tapar la hora ni la tienda')
+        # (Fase 9) AW-Enfocar: un botón ancho debajo de «Tu polo hoy», con su texto, sin tapar la hora ni la tienda
+        check(boxes['below'] and boxes['wide'] and not boxes['overClock'] and not boxes['overShop'] and 'Siempre encima' in pg.inner_text('#pinBtn'),
+              'va debajo de «Tu polo hoy» como un botón ancho con su texto, sin tapar la hora ni la tienda')
 
         print('B. La ventanita')
         with ctx.expect_page() as info:

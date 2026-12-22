@@ -478,6 +478,12 @@ export function renderToday() {
   const day = state.daily[today()] || G.emptyDay();
   $('#todayMin').textContent = U.formatMinutes(day.studySec / 60);
   $('#todaySessions').textContent = U.plural(day.sessions, 'sesión completa', 'sesiones completas');
+  // (Fase 9) «Tu polo hoy» del escritorio
+  const pm = $('#poloTodayMin');
+  if (pm) {
+    pm.textContent = $('#todayMin').textContent;
+    $('#poloTodaySessions').textContent = U.plural(day.sessions, 'sesión', 'sesiones');
+  }
   $('#todayBtn').setAttribute('aria-label', t('Hoy llevas {min} en {n}. Abrir Progreso', { min: $('#todayMin').textContent, n: $('#todaySessions').textContent }));
 }
 

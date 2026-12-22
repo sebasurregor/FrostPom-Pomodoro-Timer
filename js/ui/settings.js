@@ -125,7 +125,20 @@ async function enableNotifications() {
   renderSettings();
 }
 
+/** (Fase 9) Las dos páginas de Ajustes en el escritorio: Tu cuenta y Reloj y sonido (el CSS esconde la otra). */
+function bindSettingsTabs() {
+  const view = $('#view-ajustes');
+  const tabs = [$('#setTabCuenta'), $('#setTabReloj')].filter(Boolean);
+  const show = (btn) => {
+    tabs.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    view.dataset.setTab = btn === tabs[1] ? 'reloj' : 'cuenta';
+  };
+  tabs.forEach((b) => b.addEventListener('click', () => show(b)));
+  if (tabs[0]) show(tabs[0]);
+}
+
 export function bindSettings() {
+  bindSettingsTabs();
   $('#widgetTourBtn').addEventListener('click', () => widgetTour());
   // (v6.0.0) Un «tic» al mover cualquier interruptor (las vibraciones solo donde pasa algo)
   document.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('.switch input[type="checkbox"]')) FX.haptic('tick'); });

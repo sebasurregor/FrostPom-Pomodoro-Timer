@@ -66,6 +66,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     pg.goto(URL+'#/perfil'); pg.wait_for_timeout(600)
     pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.wait_for_timeout(300); grab(pg,'perfil-open')
+    pg.evaluate("import('./js/ui/sheets.js').then(m => { if (matchMedia('(min-width: 900px)').matches) m.openSheet(document.querySelector('[data-sheet=\"Logros\"]')); })"); pg.wait_for_timeout(300)  # (Fase 9) en la web, Logros es una ventana
     b2 = pg.query_selector('.badge'); 
     if b2: b2.click(); pg.wait_for_timeout(300); grab(pg,'badge')
     # login + forgot

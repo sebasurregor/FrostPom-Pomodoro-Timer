@@ -6,6 +6,7 @@ import * as U from '../util.js';
 import * as G from '../game.js';
 import * as E from '../engine.js';
 import * as FX from './effects.js';
+import { openSheet, isWide } from './sheets.js';
 import { $, h, fmtInt } from './dom.js';
 import { confirmDialog } from './feedback.js';
 import { emblem } from './emblems.js';
@@ -291,5 +292,15 @@ export function renderProgress() {
 }
 
 export function bindProgress() {
-  $('#historyMore').addEventListener('click', () => { historyOpen = !historyOpen; renderHistory(); });
+  $('#historyMore').addEventListener('click', (e) => {
+    // (Fase 9) En la web no hay desplazamiento: «Ver más» abre el historial completo en una ventana
+    const sec = e.currentTarget.closest('[data-sheet]');
+    if (isWide() && sec && !sec.classList.contains('is-open')) {
+      historyOpen = true; renderHistory(); openSheet(sec, e.currentTarget); return;
+    }
+    historyOpen = !historyOpen; renderHistory();
+  });
+  document.addEventListener('frostpom:sheet-close', (e) => {
+    if (historyOpen && isWide() && e.detail && e.detail.contains($('#historyList'))) { historyOpen = false; renderHistory(); }
+  });
 }

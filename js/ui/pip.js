@@ -21,7 +21,7 @@
  * ventanita no tiene una dirección propia desde la cual buscar los archivos).
  */
 import * as U from '../util.js';
-import { $ } from './dom.js';
+import { $, h } from './dom.js';
 import { toast } from './feedback.js';
 import { companionSrc } from './companions.js';
 import { isNative } from './native-ui.js';
@@ -118,6 +118,7 @@ export function initPip() {
   btn.replaceChildren(
     icon(document, PIN, { box: 512, className: 'pin-btn__pin' }),
     icon(document, UNPIN, { box: 512, className: 'pin-btn__unpin' }),
+    h('span', { class: 'pin-btn__label', text: tr('Siempre encima · ventana flotante') }), // (Fase 9) se ve en el escritorio
   );
   btn.hidden = false;
   btn.addEventListener('click', togglePip);

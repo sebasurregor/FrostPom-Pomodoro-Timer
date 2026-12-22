@@ -9,6 +9,12 @@ Las pruebas de las ventanas mismas (los botones, la ×, Escape) están en e2e_sm
 """
 
 REVEAL_JS = """async (el) => {
+  // (Fase 9) En el escritorio Ajustes tiene dos páginas: se pasa a la que tiene lo que se va a tocar
+  const col = el.closest('#setColCuenta, #setColReloj');
+  if (col && getComputedStyle(col).display === 'none') {
+    const tab = document.getElementById(col.id === 'setColReloj' ? 'setTabReloj' : 'setTabCuenta');
+    if (tab) tab.click();
+  }
   const sec = el.closest('[data-sheet]');
   const open = document.querySelector('[data-sheet].is-open');
   if (sec && sec === open) return;

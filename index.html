@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/scenery.css">
   <link rel="stylesheet" href="css/utilities.css">
+  <link rel="stylesheet" href="css/desktop.css">
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -51,6 +52,16 @@
         <svg class="campfire__spark campfire__spark--3" viewBox="-7 -10 14 20" focusable="false"><path d="M0,-8 C3.2,-3 5.2,0.5 5.2,3.2 A5.2,5.2 0 0 1 -5.2,3.2 C-5.2,0.5 -3.2,-3 0,-8Z"/></svg>
         <svg class="campfire__spark campfire__spark--4" viewBox="-7 -10 14 20" focusable="false"><path d="M0,-8 C3.2,-3 5.2,0.5 5.2,3.2 A5.2,5.2 0 0 1 -5.2,3.2 C-5.2,0.5 -3.2,-3 0,-8Z"/></svg>
       </div>
+    </div>
+  </div>
+
+  <!-- (Fase 9) La carga (AV-carga / AW-Carga): el logo de la app mientras se arma FrostPom. Se va sola
+       cuando main.js termina de arrancar (html.is-ready). Sin textos: aún no se sabe el idioma. -->
+  <div class="boot-load" id="bootLoad" aria-hidden="true">
+    <div class="boot-load__col">
+      <span class="boot-load__halo"><img class="boot-load__logo" src="assets/icons/icon-512.png" width="160" height="160" alt="" decoding="async"></span>
+      <b class="boot-load__name">FrostPom</b>
+      <span class="boot-load__bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
     </div>
   </div>
 
@@ -159,15 +170,17 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5h14l-1.3 11.5H6.3zM9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>
               <span class="shop-btn__hungry" id="shopHungry" hidden aria-hidden="true">!</span>
             </button>
-            <!-- v4.4.1: "Siempre encima": el reloj en una ventanita encima de las demás (computador; js/ui/pip.js) -->
-            <button type="button" class="pin-btn" id="pinBtn" aria-pressed="false" hidden></button>
           </div>
 
           <!-- (v6.0.0) Los sonidos, en una fila de chips de cristal (Liquid Glass) que se desliza de lado.
                El primero (Silencio) es el botón de siempre; los demás los pone js/ui/sound.js. -->
-          <div class="ambient-row" id="ambientChips" role="group" aria-label="Sonido ambiente">
-            <button type="button" class="ambient-chip ae-lq" id="ambientBtn" aria-pressed="true">Silencio</button>
-          </div>
+          <!-- (Fase 9) En el escritorio la fila es una tarjeta con título y los chips en varias filas (AW-Enfocar) -->
+          <section class="ambient-card" aria-labelledby="h-ambient">
+            <h2 class="ambient-card__title" id="h-ambient">Sonido ambiente</h2>
+            <div class="ambient-row" id="ambientChips" role="group" aria-labelledby="h-ambient">
+              <button type="button" class="ambient-chip ae-lq" id="ambientBtn" aria-pressed="true">Silencio</button>
+            </div>
+          </section>
 
           <!-- (v6.0.0) El panel del reproductor (Liquid Glass): la fase y el XP, el avance de la sesión y tres botones.
                A la izquierda la duración (en reposo) o las opciones (durante la sesión), en el centro el botón dorado
@@ -202,6 +215,8 @@
             </div>
             <!-- Debajo, mientras estudias: guardar lo que llevas -->
             <button type="button" class="link-btn player__finish" id="finishBtn" hidden>Terminar y guardar sesión</button>
+            <!-- (Fase 9) En el escritorio, en reposo: el atajo del teclado (AW-Enfocar) -->
+            <p class="player__kbd" id="kbdHint">Atajo: barra espaciadora para empezar o pausar</p>
           </section>
 
           <!-- El clima de tu polo y su salud -->
@@ -287,6 +302,19 @@
             </div>
 
           </section>
+
+          <!-- (Fase 9) Solo en el escritorio: el resumen de hoy (AW-Enfocar «Tu polo hoy») -->
+          <section class="polo-today" id="poloToday" aria-labelledby="h-polo-hoy">
+            <h2 class="polo-today__title" id="h-polo-hoy">Tu polo hoy</h2>
+            <div class="polo-today__row">
+              <a class="polo-today__cell" href="#/progreso"><b class="polo-today__n" id="poloTodayMin">0 min</b><span class="polo-today__sub" id="poloTodaySessions">0 sesiones</span></a>
+              <div class="polo-today__cell"><span class="polo-today__n"><img class="pic pic--fuego" src="assets/icons/fuego.webp" width="22" height="22" alt="" aria-hidden="true"><b id="poloTodayStreak">0</b></span><span class="polo-today__sub">días de racha</span></div>
+              <div class="polo-today__cell"><span class="polo-today__n" id="poloTodayWeather"></span><span class="polo-today__sub">clima en tu polo</span></div>
+            </div>
+          </section>
+          <!-- v4.4.1: "Siempre encima": el reloj en una ventanita encima de las demás (computador; js/ui/pip.js).
+               (Fase 9) Un botón ancho al final de la columna derecha (AW-Enfocar). -->
+          <button type="button" class="pin-btn" id="pinBtn" aria-pressed="false" hidden></button>
         </div>
       </section>
 
@@ -361,7 +389,7 @@
             </section>
 
             <!-- (v6.0.0) Todos los rangos: se abre con la flecha de la tarjeta del rango -->
-            <section class="prog__block" aria-labelledby="h-rangos" data-sheet="Rangos" data-sheet-icon="trofeo">
+            <section class="prog__block" aria-labelledby="h-rangos" data-sheet="Rangos" data-dk-win data-sheet-icon="trofeo">
               <div class="prog__head">
                 <h2 class="prog__title" id="h-rangos">Todos los rangos</h2>
               </div>
@@ -386,8 +414,17 @@
           </div>
           <span class="ae-pill board-left" id="boardLeft" hidden></span>
         </div>
-        <div class="board-info" id="boardInfo" hidden>
-          <p class="notice" id="boardNotice"></p>
+        <!-- (Fase 9) En el escritorio, una columna a la derecha: tu puesto y cómo funciona (AW-Ranking).
+             En el celular la columna no existe (display: contents) y «Cómo funciona» se abre con la (i). -->
+        <div class="board-side">
+          <section class="board-me" id="boardMe" aria-labelledby="h-board-me" hidden>
+            <h2 class="board-me__title" id="h-board-me">Tu participación</h2>
+            <div class="board-me__body" id="boardMeBody"></div>
+          </section>
+          <div class="board-info" id="boardInfo" hidden>
+            <h2 class="board-info__title">Cómo funciona</h2>
+            <p class="notice" id="boardNotice"></p>
+          </div>
         </div>
         <div id="boardSoon"></div>
         <div class="podium" id="podium"></div>
@@ -440,7 +477,7 @@
           </div>
 
           <div class="col">
-          <section class="panel ord-2" aria-labelledby="h-resumen" data-sheet="Resumen" data-sheet-icon="medalla">
+          <section class="panel ord-2" aria-labelledby="h-resumen" data-sheet="Resumen" data-dk-win data-sheet-icon="medalla">
             <div class="panel__head"><h2 class="panel__title" id="h-resumen">Resumen</h2></div>
             <dl class="stats" id="statsGrid"></dl>
           </section>
@@ -473,8 +510,13 @@
           <a class="ae-pill ae-back" href="#/perfil" id="settingsBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>Perfil</a>
           <h1 class="view__title" id="h-ajustes">Ajustes</h1>
         </div>
+        <!-- (Fase 9) En el escritorio, Ajustes en dos páginas que caben sin desplazar (AW-Ajustes-cuenta, AW-Ajustes-reloj) -->
+        <div class="set-tabs" role="group" aria-label="Ajustes">
+          <button class="set-tabs__btn" type="button" id="setTabCuenta" aria-controls="setColCuenta" aria-pressed="true">Tu cuenta</button>
+          <button class="set-tabs__btn" type="button" id="setTabReloj" aria-controls="setColReloj" aria-pressed="false">Reloj y sonido</button>
+        </div>
         <div class="settings-grid">
-          <div class="col">
+          <div class="col" id="setColCuenta">
           <section class="panel ord-1" aria-labelledby="h-cuenta">
             <h2 class="panel__title" id="h-cuenta">Tu cuenta</h2>
             <p class="panel__text" id="accStatus"></p>
@@ -545,7 +587,7 @@
           </section>
           </div>
 
-          <div class="col">
+          <div class="col" id="setColReloj">
           <section class="panel ord-2 panel--premium" aria-labelledby="h-premium">
             <h2 class="panel__title" id="h-premium"><span class="crown-inline"><img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true"></span> FrostPom Premium</h2>
             <p class="panel__text" id="premiumStatus"></p>
@@ -582,7 +624,7 @@
             </div>
           </section>
           <!-- En el celular, cada lista se abre como ventana desde su píldora; en pantallas grandes se ve aquí -->
-          <section class="panel ord-3" aria-labelledby="h-ambiente" data-sheet="Sonido de concentración" data-sheet-icon="musica" data-sheet-style="bottom">
+          <section class="panel ord-3" aria-labelledby="h-ambiente" data-sheet="Sonido de concentración" data-dk-win data-sheet-icon="musica" data-sheet-style="bottom">
             <div class="panel__head"><h2 class="panel__title" id="h-ambiente">Sonido de concentración</h2></div>
             <div class="sound-grid" id="ambientGrid" role="radiogroup" aria-label="Sonido de concentración"></div>
             <div class="volume">
@@ -590,7 +632,7 @@
               <input type="range" id="ambientVol" min="0" max="100" step="5">
             </div>
           </section>
-          <section class="panel ord-3" aria-labelledby="h-tono" data-sheet="Tono al terminar" data-sheet-icon="nota" data-sheet-style="bottom">
+          <section class="panel ord-3" aria-labelledby="h-tono" data-sheet="Tono al terminar" data-dk-win data-sheet-icon="nota" data-sheet-style="bottom">
             <div class="panel__head"><h2 class="panel__title" id="h-tono">Tono al terminar</h2></div>
             <div class="sound-grid sound-grid--tones" id="toneGrid" role="radiogroup" aria-label="Tono de los avisos"></div>
           </section>
