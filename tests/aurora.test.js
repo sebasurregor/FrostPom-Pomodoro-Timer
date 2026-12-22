@@ -289,3 +289,21 @@ test('Propuestas aprobadas y guía de diseño: entrada, 2 pasos, cuenta creada, 
   for (const f of ['chest', 'keypad', 'notify-ask', 'welcome', 'icons']) assert.match(sw, new RegExp(`'\\./js/ui/${f}\\.js'`), f);
   assert.match(sw, /cofre-tapa\.webp/);
 });
+
+test('Fase 8b: fondos de noche ártica (FONDOS-NOCHE.md, niveles A, C′ y C)', () => {
+  const night = read('js/ui/night.js');
+  assert.match(night, /export function mountGateNight/);
+  assert.match(night, /export function mountCalmNight/);
+  assert.doesNotMatch(night, /style=/, 'sin style="…" (la política de seguridad solo deja CSSOM)');
+  assert.match(night, /dataset\.theme === 'dark' && !!route && route !== 'enfocar'/, 'nivel C: solo con tema oscuro y fuera de Enfocar');
+  assert.match(read('service-worker.js'), /'\.\/js\/ui\/night\.js'/);
+  const tokens = read('css/tokens.css');
+  for (const k of ['sky', 'soft', 'veil', 'stars', 'flakes']) assert.ok(tokens.includes(`--night-${k}:`), `--night-${k}`);
+  const sc = read('css/scenery.css');
+  assert.match(sc, /\.gate-scene__art::after \{[^}]*var\(--night-veil\)/, 'el velo del nivel A');
+  assert.match(sc, /\.campfire \{[^}]*z-index: 1/, 'la fogata va encima del velo');
+  assert.match(sc, /\.reduce-motion :is\(\.campfire__spark, \.campfire__smoke\) \{ display: none; \}/, 'menos animaciones: sin chispas ni humo');
+  assert.match(sc, /\.perf-lite \.gate-live \{ display: none; \}/, 'modo liviano: sin aurora viva');
+  assert.match(sc, /\.reduce-motion :is\(\.calm__snow, \.night-sky__flakes\), \.perf-lite/, 'sin nieve con menos animaciones o en modo liviano');
+  assert.match(read('js/ui/scenery.js'), /!html\.classList\.contains\('night-calm'\)/, 'la nieve del paisaje no gasta mientras no se ve');
+});

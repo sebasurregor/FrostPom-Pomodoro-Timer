@@ -9,7 +9,7 @@
  */
 // (v6.0.0) Durante el rediseño Aurora cada fase cambia el número de -dev, así el navegador no se queda
 // con los estilos viejos guardados. Al terminar (Fase 10) vuelve a ser la versión de la app.
-const VERSION = '6.0.0-dev.12';
+const VERSION = '6.0.0-dev.13';
 const CACHE = `frostpom-${VERSION}`;
 const PRECACHE = [
   './',
@@ -37,6 +37,7 @@ const PRECACHE = [
   './js/billing.js',
   './js/ui/theme.js',
   './js/ui/gate-snow.js',
+  './js/ui/night.js',
   './js/ui/snow.js',
   './js/ui/password.js',
   './js/ui/sheets.js',

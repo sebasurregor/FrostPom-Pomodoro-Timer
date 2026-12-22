@@ -37,6 +37,7 @@ import { resumeOAuth } from './ui/oauth-ui.js';
 import { t, translateDom, isSpanish } from './i18n.js';
 import { applyTheme } from './ui/theme.js';
 import { mountGateSnow } from './ui/gate-snow.js';
+import { mountGateNight } from './ui/night.js';
 import { initSheets, renderSheetTiles } from './ui/sheets.js';
 import { initPip } from './ui/pip.js';
 import { bootBoard } from './ui/board-ui.js';
@@ -276,6 +277,7 @@ function boot() {
   initPerf(); // (v5.1.0) modo liviano en celulares modestos (antes de armar el paisaje y la nieve)
   translateDom(); // textos fijos del HTML en el idioma elegido (antes de pintar)
   legalInLanguage(); // (QA-010) las páginas legales se abren en su versión en inglés si la app no está en español
+  mountGateNight(); // (Fase 8b) la aurora viva y las estrellas de la entrada, debajo de la nieve
   mountGateSnow(); // nevada suave de la pantalla de entrada
   watchTyping(); // en el celular, el paisaje se queda quieto mientras escribes
   initSheets(); // (v4.3) en el celular, varias secciones se abren como ventana

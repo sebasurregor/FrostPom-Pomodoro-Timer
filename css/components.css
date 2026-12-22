@@ -3160,6 +3160,8 @@ html[data-theme="dark"] .switch__ui { background: rgba(255, 255, 255, 0.16); }
 .switch input:checked + .switch__ui::after, .switch input:checked ~ .switch__ui::after { transform: translateX(20px); }
 .switch input:focus-visible ~ .switch__ui { outline: 3px solid var(--gold); outline-offset: 3px; }
 .switch input:disabled ~ .switch__ui { opacity: 0.45; }
+/* (Fase 8b) En árabe el botón descansa a la derecha: encendido se salía del interruptor y tapaba el texto */
+[dir="rtl"] .switch__ui::after { left: auto; right: 3px; }
 [dir="rtl"] .switch input:checked ~ .switch__ui::after, [dir="rtl"] .switch input:checked + .switch__ui::after { transform: translateX(-20px); }
 .switch + .switch { border-top: 1px solid rgba(13, 35, 70, 0.10); }
 html[data-theme="dark"] .switch + .switch { border-top-color: rgba(255, 255, 255, 0.10); }
@@ -3299,7 +3301,7 @@ html[data-theme] #view-perfil .profile-card__flagbtn { color: var(--card-muted);
 /* =====================================================================
    (v6.0.0) Aurora: Acceso (A-01 a A-13) — AV-iniciar-sesion, AV-crear-cuenta, AV-codigo,
    AV-hola-de-nuevo, AV-foto. Tema claro: aurora clara sin el dibujo; tema oscuro: noche ártica
-   (aquí va la base; las estrellas y la nieve de la Fase 8b se suman encima).
+   (nivel C′, Fase 8b: --night-soft en tokens.css, con estrellas y nieve).
    ===================================================================== */
 .gate-open .gate-scene__art { display: none; }
 .gate-scene, html[data-theme] .gate-scene {
@@ -3309,13 +3311,9 @@ html[data-theme] #view-perfil .profile-card__flagbtn { color: var(--card-muted);
     radial-gradient(80% 50% at 50% 104%, rgba(181, 217, 255, 0.85), transparent 70%),
     linear-gradient(180deg, #E8F2FF 0%, #F6F9FF 52%, #E3EEFF 100%);
 }
-html[data-theme="dark"] .gate-scene {
-  background:
-    radial-gradient(60% 30% at 20% 12%, rgba(75, 224, 176, 0.20), transparent 70%),
-    radial-gradient(50% 30% at 85% 30%, rgba(155, 120, 255, 0.22), transparent 70%),
-    radial-gradient(80% 40% at 50% 100%, rgba(70, 130, 255, 0.22), transparent 70%),
-    linear-gradient(180deg, #0B1632 0%, #121E44 55%, #1A2550 100%);
-}
+html[data-theme="dark"] .gate-scene { background: var(--night-soft); }
+html[data-theme="dark"] .gate-stars { display: block; }
+html.gate-entry[data-theme] .gate-stars { display: none; } /* la entrada muestra el dibujo, que trae las suyas */
 
 /* La pantalla entera es la ventana: sin caja blanca, con el contenido en columna */
 .dlg.dlg--gate { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; }
@@ -3721,7 +3719,6 @@ html.reduce-motion .orbit__tile--prov { transform: translate(54px, -10px) scale(
 
 /* ---------- Entrada: dibujo arriba, botones a la altura del pulgar ---------- */
 html.gate-entry .gate-scene__art { display: block; }
-html.gate-entry .gate-scene__art::after { background: linear-gradient(180deg, rgba(4, 10, 24, 0) 40%, rgba(4, 10, 24, 0.72) 78%); }
 .gate--entry .dlg__box.gate-box { justify-content: flex-end; --gate-ink: #FFFFFF; --gate-muted: #DCE6F6; }
 .gate--entry .gate-head { display: none; }
 .gate--entry .dlg__body { flex: 0 0 auto; }
@@ -3960,7 +3957,7 @@ html.reduce-motion .chest__aura, html.reduce-motion .chest__beams, html.reduce-m
 @media (prefers-reduced-motion: reduce) { .chest *, .chest-chip * { animation: none !important; } .chest.is-open .chest__lid, .chest.is-open .chest__base { opacity: 0; } .chest.is-open .chest__gem { opacity: 1; } }
 
 /* ---------- Personalizar con teclado (AN-personalizar) ---------- */
-.dlg.dlg--keypad { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0; background: #0E1B40; color: #FFFFFF; }
+.dlg.dlg--keypad { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--night-stars), var(--night-soft); color: #FFFFFF; }
 .dlg--keypad .dlg__box { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 440px; height: 100%; max-height: none; margin: 0 auto; padding: calc(var(--safe-t, 0px) + 12px) 16px calc(var(--safe-b, 0px) + 18px); background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow-y: auto; }
 .dlg--keypad .dlg__back { position: static; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 255, 255, 0.1); color: #FFFFFF; }
 .dlg--keypad .dlg__body { flex: 1 0 auto; display: grid; align-content: start; gap: 14px; margin: 0; }
@@ -4128,8 +4125,13 @@ html[data-theme="dark"] .ico--yes { color: #8FF0C9; }
 html[data-theme="dark"] .hist .icon-btn { color: #A9B8D2; }
 /* 7. Nada se repite para siempre en el tablero: el paisaje de fondo se queda quieto */
 body[data-route="progreso"] #scenery * { animation-play-state: paused !important; }
-.dlg--welcome .night-sky__snow, .dlg--welcome .night-sky__moon { display: none; }
-.dlg--welcome .night-sky__hills { opacity: 0.5; }
+/* (Fase 8b) Nivel C′ en la bienvenida, el widget, la cuenta creada, los XP y la subida de rango: el degradado
+   con brillos de aurora, estrellas y nieve ligera, sin luna ni montañas. La racha, el cofre y las gemas
+   conservan su propia noche. */
+.dlg.dlg--welcome, .dlg.dlg--rankup:not(.dlg--streak, .dlg--chest, .dlg--gems) { background: var(--night-soft); }
+.dlg--welcome .night-sky > :is(.night-sky__aurora, .night-sky__moon, .night-sky__hills, .night-sky__snow),
+.dlg--rankup:not(.dlg--streak, .dlg--chest, .dlg--gems) .night-sky > :is(.night-sky__aurora, .night-sky__moon, .night-sky__hills, .night-sky__snow) { display: none; }
+.dlg:is(.dlg--streak, .dlg--chest, .dlg--gems) .night-sky__flakes { display: none; }
 /* Entrada (celular de pie): el dibujo sube para que la fogata quede arriba y los botones abajo */
 @media (max-width: 899px) and (orientation: portrait) {
   html.gate-entry .gate-scene__art { transform: translateY(-37vh); }
@@ -4244,10 +4246,7 @@ html[data-theme="dark"] #view-ajustes .switch__text small { color: #A9B8D2; }
    Se desvanece cuando la app ya arrancó (main.js pone html.is-ready). No recibe toques. */
 .boot-load {
   position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; pointer-events: none;
-  background:
-    radial-gradient(60% 30% at 20% 12%, rgba(75, 224, 176, 0.18), transparent 70%),
-    radial-gradient(50% 30% at 85% 30%, rgba(155, 120, 255, 0.22), transparent 70%),
-    linear-gradient(180deg, #0B1632 0%, #121E44 55%, #1A2550 100%);
+  background: var(--night-stars), var(--night-soft);
   color: #EAF1FB; transition: opacity 320ms ease, visibility 0s linear 320ms;
 }
 .is-ready .boot-load { opacity: 0; visibility: hidden; }
@@ -4280,3 +4279,15 @@ html[data-theme="dark"] #view-ajustes .switch__text small { color: #A9B8D2; }
 @keyframes boot-seg { 0%, 8% { background: rgba(255, 255, 255, 0.12); } 30%, 70% { background: var(--c); } 100% { background: rgba(255, 255, 255, 0.12); } }
 @media (prefers-reduced-motion: reduce) { .boot-load .boot-load__bar i { animation: none; background: var(--c); opacity: 0.85; } .boot-load { transition: none; } }
 html.reduce-motion .boot-load .boot-load__bar i { animation: none; background: var(--c); opacity: 0.85; }
+
+/* =====================================================================
+   (v6.0.0) Aurora · Fase 8b: la interfaz de noche (FONDOS-NOCHE.md, «La interfaz de noche»)
+   ===================================================================== */
+/* Las dos páginas de Ajustes (Tu cuenta / Reloj y sonido) son solo del escritorio (desktop.css) */
+.set-tabs { display: none; }
+/* Lo elegido va en píldora blanca con tinta: la sección actual del menú se leía azul sobre azul */
+html[data-theme="dark"] .tabs .tab[aria-current="page"] { background: #F4F7FC; color: #0D2346; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); }
+html[data-theme="dark"] .hud .chip-stat--crown, html[data-theme="dark"] .hud .chip-stat--crown.is-active { --text: #EAF1FB; color: #EAF1FB; }
+/* Sobre la noche tranquila los títulos se leen solos: ya no necesitan su cápsula oscura */
+html.night-calm[data-theme="dark"] .prog__head .prog__title:not([data-sheet] .prog__title),
+html.night-calm[data-theme="dark"] .psec-head__title { padding-inline: 0; background: none; }

@@ -298,7 +298,7 @@
      el formulario en un panel de cristal a la izquierda y el dibujo de la noche ártica a la derecha
      ===================================================================== */
   .gate-open .gate-scene__art { display: block; left: calc((100vw - var(--w)) * 0.62); }
-  .gate-open .gate-scene__art::after { background: rgba(4, 10, 24, 0.10); }
+  html[data-theme] .gate-stars { display: none; } /* aquí se ve el dibujo (nivel A), que trae las suyas */
   .dlg--gate .dlg__box.gate-box {
     width: clamp(400px, 31vw, 460px); max-width: none; height: calc(100dvh - 56px);
     margin: 28px auto 28px 28px; padding: 18px 22px 22px;
@@ -310,7 +310,7 @@
   html[data-theme="dark"] .dlg--gate .dlg__box.gate-box { --gate-glass: rgba(16, 26, 52, 0.78); }
   /* La entrada: el dibujo se ve completo (sin la sombra de abajo del celular) y el panel siempre es de noche */
   html.gate-entry .gate-scene__art { transform: none; }
-  html.gate-entry .gate-scene__art::after, html.gate-entry .gate-scene::after { background: rgba(4, 10, 24, 0.10); }
+  html.gate-entry .gate-scene::after { display: none; }
   .gate--entry .dlg__box.gate-box { --gate-glass: rgba(16, 26, 52, 0.80); --gate-line: rgba(255, 255, 255, 0.14); justify-content: center; }
   .gate--entry .gate-top { margin-bottom: auto; }
   .gate--entry .dlg__footer, .gate--entry .entry__legal { margin-top: auto; }

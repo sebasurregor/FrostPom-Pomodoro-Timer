@@ -5,6 +5,7 @@ import * as G from '../game.js';
 import { $, $$, h, fmtInt } from './dom.js';
 import { weatherFor, weatherLabel } from '../weather.js';
 import { emblem } from './emblems.js';
+import { mountCalmNight } from './night.js';
 import * as scenery from './scenery.js';
 import { avatarContent } from './widgets.js';
 import { pic } from './pics.js';
@@ -79,4 +80,5 @@ export function updatePhase() {
 
 export function bindHUD() {
   scenery.mount($('#scenery'));
+  mountCalmNight(); // (Fase 8b) el fondo de noche de Progreso, Ranking, Perfil y Ajustes (tema oscuro)
 }

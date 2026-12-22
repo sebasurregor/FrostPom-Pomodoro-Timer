@@ -353,7 +353,7 @@ export function mount(container) {
   snow = createSnow(rootEl, {
     weather: rootEl.dataset.weather,
     className: 'scenery__snow',
-    active: () => !html.classList.contains('gate-open') && !html.classList.contains('dlg-open') && !html.classList.contains('sheet-full') && !html.hasAttribute('data-typing'),
+    active: () => !html.classList.contains('night-calm') && !html.classList.contains('gate-open') && !html.classList.contains('dlg-open') && !html.classList.contains('sheet-full') && !html.hasAttribute('data-typing'),
   });
 }
 

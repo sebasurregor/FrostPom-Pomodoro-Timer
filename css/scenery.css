@@ -319,68 +319,101 @@
   --h: max(100vh, calc(100vw * var(--ah) / var(--aw)));
   position: absolute; width: var(--w); height: var(--h);
   left: calc((100vw - var(--w)) * 0.72); top: calc((100vh - var(--h)) * 0.5);
+  isolation: isolate; /* la fogata va encima del velo, pero debajo de la sombra de los botones */
 }
-.gate-scene__img, .campfire { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.gate-scene__art::after { content: ''; position: absolute; inset: 0; background: rgba(4, 10, 24, 0.42); }
+.gate-scene__img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* El velo: más oscuro arriba y abajo, suave en el medio (FONDOS-NOCHE.md) */
+.gate-scene__art::after { content: ''; position: absolute; inset: 0; background: var(--night-veil); }
 
-/* La fogata: llama (cuerpo naranja + centro amarillo), brillo en la nieve y gotitas de fuego que suben. Cada parte es su propia capa, ubicada en % sobre el dibujo de 1920 × 1072: así se anima
-   con transform/opacity sin volver a pintar nada. */
-.campfire { pointer-events: none; }
-.campfire > *, .campfire__body, .campfire__core { position: absolute; display: block; overflow: visible; }
-.campfire__body { inset: 0; width: 100%; height: 100%; }
-.campfire__body path { fill: #F88F2E; stroke: #E46C1E; stroke-width: 4; stroke-linejoin: round; }
-.campfire__core path { fill: #FBCC56; }
-.campfire__spark path { fill: #F88F2E; stroke: #E46C1E; stroke-width: 2; }
+/* (Fase 8b) Nivel A · lo que vive sobre el dibujo: la aurora que respira, los rayos, las estrellas y la estrella
+   fugaz (js/ui/night.js). Va debajo de la capa oscura; la fogata, encima, para que brille. */
+.gate-live, .gate-live__tall, .gate-live__wide { position: absolute; inset: 0; }
+.gate-live__tall { display: none; }
+.gate-live .sc-aurora { mix-blend-mode: screen; }
+/* Su brillo cuando está quieta (con la animación manda el de sus cuadros) */
+.gate-live .sc-aurora--green { opacity: 0.42; }
+.gate-live .sc-aurora--violet { opacity: 0.3; }
+.gate-rays {
+  position: absolute; left: 30%; top: 8%; width: 62%; height: 34%; overflow: hidden; mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent);
+}
+.gate-rays i {
+  position: absolute; left: -20%; top: 0; width: 140%; height: 100%;
+  background: repeating-linear-gradient(90deg, rgba(150, 255, 205, 0) 0, rgba(150, 255, 205, 0.13) 14px, rgba(150, 255, 205, 0) 28px, rgba(150, 255, 205, 0) 46px);
+  animation: gate-rays 16s ease-in-out infinite alternate;
+}
+@keyframes gate-rays { 0% { transform: translateX(-6%); opacity: 0.5; } 50% { opacity: 1; } 100% { transform: translateX(6%); opacity: 0.5; } }
+.gate-shoot { left: 78%; top: 9%; }
+/* Las estrellas del nivel C′ (el acceso en el celular con tema oscuro, sin el dibujo) */
+.gate-stars { display: none; position: absolute; inset: 0; background: var(--night-stars); }
+
+/* La fogata (dibujos del autor), justo encima de la pintada: la caja mide lo que la llama y todo lo de
+   adentro va en % de ella. La llama nunca baja del 100 %, para que la pintada no asome. */
+.campfire { position: absolute; z-index: 1; left: 70.807%; bottom: 24.254%; width: 4.74%; aspect-ratio: 75 / 104; pointer-events: none; }
+.campfire > * { position: absolute; display: block; }
+.campfire__flame { left: 0; bottom: 0; width: 100%; height: auto; transform-origin: 50% 100%; animation: sc-flick 0.9s ease-in-out infinite; }
+.campfire__core { left: 20%; bottom: 3%; width: 60%; height: auto; transform-origin: 50% 100%; animation: sc-core 1.15s ease-in-out infinite; }
 .campfire__glow {
-  left: 63.4375%; top: 67.3507%; width: 19.7917%; height: 14.5522%;
-  border-radius: var(--r-round);
-  background: radial-gradient(closest-side, rgba(255, 179, 71, 0.75), rgba(255, 154, 60, 0.25) 55%, rgba(255, 154, 60, 0));
-  mix-blend-mode: screen;
-  will-change: transform, opacity;
+  left: -300%; bottom: -217%; width: 700%; aspect-ratio: 1; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(255, 166, 77, 0.55), rgba(255, 140, 60, 0.22) 45%, rgba(255, 140, 60, 0));
   animation: fire-glow 2.3s ease-in-out infinite;
 }
-@keyframes fire-glow {
-  0%, 100% { opacity: 0.55; transform: scale(1); }
-  50% { opacity: 0.85; transform: scale(1.08); }
+@keyframes fire-glow { 0%, 100% { opacity: 0.72; transform: scale(1); } 33% { opacity: 0.86; transform: scale(0.97); } 55% { opacity: 1; transform: scale(1.07); } }
+.campfire__ground {
+  left: -150%; bottom: -16%; width: 400%; aspect-ratio: 4 / 1; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(255, 196, 120, 0.5), rgba(255, 196, 120, 0));
+  animation: fire-glow 2.3s ease-in-out 0.3s infinite;
 }
-.campfire__flame {
-  left: 70.5208%; top: 63.9925%; width: 5.625%; height: 12.6866%;
-  transform-origin: 50% 97.4%; will-change: transform;
-  animation: fire-flicker 1.7s ease-in-out infinite;
+.campfire__smoke {
+  left: 20%; bottom: 95%; width: 60%; aspect-ratio: 1; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, rgba(205, 215, 235, 0.3), rgba(205, 215, 235, 0));
+  animation: fire-smoke 3.4s ease-out infinite;
 }
-/* La llama nunca se hace más pequeña que la del dibujo: solo crece, se estira y se mece */
-@keyframes fire-flicker {
-  0%, 100% { transform: scale(1, 1) skewX(0deg); }
-  22% { transform: scale(1.03, 1.08) skewX(-1deg); }
-  48% { transform: scale(1.015, 1.03) skewX(0.6deg); }
-  74% { transform: scale(1.04, 1.1) skewX(1deg); }
+.campfire__smoke--2 { left: 10%; animation-delay: 1.7s; }
+@keyframes fire-smoke { 0% { transform: translate(0, 0) scale(0.6); opacity: 0; } 25% { opacity: 0.6; } 100% { transform: translate(30%, -260%) scale(2.2); opacity: 0; } }
+.campfire__spark {
+  width: 9%; aspect-ratio: 1; border-radius: 50%; background: #FFD36A; box-shadow: 0 0 4px 1px rgba(255, 170, 60, 0.9);
+  opacity: 0; animation: fire-spark 1.9s ease-out infinite;
 }
-.campfire__core {
-  left: 24.074%; top: 36.765%; width: 51.852%; height: 55.147%;
-  transform-origin: 50% 97.3%; will-change: transform;
-  animation: fire-core 0.85s ease-in-out infinite alternate;
+.campfire__spark--1 { left: 42%; bottom: 62%; --dx: -260%; }
+.campfire__spark--2 { left: 58%; bottom: 70%; --dx: 320%; animation-delay: 0.52s; background: #FFB347; }
+.campfire__spark--3 { left: 35%; bottom: 55%; --dx: -120%; animation-delay: 0.98s; background: #FFE08A; }
+.campfire__spark--4 { left: 62%; bottom: 60%; --dx: 180%; animation-delay: 1.42s; background: #FF9A3C; }
+@keyframes fire-spark { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 12% { opacity: 1; } 100% { transform: translate(var(--dx), -1900%) scale(0.35); opacity: 0; } }
+/* "Menos animaciones": la fogata queda encendida pero quieta, sin chispas ni humo; los rayos, quietos */
+.reduce-motion :is(.campfire__flame, .campfire__core, .campfire__glow, .campfire__ground, .gate-rays i) { animation: none; }
+.reduce-motion :is(.campfire__spark, .campfire__smoke) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.campfire__flame, .campfire__core, .campfire__glow, .campfire__ground, .gate-rays i) { animation: none; }
+  :is(.campfire__spark, .campfire__smoke) { display: none; }
 }
-@keyframes fire-core {
-  from { transform: scale(0.9, 0.84); }
-  to { transform: scale(1.05, 1.08); }
+
+/* =====================================================================
+   (Fase 8b) Nivel C: Progreso, Ranking, Perfil y Ajustes con tema oscuro (html.night-calm, js/ui/night.js)
+   ===================================================================== */
+.calm { display: none; position: absolute; inset: 0; overflow: hidden; background: var(--night-stars), var(--night-sky); }
+.night-calm .calm { display: block; }
+.night-calm .scenery > :not(.calm):not(.scenery__snow) { display: none; }
+.night-calm .scenery__snow { visibility: hidden; }
+.calm__aurora { position: absolute; left: -10%; top: -40px; width: 120%; height: 300px; mix-blend-mode: screen; opacity: 0.8; animation: calm-aurora 16s ease-in-out infinite alternate both; }
+@keyframes calm-aurora { 0% { transform: translateX(-4%) scaleY(0.92); opacity: 0.55; } 100% { transform: translateX(4%) scaleY(1.08); opacity: 1; } }
+.calm__sea { position: absolute; left: 0; right: 0; bottom: 0; height: 136px; border-top: 1px solid rgba(120, 160, 230, 0.22); background: linear-gradient(180deg, #0D1C41, #0A1636); }
+.calm__berg { position: absolute; left: 8%; bottom: 124px; --d: 18px; animation: sc-drift 46s ease-in-out infinite alternate; }
+.calm__berg--b { left: auto; right: 10%; bottom: 129px; --d: -12px; animation-duration: 58s; }
+.calm__berg svg { display: block; }
+.calm__bob { animation: sc-bob 5.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.calm__berg--b .calm__bob { animation-delay: -2s; }
+.calm__glint { position: absolute; left: 12%; top: calc(100% + 4px); width: 76%; height: 1.5px; border-radius: 2px; background: rgba(150, 190, 255, 0.6); animation: sc-glint 4s ease-in-out infinite; }
+.calm__berg--b .calm__glint { animation-delay: -1.6s; }
+/* Nieve muy ligera: una imagen de puntos que se repite cada 852 px y baja justo esa medida */
+.calm__snow, .night-sky__flakes { position: absolute; left: 0; right: 0; top: -852px; bottom: 0; background: var(--night-flakes); animation: calm-snow 30s linear infinite; }
+@keyframes calm-snow { to { transform: translateY(852px); } }
+.reduce-motion :is(.calm__aurora, .calm__berg, .calm__bob, .calm__glint), .perf-lite :is(.calm__aurora, .calm__berg, .calm__bob, .calm__glint) { animation: none; }
+.reduce-motion :is(.calm__snow, .night-sky__flakes), .perf-lite :is(.calm__snow, .night-sky__flakes) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.calm__aurora, .calm__berg, .calm__bob, .calm__glint) { animation: none; }
+  :is(.calm__snow, .night-sky__flakes) { display: none; }
 }
-.campfire__spark { width: 0.7292%; height: 1.8657%; opacity: 0; will-change: transform, opacity; animation: 2.6s ease-out infinite; }
-.campfire__spark--1 { left: 71.8229%; top: 63.153%; animation-name: fire-spark-1; animation-delay: 0s; }
-/* Las chispas suben y se desvían un poco a un lado (en % de su propio tamaño: escalan con el dibujo) */
-@keyframes fire-spark-1 { 0% { opacity: 0; transform: translate(0, 170%) scale(0.5); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-100%, -230%) scale(1.05); } }
-.campfire__spark--2 { left: 73.125%; top: 61.567%; animation-name: fire-spark-2; animation-delay: 0.7s; }
-@keyframes fire-spark-2 { 0% { opacity: 0; transform: translate(0, 170%) scale(0.5); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(42.86%, -230%) scale(1.05); } }
-.campfire__spark--3 { left: 74.1146%; top: 63.3396%; animation-name: fire-spark-3; animation-delay: 1.4s; }
-@keyframes fire-spark-3 { 0% { opacity: 0; transform: translate(0, 170%) scale(0.5); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(114.3%, -230%) scale(1.05); } }
-.campfire__spark--4 { left: 72.4479%; top: 64.3657%; animation-name: fire-spark-4; animation-delay: 2s; }
-@keyframes fire-spark-4 { 0% { opacity: 0; transform: translate(0, 170%) scale(0.5); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-42.86%, -230%) scale(1.05); } }
-/* "Menos animaciones": la fogata queda quieta, como en el dibujo original */
-.reduce-motion .campfire__flame, .reduce-motion .campfire__core, .reduce-motion .campfire__glow { animation: none; }
-.reduce-motion .campfire__spark { animation: none; opacity: 1; }
-/* El paisaje de entrar en el celular (de pie): un dibujo vertical, hecho para la pantalla
-   del teléfono, con la misma fogata animada. Se baja un poco: arriba queda cielo liso detrás de la
-   ventana, y debajo se ven la aurora y los animales (el hielo vacío de abajo se recorta). */
-.campfire__tall, .campfire__tall-core { display: none; }
 
 /* Nevada suave en la pantalla de entrada (js/ui/gate-snow.js; un solo <canvas>) */
 .gate-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -422,27 +455,11 @@
     --h: var(--gate-art-h);
     top: var(--gate-art-top);
   }
-  .gate-scene__art::after { background: rgba(4, 10, 24, 0.3); }
-  .campfire__flame { display: none; }
-  .campfire__tall {
-    display: block; left: 71.0709%; top: 59.472%; width: 5.2156%; height: 4.0373%;
-    background: url("../assets/scenes/fogata-llama.webp") center / 100% 100% no-repeat;
-    transform-origin: 50% 97%; will-change: transform;
-    animation: fire-flicker 1.7s ease-in-out infinite;
-  }
-  .campfire__tall-core {
-    display: block; position: absolute; left: 20%; top: 37.5%; width: 60%; height: 56.73%;
-    background: url("../assets/scenes/fogata-centro.webp") center / 100% 100% no-repeat;
-    transform-origin: 50% 97%; will-change: transform;
-    animation: fire-core 0.85s ease-in-out infinite alternate;
-  }
-  .campfire__glow { left: 64.5%; top: 60.37%; width: 18.36%; height: 4.66%; }
-  .campfire__spark { width: 0.676%; height: 0.539%; }
-  .campfire__spark--1 { left: 72.27%; top: 59.2%; }
-  .campfire__spark--2 { left: 73.48%; top: 58.7%; }
-  .campfire__spark--3 { left: 74.4%; top: 59.27%; }
-  .campfire__spark--4 { left: 72.86%; top: 59.59%; }
-  .reduce-motion .campfire__tall, .reduce-motion .campfire__tall-core { animation: none; }
+  /* La fogata y la aurora, en las medidas del dibujo vertical */
+  .campfire { left: 71.061%; bottom: 36.759%; width: 5.473%; }
+  .gate-live__tall { display: block; }
+  .gate-live__wide { display: none; }
+  .gate-rays { left: 40%; top: 9%; width: 58%; height: 20%; }
 }
 
 /* =====================================================================
@@ -484,5 +501,7 @@
 .perf-lite .sc-roast__strip { transform: translateX(-182.5px); }
 .perf-lite .sc-roast2__strip { transform: translateX(-349.6px); }
 /* La fogata de la entrada: sin chispas ni resplandor que late */
-.perf-lite .campfire__spark { display: none; }
-.perf-lite .campfire__glow { animation: none; opacity: 0.7; }
+.perf-lite :is(.campfire__spark, .campfire__smoke) { display: none; }
+.perf-lite :is(.campfire__glow, .campfire__ground) { animation: none; opacity: 0.8; }
+/* (Fase 8b) y sin aurora viva ni rayos: queda la pintada */
+.perf-lite .gate-live { display: none; }

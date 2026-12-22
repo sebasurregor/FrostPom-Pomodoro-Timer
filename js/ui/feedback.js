@@ -86,7 +86,8 @@ function nightSky() {
     h('span', { class: 'night-sky__stars night-sky__stars--b' }),
     h('span', { class: 'night-sky__moon' }),
     h('span', { class: 'night-sky__hills' }),
-    h('span', { class: 'night-sky__snow' }));
+    h('span', { class: 'night-sky__snow' }),
+    h('span', { class: 'night-sky__flakes' })); // (Fase 8b) nieve ligera
 }
 
 /**
