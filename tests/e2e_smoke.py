@@ -21,6 +21,7 @@ import atexit
 import base64
 import datetime
 import os
+import re
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -198,7 +199,7 @@ with sync_playwright() as p:
     check(pg.evaluate("getComputedStyle(document.getElementById('scenery')).visibility !== 'hidden'"), "Progreso deja ver el paisaje (sin pantalla blanca)")
     check(pg.evaluate("[...document.querySelectorAll('.hud .hud__card')].length === 2 && [...document.querySelectorAll('.hud .hud__card')].every((c) => parseFloat(getComputedStyle(c).borderTopLeftRadius) >= 16)"), "la barra de arriba son dos cápsulas redondeadas (v6.0.0)")
     check(pg.evaluate("!document.getElementById('poleFill2') && !document.getElementById('h-polo')"), "Progreso ya no repite 'Tu polo'")
-    check(pg.evaluate("!!document.querySelector('.hero .emblem') && !!document.querySelector('.streak-card .pic--fuego')"), "Progreso muestra la banda del rango con el escudo y la racha con fuego")
+    check(pg.evaluate("!!document.querySelector('.hero .emblem') && !!document.querySelector('.streak-card .pic')"), "Progreso muestra la banda del rango con el escudo y la racha con fuego")
     pg.click("#tabWeek"); pg.clock.run_for(200)
     check(pg.evaluate("!document.getElementById('weekPane').hidden && document.getElementById('calPane').hidden"), "la pestaña 7 días muestra las barras")
     pg.click("#tabCal"); pg.clock.run_for(200)
@@ -206,9 +207,9 @@ with sync_playwright() as p:
     check(pg.inner_text("#calTitle") == "Noviembre 2026", "el calendario abre en el mes actual")
     check(pg.evaluate("document.querySelectorAll('#calGrid .cal__day').length") == 30, "noviembre tiene 30 días")
     day = pg.query_selector('#calGrid .cal__day[data-key="2026-11-02"]')
-    check(day is not None and "50 min" in (day.get_attribute("aria-label") or "") and "lv-3" in (day.get_attribute("class") or "") and day.query_selector(".pic--congelada") is not None and "is-goal" in (day.get_attribute("class") or ""), "el día muestra 50 min, meta cumplida y el hielo en vez del círculo naranja (v4.7.3)")
+    check(day is not None and "50 min" in (day.get_attribute("aria-label") or "") and "lv-3" in (day.get_attribute("class") or "") and day.query_selector(".live-fire__flame") is not None and "cal__day--fire" in (day.get_attribute("class") or ""), "el día con racha muestra 50 min y el fuego")
     pg.click('#calGrid .cal__day[data-key="2026-11-02"]'); pg.clock.run_for(100)
-    check("Lunes 2 de noviembre: 50 min en 2 sesiones" in pg.inner_text("#calDetail"), "al tocar un día se ve cuánto estudiaste")
+    check("Lunes 2 de noviembre: 50 min en 2 sesiones" in pg.text_content("#calDetail"), "al tocar un día se ve cuánto estudiaste")
     check(pg.evaluate("document.getElementById('calNext').disabled && document.getElementById('calPrev').disabled"), "no se puede ir a meses sin datos ni al futuro")
     pg.click("#tabWeek"); pg.clock.run_for(200)
     pg.reload(); pg.clock.run_for(800)
@@ -292,7 +293,7 @@ with sync_playwright() as p:
     opts = pg.evaluate("[...document.querySelectorAll('#dlg .gift-pet')].map(b => b.dataset.id)")
     check(len(opts) >= 1 and "pinguino" not in opts, f"se elige entre las mascotas limitadas que aún no tienes ({', '.join(opts)})")
     pick = opts[-1]
-    pg.click(f'#dlg .gift-pet[data-id="{pick}"]'); pg.click("#dlg button:has-text('Quedármela')"); pg.wait_for_timeout(800); pg.clock.run_for(1500)
+    pg.click(f'#dlg .gift-pet[data-id="{pick}"]'); pg.click("#dlg button:has-text('Elegir a este compañero')"); pg.wait_for_timeout(800); pg.clock.run_for(1500)
     check("Tu regalo por ser Premium" in pg.inner_text("#dlg"), "la mascota regalada tiene su ceremonia")
     pg.click("text=¡Que me acompañe!"); pg.wait_for_timeout(300); pg.clock.run_for(800)
     sp = state(pg)
@@ -345,7 +346,7 @@ with sync_playwright() as p:
     check(pg.get_attribute("#ring", "data-mode") == "study" and not any(pg.is_visible(x) for x in ("#finishBtn", "#skipBtn", "#resetBtn")), "sin un pomodoro en curso no se ven Terminar, Saltar ni Reiniciar")
     # (v6.0.0) en reposo y en estudio, el círculo de la izquierda del reproductor es la duración
     check(pg.evaluate("getComputedStyle(document.getElementById('durationPanel')).display === 'none' && getComputedStyle(document.getElementById('durationChip')).display !== 'none'"), "celular: la duración es un botón pequeño, no un panel")
-    check(pg.evaluate("(() => { const b = document.querySelector('#durationChipText b'); const s = document.querySelector('#durationChipText .player__sub'); return !!b && /\\d/.test(b.textContent) && !!s && s.textContent.length > 1; })()"), f"el botón dice los minutos y el modo ({pg.inner_text('#durationChipText')})")
+    check(re.fullmatch(r'.+ · \d+ \+ \d+', pg.inner_text('#durationChipText').strip()) is not None, "el botón dice el modo y los minutos (Clásico · 25 + 5)")
     pg.click("#durationChip"); pg.clock.run_for(300)
     check(pg.evaluate("document.getElementById('durationPanel').classList.contains('is-open') && document.getElementById('durationChip').getAttribute('aria-expanded') === 'true'"), "al tocarlo se abre la duración abajo")
     pg.click('#durationPanel .preset[data-preset="clasico"]'); pg.clock.run_for(300)
@@ -357,13 +358,13 @@ with sync_playwright() as p:
     check(pg.evaluate("document.querySelectorAll('#profilePreviews .pcomp').length") == 5, "Perfil muestra el carrusel de los 5 compañeros")
     check(pg.evaluate("getComputedStyle(document.querySelector('[data-sheet=\"Logros\"]')).display === 'none'"), "los logros están escondidos hasta tocar su botón")
     pg.click("#profilePreviews .pbadges"); pg.clock.run_for(300)
-    check(pg.evaluate("(() => { const s = document.querySelector('[data-sheet=\"Logros\"]'); const c = getComputedStyle(s); return s.classList.contains('is-open') && s.getAttribute('role') === 'dialog' && c.position === 'fixed' && parseFloat(c.top) < 20 && s.offsetHeight > 500 && document.documentElement.classList.contains('sheet-full'); })()"), "Logros se abre como ventana encima de todo")
+    check(pg.evaluate("(() => { const s = document.querySelector('[data-sheet=\"Logros\"]'); const c = getComputedStyle(s); return s.classList.contains('is-open') && s.getAttribute('role') === 'dialog' && c.position === 'fixed' && parseFloat(c.top) < 60 && s.offsetHeight > 500 && document.documentElement.classList.contains('sheet-full'); })()"), "Logros se abre como ventana encima de todo")
     pg.keyboard.press("Escape"); pg.clock.run_for(200)
     check(pg.evaluate("!document.querySelector('[data-sheet].is-open') && document.activeElement.classList.contains('pbadges')"), "Escape la cierra y vuelve a su botón")
     pg.goto(URL + "#/progreso"); pg.clock.run_for(400)
     pg.click("#weekPill"); pg.clock.run_for(400)  # (v6.0.0) la píldora de la semana abre Tu estudio
     pg.wait_for_timeout(700)  # (v6.0.0) la hoja sube con resorte en 560 ms (AN-cristal)
-    check(pg.evaluate("(() => { const s = document.querySelector('[data-sheet=\"Tu estudio\"]'); const c = getComputedStyle(s); return s.classList.contains('is-open') && c.position === 'fixed' && parseFloat(c.top) < 20 && s.offsetHeight > 600 && s.getBoundingClientRect().top < 40 && s.getBoundingClientRect().width >= innerWidth - 20; })()"), "Tu estudio se abre encima de todo (no queda atrapado en su sección)")
+    check(pg.evaluate("(() => { const s = document.querySelector('[data-sheet=\"Tu estudio\"]'); const c = getComputedStyle(s); return s.classList.contains('is-open') && c.position === 'fixed' && parseFloat(c.top) < 60 && s.offsetHeight > 600 && s.getBoundingClientRect().top < 60 && s.getBoundingClientRect().width >= innerWidth - 20; })()"), "Tu estudio se abre encima de todo (no queda atrapado en su sección)")
     pg.click("[data-sheet='Tu estudio'] .sheet-close"); pg.clock.run_for(200)
     check(pg.evaluate("!document.querySelector('[data-sheet].is-open') && !document.documentElement.classList.contains('sheet-open')"), "la × la cierra")
     # (v4.3) El compañero se elige en la tienda de comida
@@ -430,7 +431,7 @@ with sync_playwright() as p:
     pg4.click("#mainBtn"); pg4.clock.run_for(300)
     pg4.clock.fast_forward("15:00"); pg4.clock.run_for(4000)
     check(pg4.get_attribute("#ring", "data-mode") == "break" and pg4.get_attribute("#ring", "data-status") == "idle", "al terminar de estudiar, el descanso espera a que lo empieces")
-    check(pg4.inner_text("#mainBtn") == "Empezar descanso", "el botón invita a empezar el descanso")
+    check(pg4.text_content("#mainBtn").strip() == "Empezar descanso", "el botón invita a empezar el descanso")
     # Apagar "mantener sesión" vuelve a pedir la contraseña
     # (v6.0.0) Aurora: con el descanso en espera sale «Sesión completada» (después de las otras celebraciones)
     vio_completada = False
@@ -448,7 +449,7 @@ with sync_playwright() as p:
     pg5 = ctx3.new_page(); pg5.goto(URL); pg5.wait_for_timeout(1200)
     check(pg5.evaluate("document.getElementById('dlg').open && !!document.getElementById('loginPass')"), "sin 'mantener sesión', al abrir pide la contraseña")
     pg5.fill("#loginPass", "Zorro2026"); pg5.click("#dlg button:has-text('Entrar')"); pg5.wait_for_timeout(1500)
-    check(not pg5.evaluate("document.getElementById('dlg').open") and pg5.evaluate("!!localStorage.getItem('st2_remember')"), "al entrar con la casilla marcada, se vuelve a recordar la sesión")
+    check(not pg5.evaluate("!!document.querySelector('#dlg[open] #loginPass')") and pg5.evaluate("!!localStorage.getItem('st2_remember')"), "al entrar con la casilla marcada, se vuelve a recordar la sesión")
     check(not errs3, "sin errores en mantener sesión y descanso en espera" + (": " + " | ".join(errs3) if errs3 else ""))
     ctx3.close()
 

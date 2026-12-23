@@ -17,6 +17,8 @@ import * as GS from './gem-shop.js';
 
 export const KEY = 'st2_state';
 export const TIMER_KEY = 'st2_timer';
+/** Lo que había en st2_state cuando no se pudo leer (para poder rescatarlo). */
+export const DAMAGED_KEY = 'st2_state_damaged';
 const PREFIX = 'st2_';
 const GUARD_KEY = 'st2_login_guard'; // intentos fallidos al iniciar sesión
 const REMEMBER_KEY = 'st2_remember'; // "mantener sesión iniciada" en este dispositivo
@@ -349,6 +351,12 @@ export function createStore(backendOverride, sessionOverride) {
       if (parsed) {
         lastRaw = raw;
         return { state: validateState(parsed), migrated: false };
+      }
+      // Había algo guardado, pero no se puede leer (se dañó): se aparta tal cual antes de empezar de
+      // cero. Antes, el primer guardado lo borraba para siempre. «Borrar todo» también borra esta copia.
+      if (raw) {
+        try { if (backend.getItem(DAMAGED_KEY) === null) backend.setItem(DAMAGED_KEY, raw); } catch { /* sin espacio */ }
+        console.warn(`[FrostPom] El progreso guardado no se pudo leer. La copia dañada queda en ${DAMAGED_KEY}.`);
       }
       const migrated = migrateV1(backend);
       if (migrated) {

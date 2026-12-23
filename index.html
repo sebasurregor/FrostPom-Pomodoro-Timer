@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="css/scenery.css">
   <link rel="stylesheet" href="css/utilities.css">
   <link rel="stylesheet" href="css/desktop.css">
+  <link rel="stylesheet" href="css/editorial.css">
   <script type="module" src="js/main.js"></script>
   <!-- precarga: la escribe tools/precarga.mjs -->
   <link rel="modulepreload" href="js/ad-rules.js">
@@ -72,6 +73,7 @@
   <link rel="modulepreload" href="js/ui/emblems.js">
   <link rel="modulepreload" href="js/ui/feedback.js">
   <link rel="modulepreload" href="js/ui/feeding.js">
+  <link rel="modulepreload" href="js/ui/fireworks.js">
   <link rel="modulepreload" href="js/ui/flame.js">
   <link rel="modulepreload" href="js/ui/focus.js">
   <link rel="modulepreload" href="js/ui/gate-snow.js">
@@ -94,6 +96,7 @@
   <link rel="modulepreload" href="js/ui/profile.js">
   <link rel="modulepreload" href="js/ui/progress.js">
   <link rel="modulepreload" href="js/ui/ranking.js">
+  <link rel="modulepreload" href="js/ui/recover.js">
   <link rel="modulepreload" href="js/ui/reminders.js">
   <link rel="modulepreload" href="js/ui/scenery.js">
   <link rel="modulepreload" href="js/ui/session-done.js">
@@ -143,7 +146,9 @@
       <!-- El pingüino va dentro de la página (8 KB): sale con el primer dibujo, sin esperar otra descarga. Es icon-512.png a 264 px. -->
       <span class="boot-load__halo"><img class="boot-load__logo" src="data:image/webp;base64,UklGRuQeAABXRUJQVlA4INgeAAAwkQCdASoIAQgBPqlInkqmJCMrqjIdWXAVCWJu4P8P3OGdZGQv5vnwXP/X/kfnuUUd5WbX0m+YV+tPUG80H7Wfth7ynpG/23qAf4DqjvQa6YD+zb//wWn+y7j/+R/g+8z7eKTL8V5IWTvzB1Avyz+ob3SAH9E/t3nx/Kec38X/ofYA88e+SoE/z3/O+i7o4+wPYU/X7rsH0qxKoh776h1f9eHiGeWABY5vaafk79j/5FLxLMuBfWFC+9pdl3przH2JYhIVZ2+wYNTZ8gk9CzF9hnFeWGm+jqS8W678Zl0ioe2uuYy3z0iX46Ov/DlNfmcVcgi9hV+z/eazh7GK5qZOhVGMtW/EMxixCC5iyq1DT/qp8HoHIC8yiV+JVLBbrh+oDKVvdKzg1f8rSA4M7748hxW0E3C2VH3mgmLUvHr8yN52OioKgvJseXe9jbe0XNMIJ+3ZB8qckgChEawFoyY2horax9tGFHPDs2VxrLDIAhmH4XHDoFbpMvU+txn6Ehr5ISv5C6Ffvxg234Uo1BlISZeY2SAllevdHZR30DFn9AimYXHzs6WwZW+wAGHOzV8nozdr62lQoRk+MA/b3hQFhA6GYq5vXGHAcvFiGpLkI3VN3JeAoz/3x6tZvTkhyPAJMYQ1M++j6sje36/ZZo14Uf2oHl7Yw9KEgr/rJ+2C8513lmvqSsPCQ6QSy0POkEA8LgfMnPnJbjh4+m1BNj7iyiwxfP3v2TTr3Cymh1PVZImT5CWq4bV2GeGpbF6yZf37dY8V5iE7PPv3ddbR2zmYApAFPZeI+W4/Llhe3R3oV8EmTNhw6LTddrx5H7gfl6u3zRKHuqGw4qlHuQrZeJtKLFaq4+JsxNr2p+xJdQUCtlBLykcFejbx6cOW9Jfprj/WDmaQt1WvmB7gEfIvGJ50ERwsf0HdB/7zW4q+5KpeAO1qsa6+h3LF8n8k585AyzPe0YGqLFTltGK5Oeh0A6nFqCTH/1nj6Bh2QGlEfeCpg60tndiISXZXjgeolyU60BH/U5qBisHXsZ9ijFcjZLj50A2C4evPLNc2IZTw6evrPVRvDXF3uQ6IuppQPP+dSao3O6U4yhct8eG/WibDfkibyQtIW2TY+XdB9lkcFvd0j8u0xytuAWIoDcr9SuBTEWbiIcH9+FiywSQHbs0zIwHcH7TyUacjIGsknXOOByOCZE1WmwZQjtjtAzUdHteUNL7G9VRhX2/ODHTTqkIXHRSxVhQn1QwdvteMjiX8GHIKS9TMJbSFn8VCOqJjNw+aN/+a/xBuKSYLvjcF6BxMHMYoIcekxNU//b0f/QQoMjBFCLYOBmWD5idyZVgeV6OifxBxGcG7ofislJELgQ88aq4zI/84YlY7l84WvHMDBn/Arf8NcA/J2AZii8tIeumxL3tfZtzZ3eh/53UI0lW8M6d83Ca6boZl3FRRtbBZ7BML97t6NHOcbkSxKNiEBJmT+I1zz5deDND3RIImgudxnfPM+s/FBZtHCche4Fw2NrNIpCxOgjJU4eM4Yuqta1n1wRjeA9/c4y+HrmvmiZ89rlBVKKAA/vQGW64l7sgx3BBuy6P6ufnz4pWkN1tbdKqc0J0l5FDHIKvB1F8Yfuvb8S4wrEjOIivfTmxaA4LAV+XtareNAb7WX2WbgxRd/anBPxo5rTT1ZKSi1Sl3s/dALcRYdkfJmu7UqMo34vd398dk4IY3CRfByhCB1e+Jxo7fAlVAkleb/QcYLxkaKllQ5wi/HQDWGAxvKgM1skcUsHV6rx8XaDvZ8NZmdQi1sBh6HsdzC+AZNE6ekRU10dcHYmdByCt2lwPhQ/97EY1XrPqqxvbUqXWe+EZtMqqeP6QfyqFORpB8k1SaZvJQh1IKagQvg6QnKAkCEIpLp+5RWuGYtXunxVM5vZkZmAZnzJK4+EzY0tyZllFebfij/qYAFiGIqDyAi7BZ9Nok7LsQ8zlFGDCHAaR64lRDxf2NfOgfKdAwDE8ZLxVeKr1i10W2P92bekt9/8vZarsxvbuF4CAP17wRBd227XOfDr/2WKSpdtzVjNJ1v9NVg/TKoFya9g2VqpBnV3cjw1SAjDEZ/r4AnMEQYgyrutgJho4f5Yk/dpRTGPoHIwrJXWzvcqpah3KROS0WesEQyecaFPmp+PleIhniW2RyN1zW1XfYwi9GT87Ux46hDYUW8ER7HeL4r27C+FiBrw3Dbs7OIf7PGY3ouU6qWHYByn3nrrO4tDmzqf//ZxTejblV2rxGx+/qDP0t71OPcNqifSMNO/h9irwK1k7nmkG9qvmhektDFcv4N9NpnazE+o4s8NPiofXim1nTq9BI+hzW/wNmGKygP8Mm1cKXUyn50gLy7Jop01bAtI+rgi3tUlay2R2li+cb1Ls8f2EmEfbielXdGRCIl5sKr1J9kH4qB38USXKMbeqpMcMF0YHnNm0vulN+wP517Pp2NjKLGZ6k7L8DnP/Lc5dIwlM12vSUIrGljcHSMUI2iGkTNZNQzZXFqX5dzKUJXrFP2qw9bWbprQ86W+MvO8vspZz9z+karqUI/weqAO7AHuwW1xq/o8kYl2inhkKzKKMzme5mSnAaGXRARwoMLAkpY6A4MblWzrFX3Rr+MzwTscmGZHzNe4cqoYeN85FAII2vucrk7AWvR3Hjpoe9poQr+xpSjf2D1MAmP1afw78bdzk69mhJoJUepONgYhemrYvyuKKSdy3MQ13awytFHJ8ZrtqXy6ahfKxAHFymVMvG+XkCdKsx+Myz62b903UBy4BQFcpilx+rU2GDEii4JYt4Y0ct9mwD7of+Q80hpjbvZSyQa6T4AxVLn/hgctAD0yLCj/5TpnvbO1R86H9fSM+NviY9ImNkAUL/VgsRU4BODjASoWdlVt4wz9VGdqMU67y7RpvcLTVpJtwN+lIP0mzMkFMKN2d5j2h56wanHgXGqP1EVgQgnEzWK3lXWse/P5vVOIKpPQjpI1mkM9JMLFzpAgs05LGCbwdizogUknfaE+c8aIFKr6vMTbzjlNPgIs86DpzLoFPWi4X2/m3BvPMPxVPNvkDCgJm6Hg+jUZUIz0Mnnw1hHOM5EqjO6EoNz0LYJsvh4UNqOWN5dM1QyUtDT/vAoX+kwgXod9QJ3Y+9S+aNV9z06BXzn7cv1kuD9T03flDLzgw2gJU3zvmWLV5+40rgCAVZU5+3QL/mwzdIj7QM3jfmdwGvskqnVfoP2D1lrDswl9FVq7r/clh/WgrFt/lU5+4nCk75x2pKdC01+VZlsJODtdld6Pathf+IpU7Bh/gY8Z8Pts2V+uS1rSedwsA3sDv3mcQlDlmBZ6IMXj+aGyJGdW25YbKZFdHWhp6cV6080KJb6lmsg/HWoQzmRP/LX320cvnNQuf0snJdE3DaTx2e1ZXHJdfA6TB5t6LHti8Z7FDs5bydL4kUn2H0worDoGaln1nE35SEOOp6ioqzUpIhHfBgmC6wzbhtXtOhuh3Ysz5ArP2nM3hVjtdq/2cjhIlxhRAHwNNawih/Z2gn4ww9lu80tjGDP8vJnuOcgnF5bDioQH56R9dFzIIeLq/Rdpwh4l6AFusX4SEG+lJL05M/uSk1IQCDri7M53Xm8iHT8W7LXPgOFfxM3OVfDk6jlfbjXxFPkxEQtKCeU/v5V7PHiEbos1tqpgxrSm5qFkOJP/YHr+Mc6gr5jaJZeWiGTccRrlaX38wxGJ+fOF1TqAchhU9R45fdAOawXMhvJ8eRv6/f3gLl+ZojFCcmj/O0FQZ9DaUQbxpTQ5JTjmIz9kVBngXZK1yCNyL7TivV88GfLD+D5QiIXR8KblgwhmUkN/11iwh1d8YrPW53NAPG71g2ucHJwL6yv/zJ/xcuU5wVjanNcZV2pcN5kikFfTSVtp9yTuxPcXlFg5RBjlIIdiN44r/dXbz90iQnlRaN2aDDrzb8KLlnOfHMc7EE6PAkFgJOlwDr0w4Vne4m3yK5BxisMmr9zK2AYqZvNmkY3eLFYoyRy57SGmbtqF4MRFPCyX1folSxlJUQrVU6BWJQPX7p/3fKMv+KDqCUvDPLYjHQ9+7UH7ZLuoMZ7VfuW3lhJ6tj8obDAk54o+7Zq5izMFbYl9i2gfYSCOZSxWeAfjVnwIA64Na7oYdvEbHXsh/xeUu9WsLTgOgAQ2pI5j9hviVs7TaBZW6+RRr5rJUVnwwTIFcsqQWKUUNMUGipK4l3o1WsPgTX2BrT6MaScYqV7pmiqWIGA/xKleS7ELtij1X42Ww/Oyjxzc19haaiQsZv8EKTx9xj7jLPbEiqswi+6bY0sjJFUiXQmdIG71eClSNfNY10I3X5qaagvsTkfvfSB96nrn4SslWoEtAuZ41icplnToBofyyP/e1zTQ6YUHuxrKVaZJrpWRny3jkqWVrAAbvw6kdmmbfEuNobI+23ZcAGNnjstpmQKkLn4ySe+aTtsZTi61i5hATGVvuRCupmHz99wYySaanOFIiehzcXqkdJytZttVzmXN5Gey0/VPkQLRB+xa7Yz/k0tykgAO0AUUL8SldlL/9jlITfi0B1trCM1yCOt5jpBY/Sou1QLkXMe/3M/oo8MImu2NHuZvs/flm/f32UNq7mC8zdHXy9Ja/6xBFZY/Bad71LOuOFfmd5f8ukBiB944xjUHP1W30VURdXICKXSQ/J5j9ViNqhTrSYrkH8t6W4tT7/ageCr+8fR7REdswhckVQGKtZLncYaE52EMjntHxCi9aizrkklhhv3u9M4Fzxf7UsYuGkKS/1wKiF5loV6xKg/KC1jZnmqvEM9i1xeA0DDWWQn59ag9wBjHWgFZYycQrXS9NncLA8oz7XEOq7CcVM2Mnt9Javp0gLXOgYzDn+PHmy56zfwPfvupbCvg954o4tSKelgK7tqpV0TEEujVBBk4KS1uUtGu3oP4UuVHyxUK+u0b1Q9d4jKYrJdBwJsY86tyjtEBrbVnqy72smrB1sbN8rDmGkVC/7HXHjMxsQCqzyPhHRrsTTf4ghMjROiSkTkUCQe+Kt05/05vtG1w0txBZQ30ZSnE9cEKk8ZfEpzlV0qrqA3A6UMcmeHvfjt5riEWfiaf7n4SCXfpz1ZYH1YM30aWRi6/4wJTl2N3CDV+Pl6RdmH0GLhHK9PisqRBBjTOF6RlqDO8CyTovAByufHREVN/mzepipYu8H5lTn24yoZ9512Dk2yms1BhV38a7eyl0VpwnNh6TbFzF0H3E/IWD9hmvPNsUJk36yay0tcczFOGe6SPTmi5P9Y+4bV9GovsgoWIF6GEDecK6tU6diABSXDpHhe9fMWh0qclnaxk52qBMtKcAAhfaySwZRUuxoki2Q6zd/XOKqT5Rs872EAyVHjocEyExj1Y/VVUZ+rX12t9hKXkkss1MAEZTu+GwNCjZkR9LVkJQKgZPOZ/kgjSG79s9D9HWMou41bKn/dhpKgCBgO0QaR2V4h42QVLuvJFCQyOdUbUA1Gn8Q2s95tnBdFuruQnYBqUM628SIic+Fvwj+edmQktX78Mu+3xAjtLQ5Z5vEq/KYFRJWoZhMyflxLXac50XxmEjj9Fr/l6DJ++Jrt8zKn9CsSXe6T9iOrYKwSF5Jms2/W1jxjKiUnrSbIZ2E49TOAGlGRbKqwHIPcwQ1f4dDACW3hR7FW2uA8ECrfB2UElX1iz3+WBqhpy+bDqE5mTBArLr++UlzadYIXNSgEWyJh3MLXg661ZnaHuJP+Q2Bsdt/Cfy585gUBPLThaMeTJhWuVexk078lOfrxkNHfHNq3v47MDhs+8AUpEm/+DeSXqTMeaEs3+SpkCUhOlpVX5FSo/3sJEXJAh8ObCA0H9RgIDkIKuvVvYw4zzD23skLdKQXUtJuW1ZRcIfMFFb/3seTbORywkNf7BPiqDxzfCXO7xMaSSapKdhBDg5XQjcYLarAlxrnW7SL2GyRoqWAzfsEzHyUj6ghec+aqxOSTUo6rQsCBe0jPa+ixYa9tzP3qjSBBU52RMy+YPriNTSrMj8IaDjilz0Unk03K3CQDkaxywJE6AwGWxPN0um7pBZsckc+N39cliScLHNF2XcS12apqieXXUwipe48SzWRpFMe2Z+Iwq6TW2ZpxQUD4V8L4AcZQ8FOKhSM8iaGbjTm/t4h6o1lo6J6b2lkmD6wokx6iIK41v/lgRa7t0K7qXhLRnowDkH293saZCtozOcaA4f4VO5MhOlSQTqcGy2ImpyWk5RL2xWJV3QlnO4p3rf9tAA9/v/9KUbQkgsIYtx5qCU/enQYVCOt/CCaXUmY09sjDA6DWBVt/Prw3OXoZBIXXzEkjfDXYIr51wZgEDEmw4auokP6bCZQtGLcR5mn7tab4wu1K4SE5pT13kvVyF5yzucat3/n7499mOn8cpvZgVOZkiP91rfM+9c1cB5F5/GO7XdAmlShkoVV+17d4PrrzGPZkQgyCIiMq2vbo/I9hOA9HFOzyuli9G7oVffSUUU9bQCi3X5i9vhZau6zy2bShakflQejn6EvPL/N99uL0t+wI4uj+FLQfkyIcqMADOJUKmKIQEVOS5Y6BUiQw+lgEb8/qUUQJ444NtmXTwWnGPXV+6JH5Yh51BChBzUmTXH4cI7zVHGf6oo5PgG8XDGQRWK46eMAd/YXgW86LZOQ2CoGjbpjLr1Rp5Y/9812o1qfQ9lTJjZiVElrcmtCh1E5seqkntEQX3U9FXb2WnnkhcLHzqIQ9GYJDzA3iL2JZUTDioTpdgG8SaBReTnEkN1srTELGymYUmEcgZuRbql17l2Ab0P3RwaSHAljVdCraM2Gvpi9srLeMyzHkR0ZXQj2mCciloGfVQuJHnLcjbIVDUbc0dM7MHfFqFrxP+R2ptvLrlj+BvTrKFZxs0RFaR8qKlU3Z2zCfU+o4DFyA3VfPdYRoDMVvErBGV8To9IgpvPOkOc4AL7S5DPnuW44+v/G/nOkt7oILABvzzXkgS0B8LFDWZHJ5MFTHCsRJ25Owhe3cii7wubPlqWt63/LfT/Wu6gDlk64298BzG7b5o5VNZ3Rv/VrLO+8VQNn1ESEKvsBjuvmVlTGWC/Osz5v2kEMHhxWp0SacMjemJY46/UbziuTnKuA+dOK3N+KZzq0qMLk6njIzX4NHwh8bUj0TMY/XdPCzvd822HwR3287HzNdWK82DP6G7eYflA2YCG/qM7/DHfYWP2BobX6SCi6jh2otUt9r6kkOgwQBJRKLd9NPpn36zm59ZnWJ8Vut5Z0TSUk2rXWKcuaeSfGF5PL+2NR8gk9U2NCg2SIkNG+pgiNqy23+0yen6wo18qU4ZXJ08M3ZEQ58PpghPo/2NFfsZanSlaE+bnGpcfXz4NuT4uIOtY/EwLPj6Ghl3qQ01ngWikksWSWHniH/Mo6OD2PYb3SQYboK6v5q8WgcDhAHQFye50rSaQoYo9GI6mcRW2agFa8kH43gLuJKkzGyr7Cnyodn0G4fX6WeFV9qnfm46U7oXuvmr+FdBwl4+/aXvy4M7NJ8YciOZ1DLjazsSAeCANWypnirWYU25taEjTynkzWQ0tlQD0p67SiPjKqMWqYExBbPhfKKkxLePpr248H1eLHhQdoYjwX7xyUrS0h8XVbABp0XGaCfwkTCyMBEQ9SDQEeA64mTDW69OQ4yD7A6UM369LB5ntU6IvG4dZuaq+CyeGkvhGspSnZqEpSQ/wRtbujRA0sDgChCy6n02VbX+l9MaeHuSPiTijFD7NW0XAgO+KH4QbZhK+dREsLmcslvtFS1bTV7pg7jZPuv90S09IpH5JKXzXItalLbbPes9ccoXbLTR+/WJU65VDaMV2eMiAtf3sgPYWZ2ZI4E75cNdVS+kAuUZeqpszbP0udjYrSPSNsntBi8m+d3h9rbK1MwrqGrkTnOFZi9mE2lx2BS3pgYbXXxq4S14nrm4/AvIGXNEdekVAYoc21BOJ41tNXnWou1kHk+JpNsL3nuhT4qzPjjLcQQfLUYY4n+D8JtbtraJbK5aFmQAOFy0M0z1YAovW6L92R6rHueClkbtAUl2t2J2jdPZAGT0wAJnPQlpAEnmbE3s1q939AxuXsVnoTsFRGcQvEzLJ3nObXCVl9bNJH3pLvYO9R1ga+X4+G2u9CKGSKigwztB/Ie+Zv4V4CvQdBd8GWyr0/90fvN2bLXn37LuCk2CWP7BXUPVdsvArxhVzPIUOH2GL8NJQO/qr+qXhTEF32GfeIXjV3hxmJ5gW59I8pF9cctrER1seHHf0nJGh9s/7yj51gy3yQIvFO94e31nhvWi0a0627OuVuAqhaMBKOHx4F2VPjLwTkE+JbtOdWExkkwqK07rIbLCIYvqmvLSnYLrm7icnhNk+8nD36PneCD5ywlYZnUwb8ADIIXzlSjFdEJbVp5f7jv9lbx1tyQqhE2+AXWqAIcQ/HUyAM0/yjNmETUjT5zc6MxaxNd2YAQEzDRXHQZMMQlTr5GYxpKrA0MAX2F73APfSKYtW//S1pUMKXhDRvMb9V48P3CMRkTpBpxhRGyuJdBKiUKDBK5e5i7lNsity8wtdeuGDGaxCeLBR+to3csnWIkdpFbh0q7RIXETsE9OL9goEBjjclWbbq6Z7k49KggwW+f0g7Sup1LNRRCbxJLLCSifBGf235nJ8u37hkqJv189+DZtyljSGT6hGwrXGsYtQr+vZIskd/ZebpG6tVbJAiYuuwnl8h7eHi1zIqAGP/pJbcU3odEsIQYOg6xhbQsblRI/wYnOhnCtBmHTuL198dQAZ3GVfQGX+lykqMUFUg2hn2OYBjOvi27+Tdp+a+oLVZ5hsXGknuGEqggs6L6QmspI8CCUyz4kEy5/blr7aA++qXYf9OeYI1gNHyUZ9YWEvlQehM7F8B9WNRBIG+54I77omxUbcK9MWi6p3xXFxGuRetXpHZwOqtdS/z+ZVLwbwH2lVtAiRqKy/57vc5+UA9gEpBrtxZ91eCaJbxLgxYcgO7TCsAo6zU69OJriZXvEqB9b60ToWT/WbRYKelhdrnZxM6jWpx5Y/upYur2uSoUg9elP0zq3wQTma42o4WVz4mL10J7+eA1WrhWp6oNlfn2iColdaClK7ovBLEr3D1CnDt1dYrQOQOPUl8mp8XaREThOWNfllMMRJ770hrUkMI955BnzsWq47Nqo6angs6LApEWcHFCJghP8d7kIca0cPVwGMQF4raw09i05AsLp53YUwoIxiK+pTlbWRV423cYWNkypoBLUpjCTqWh7RLqr5InmxijJcVDOrwkFx7vjdTUJmY/krXTCc5mSSP5HIM1ZDjLmr7c+xWncHRVHLGLbihNLV8XmZBfzNg3JKSZRQXrmOvfUl3mKdXBJiHpsRiZW4aAsB9JxaOEcXhAObTdvOVxr/y5XMtf3ZR9QgQUj5xW69L0saLIKfP1Nq+1VeihufUOBk4QSNXQ8RB+9M1aE5s1RZlN/NnH2t/kYUhY+tf2dIpK3/xqFoXiJXmJYoE0J8jHNG+KuQtOc3XA9wSJ0EV1rFI9dyvBhNCoAAfpD6Ia7NjlvqWDsxViUrQ5T9p7lyAXKCBpupblhqsG/lsoolu1ANUv+qxEXLzzzJnAoDYPh+EW4h29PqUj4v9RuydEqBizG1TrZnaLuqbpsry3rulTC2hr/Eboxz1jaLbjnfvcawNuVYaR722MBsOY5YO0PYbjphBqD30+G/Ct9n+XyxcC9m0LkaKVZNJL1ZYn6CfpUz9VJ/emDvdM5FQuCOgtp3IHakoYHcx8jl7gp2zOcPyNNilnS6+xdPuRe6CC/ZALecv5Ak1jjcg5YmjSi6a3Oyz/MYbdpnZONoDhF06dRpQuYX3pRU369IP4ShJ40m+U9iwBpogiLbPSfxpdpNfWCvcoGBh6ElJ7J7ms9weL4J+8+R4A3gnarLD+nTYzswJv6Ft6Bv9r1klOLc4numAvNgQqj0KKHoef7uSvfkdvfXKYaFHCUvYt6eR7PsLj1ZS02vowSgvng4lwENpOo3dX9Gr66dBMoRHmTBx58/vV11sUfLajC+WTxp/grapX4D0Wa2q9ghebxGfzdqa7aZ3tBUD4y3wltZr1Y8qzE7FbnEM0fftqwmTuf8XfzEhsSZU7cBvXW3e/Zu/A3SZd7zA/vwXvY48MSTiu0AAAuXRIx3PEybHaesXytNgp2gBs2XMW8Fx3oHwuRJMXcQqPN14YEyUubibwXA74Qj5JA42J47Yr+pvy8jrcmljq2XVRL1PSKq8A4DqQ3YDFVrPN06ei7e/V7FlW+0eIQZp9Fx7kkjNbmlnz8j9C//Fg8CWK7JRcdmfgAT4KxAjVm2iR3jy+s9Tw5ntyWhEwR5niSFF47BO5usxhh61k87hG3A7X1TZnBqeroQ9aQg4Dzw+gxN+LmddnPkYMAc0bSEONY4WGHws6D5AMzBf1a0owCuCAsvnWw2JlQZNwLJ6s9IMVK/NDWCFD7BeJEJUKHedVrYuwLb84/UBS2xuNK4lD/V0L6mXpuI0Jdj+Ln42EU2b3BMONDiuCeV1Z4bUAz0NUDIvwd8qd0tNvAAAAAA=" width="160" height="160" alt=""></span>
       <b class="boot-load__name">FrostPom</b>
+      <span class="boot-load__sub">Tu polo de estudio</span>
       <span class="boot-load__bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="boot-load__text">Preparando tu polo…</span>
     </div>
   </div>
 
@@ -190,9 +195,10 @@
     </header>
 
     <!-- ============ Navegación ============ -->
-    <!-- (v6.0.0) Barra de cristal (Liquid Glass) con la pestaña activa en una lente dorada:
-         abajo en el celular y a la izquierda desde 900 px -->
+    <!-- (v6.0.0) Barra de cristal (Liquid Glass): abajo en el celular y a la izquierda desde 900 px.
+         La lente amarilla es una sola y viaja hasta la pestaña que tocas (--tab, js/main.js) -->
     <nav class="tabs ae-liquid" aria-label="Secciones">
+      <span class="tabs__lens" aria-hidden="true"></span>
       <a class="tab" href="#/enfocar" data-route="enfocar">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>
         <span>Enfocar</span>
@@ -225,16 +231,16 @@
               <defs>
                 <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0" class="ring__stop-a"/>
-                  <stop offset="0.55" class="ring__stop-mid"/>
                   <stop offset="1" class="ring__stop-b"/>
                 </linearGradient>
               </defs>
-              <circle class="ring__disc" cx="150" cy="150" r="149"/>
-              <circle class="ring__track" cx="150" cy="150" r="133"/>
-              <circle class="ring__arc" id="ringArc" cx="150" cy="150" r="133" transform="rotate(-90 150 150)"/>
-              <circle class="ring__face" cx="150" cy="150" r="114.5"/>
+              <circle class="ring__edge" cx="150" cy="150" r="138"/>
+              <circle class="ring__face" cx="150" cy="150" r="104"/>
+              <circle class="ring__track" cx="150" cy="150" r="120"/>
               <g id="ringTicks"></g>
-              <circle class="ring__knob" id="ringKnob" cx="150" cy="17" r="10.3"/>
+              <circle class="ring__arc" id="ringArc" cx="150" cy="150" r="120" transform="rotate(-90 150 150)"/>
+              <circle class="ring__edge" cx="150" cy="150" r="102"/>
+              <circle class="ring__knob" id="ringKnob" cx="150" cy="30" r="10"/>
             </svg>
             <div class="ring__center">
               <span class="ring__mode" id="modeLabel">Estudio</span>
@@ -252,6 +258,8 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5h14l-1.3 11.5H6.3zM9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>
               <span class="shop-btn__hungry" id="shopHungry" hidden aria-hidden="true">!</span>
             </button>
+            <!-- v4.4.1: "Siempre encima": el reloj en una ventanita encima de las demás (computador; js/ui/pip.js) -->
+            <button type="button" class="pin-btn" id="pinBtn" aria-pressed="false" hidden></button>
           </div>
 
           <!-- (v6.0.0) Los sonidos, en una fila de chips de cristal (Liquid Glass) que se desliza de lado.
@@ -264,51 +272,41 @@
             </div>
           </section>
 
-          <!-- (v6.0.0) El panel del reproductor (Liquid Glass): la fase y el XP, el avance de la sesión y tres botones.
-               A la izquierda la duración (en reposo) o las opciones (durante la sesión), en el centro el botón dorado
-               (empezar, pausar o seguir) y a la derecha los minutos de hoy. -->
-          <section class="controls player ae-lq" aria-label="Controles de la sesión">
-            <div class="player__head">
-              <span class="player__phase" id="playerPhase"></span>
+          <!-- Los botones y la tarjeta de estado de siempre: el botón grande, Terminar y guardar · Saltar · Reiniciar, y
+               debajo el sonido, los minutos de hoy y la salud de tu polo. -->
+          <section class="controls" id="focusControls" aria-label="Controles de la sesión">
+            <button class="fbtn fbtn--xl" id="mainBtn" type="button">Empezar</button>
+            <div class="controls__row">
+              <button class="fbtn fbtn--sm" id="finishBtn" type="button">Terminar y guardar</button>
+              <button class="fbtn fbtn--sm" id="skipBtn" type="button">Saltar</button>
+              <button class="fbtn fbtn--sm" id="resetBtn" type="button">Reiniciar</button>
+            </div>
+            <div class="focus-status" id="focusStatus">
               <p class="xp-hint" id="xpHint" aria-live="polite"></p>
+              <p class="break-tip" id="breakTip" hidden></p>
+              <div class="focus-status__row">
+                <!-- v4.3: en el celular, la duración se abre desde aquí (como ventana) -->
+                <button type="button" class="sound-btn duration-chip" id="durationChip" aria-controls="durationPanel" aria-expanded="false" aria-haspopup="dialog"><img class="pic" src="assets/icons/cronometro.webp" width="20" height="20" alt="" aria-hidden="true" decoding="async"><span id="durationChipText">25 + 5</span></button>
+                <!-- El sonido que suena (o Silencio): un toque lo apaga o lo vuelve a poner -->
+                <button type="button" class="sound-btn" id="soundBtn" aria-pressed="false"></button>
+                <p class="today-line">Hoy llevas <b id="todayMin">0 min</b> en <b id="todaySessions">0 sesiones</b>.</p>
+              </div>
+              <div class="focus-status__row focus-status__pole">
+                <p class="weather-line" id="weatherLine"></p>
+                <a class="pole-pill" href="#/progreso" id="polePill">
+                  <span class="pole-pill__label">Tu polo</span>
+                  <span class="meter meter--pole" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Salud de tu polo"><span class="meter__fill" id="poleFill"></span></span>
+                  <b id="polePct">70 %</b>
+                </a>
+              </div>
             </div>
-            <div class="player__track" aria-hidden="true">
-              <span class="player__fill" id="playerFill"></span>
-              <i class="player__tick"></i><i class="player__tick"></i><i class="player__tick"></i>
-              <span class="player__dot" id="playerDot"></span>
-            </div>
-            <div class="player__row">
-              <!-- En reposo: la duración (izquierda) y los minutos de hoy (derecha). Durante la sesión y el descanso
-                   (revisión del 21 de diciembre): Reiniciar · botón principal · Saltar, siempre a la vista, sin menú. -->
-              <button type="button" class="player__side duration-chip ae-lq-clear" id="durationChip" aria-controls="durationPanel" aria-expanded="false" aria-haspopup="dialog"><span class="player__side-text" id="durationChipText">25 + 5</span></button>
-              <button type="button" class="player__ctl" id="resetBtn" hidden>
-                <span class="player__ctl-btn ae-lq-clear" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8"/></svg></span>
-                <span class="player__ctl-label">Reiniciar</span>
-              </button>
-              <button class="player__main" id="mainBtn" type="button">Empezar</button>
-              <button type="button" class="player__ctl" id="skipBtn" hidden>
-                <span class="player__ctl-btn ae-lq-clear" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="is-fill" d="M6 5.5v13l9-6.5z"/><path d="M18 5.5v13"/></svg></span>
-                <span class="player__ctl-label" id="skipLabel">Saltar</span>
-              </button>
-              <a class="player__side ae-lq-clear" id="todayBtn" href="#/progreso">
-                <b id="todayMin">0 min</b><span class="player__sub" aria-hidden="true">hoy</span>
-                <span class="sr-only" id="todaySessions">0 sesiones</span>
-              </a>
-            </div>
-            <!-- Debajo, mientras estudias: guardar lo que llevas -->
-            <button type="button" class="link-btn player__finish" id="finishBtn" hidden>Terminar y guardar sesión</button>
-            <!-- (Fase 9) En el escritorio, en reposo: el atajo del teclado (AW-Enfocar) -->
-            <p class="player__kbd" id="kbdHint">Atajo: barra espaciadora para empezar o pausar</p>
           </section>
 
-          <!-- El clima de tu polo y su salud -->
-          <div class="focus-status" id="focusStatus">
-            <p class="weather-line ae-lq" id="weatherLine"></p>
-            <a class="pole-pill ae-lq" href="#/progreso" id="polePill">
-              <span class="pole-pill__label">Tu polo</span>
-              <span class="meter meter--pole" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Salud de tu polo"><span class="meter__fill" id="poleFill"></span></span>
-              <b id="polePct">70 %</b>
-            </a>
+          <!-- (Aurora, COM-03 y COM-04) Tu compañero tiene hambre o se quedó sin comida (js/ui/feeding.js) -->
+          <div class="pet-notice ae-lq" id="petNotice" role="status" hidden>
+            <span class="pet-notice__art" id="petNoticeArt" aria-hidden="true"></span>
+            <p class="pet-notice__text"><b id="petNoticeTitle"></b><span id="petNoticeSub"></span></p>
+            <button type="button" class="btn btn--gold pet-notice__btn" id="petNoticeBtn"></button>
           </div>
         </div>
 
@@ -321,6 +319,9 @@
               </button>
               <button type="button" class="icon-btn" id="trayClose" aria-label="Cerrar la tienda">×</button>
             </div>
+            <!-- (Aurora, COM-02) La cara y el nombre de tu compañero con su barriguita -->
+            <span class="food-tray__face" id="trayFace" aria-hidden="true"></span>
+            <b class="food-tray__name" id="trayName" aria-hidden="true"></b>
             <!-- v4.3: cambiar de compañero aquí mismo (antes solo en el Perfil) -->
             <div class="tray-pets" id="trayPets" role="group" aria-label="Elige tu compañero"></div>
             <div class="food-tray__status">
@@ -341,10 +342,16 @@
                 <button type="button" class="btn btn--gold" id="reviveBtn">Revivir por <b id="reviveCost">30</b> <img class="pic pic--gema" src="assets/icons/gema.webp" width="18" height="18" alt="gemas"></button>
                 <!-- v4.5.3: o viendo 3 anuncios (el avance se guarda) -->
                 <button type="button" class="btn btn--mint" id="reviveAdBtn" hidden><svg class="ad-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span id="reviveAdLbl">Revivir con anuncios</span></button>
+                <p class="tray-revive__have" id="trayHave"></p>
                 <p class="tray-revive__note" id="reviveNote"></p>
               </div>
             </div>
             <ul class="tray-foods" id="trayFoods" aria-label="Comida"></ul>
+            <div class="food-tray__actions" id="trayActions">
+              <button type="button" class="btn food-tray__rename" id="trayRename">Cambiar nombre</button>
+              <a class="btn food-tray__gems" id="trayGetGems" href="#/tienda"><img class="pic pic--gema" src="assets/icons/gema.webp" width="18" height="18" alt="" aria-hidden="true"><span>Conseguir gemas</span></a>
+            </div>
+            <button type="button" class="link-btn food-tray__later" id="trayLater" hidden>Ahora no, volver a Enfocar</button>
           </section>
 
           <section class="panel" id="durationPanel" aria-labelledby="h-duracion" data-sheet="Duración" data-sheet-style="bottom">
@@ -384,19 +391,6 @@
             </div>
 
           </section>
-
-          <!-- (Fase 9) Solo en el escritorio: el resumen de hoy (AW-Enfocar «Tu polo hoy») -->
-          <section class="polo-today" id="poloToday" aria-labelledby="h-polo-hoy">
-            <h2 class="polo-today__title" id="h-polo-hoy">Tu polo hoy</h2>
-            <div class="polo-today__row">
-              <a class="polo-today__cell" href="#/progreso"><b class="polo-today__n" id="poloTodayMin">0 min</b><span class="polo-today__sub" id="poloTodaySessions">0 sesiones</span></a>
-              <div class="polo-today__cell"><span class="polo-today__n"><img class="pic pic--fuego" src="assets/icons/fuego.webp" width="22" height="22" alt="" aria-hidden="true"><b id="poloTodayStreak">0</b></span><span class="polo-today__sub">días de racha</span></div>
-              <div class="polo-today__cell"><span class="polo-today__n" id="poloTodayWeather"></span><span class="polo-today__sub">clima en tu polo</span></div>
-            </div>
-          </section>
-          <!-- v4.4.1: "Siempre encima": el reloj en una ventanita encima de las demás (computador; js/ui/pip.js).
-               (Fase 9) Un botón ancho al final de la columna derecha (AW-Enfocar). -->
-          <button type="button" class="pin-btn" id="pinBtn" aria-pressed="false" hidden></button>
         </div>
       </section>
 
@@ -440,11 +434,17 @@
                   </div>
                   <div class="cal__week" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
                   <div class="cal__grid" id="calGrid" role="group" aria-labelledby="calTitle"></div>
+                  <ul class="cal__legend" aria-label="Qué significa cada dibujo">
+                    <li><i class="cal__band" aria-hidden="true"></i>Con racha</li>
+                    <li><img loading="lazy" src="assets/scenes/fogata-llama.webp" width="16" height="22" alt="">Último día de racha</li>
+                    <li><img loading="lazy" src="assets/icons/congelada.webp" width="20" height="20" alt="">Racha congelada o perdida</li>
+                  </ul>
                   <p class="cal__detail" id="calDetail" aria-live="polite"></p>
                 </div>
                 <div id="weekPane" role="tabpanel" aria-labelledby="tabWeek" hidden>
                   <p class="cal__meta act-meta" id="weekMeta"></p>
-                  <div class="bars" id="weekBars" role="list" aria-label="Minutos estudiados por día"></div>
+                  <div class="bars" id="weekBars" role="group" aria-label="Minutos estudiados por día"></div>
+                  <p class="cal__detail" id="weekDetail" aria-live="polite"></p>
                 </div>
               </div>
             </section>
@@ -503,10 +503,14 @@
             <h2 class="board-me__title" id="h-board-me">Tu participación</h2>
             <div class="board-me__body" id="boardMeBody"></div>
           </section>
-          <div class="board-info" id="boardInfo" hidden>
-            <h2 class="board-info__title">Cómo funciona</h2>
-            <p class="notice" id="boardNotice"></p>
-          </div>
+        </div>
+        <!-- «Cómo funciona»: un aviso que sale solo la primera vez; después queda en la (i) -->
+        <div class="board-info" id="boardInfo" role="status" aria-labelledby="h-board-info" hidden>
+          <img class="board-info__art" loading="lazy" src="assets/icons/trofeo.webp" width="44" height="44" alt="" aria-hidden="true">
+          <h2 class="board-info__title" id="h-board-info">Cómo funciona</h2>
+          <button type="button" class="icon-btn board-info__close" id="boardInfoClose" aria-label="Cerrar">×</button>
+          <div class="board-info__body" id="boardInfoBody"><p class="notice" id="boardNotice"></p></div>
+          <button type="button" class="btn btn--sm board-info__ok" id="boardInfoOk">Entendido</button>
         </div>
         <div id="boardSoon"></div>
         <div class="podium" id="podium"></div>
@@ -518,9 +522,9 @@
         <!-- (v6.0.0) Aurora (AE-Perfil): título grande, Premium y el engranaje de Ajustes -->
         <div class="view__head ae-head">
           <h1 class="view__title" id="h-perfil">Perfil</h1>
-          <button type="button" class="ae-pill ae-pill--gold" id="profilePremiumBtn"><img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true">Premium</button>
+          <button type="button" class="ae-pill ae-pill--gold" id="profilePremiumBtn"><img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true"><span class="premium-word">Premium</span></button>
           <a class="ae-round" id="profileSettingsBtn" href="#/ajustes" aria-label="Ajustes" title="Ajustes">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.400 15a1.700 1.700 0 0 0 .3 1.900l.1.1a2 2 0 1 1-2.900 2.900l-.1-.1a1.700 1.700 0 0 0-2.900 1.200V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-2.900-1.200l-.1.1a2 2 0 1 1-2.900-2.900l.1-.1a1.700 1.700 0 0 0-1.200-2.900H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.200-2.900l-.1-.1a2 2 0 1 1 2.900-2.900l.1.1a1.700 1.700 0 0 0 1.900.3H9a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 2.900 1.200l.1-.1a2 2 0 1 1 2.900 2.900l-.1.1a1.700 1.700 0 0 0-.3 1.900V9a1.700 1.700 0 0 0 1.500 1h.1a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></svg>
           </a>
         </div>
         <div class="profile-grid">
@@ -546,14 +550,18 @@
               <span class="panel__meta" id="seasonMeta"></span>
             </div>
             <div class="season-bar">
-              <p class="season-bar__top"><b id="seasonName"></b><span id="seasonLeft"></span></p>
+              <p class="season-bar__top">Temporada actual</p>
+              <b class="season-bar__name" id="seasonName"></b>
+              <p class="season-bar__rank" id="seasonRank"></p>
               <div class="meter meter--season meter--lg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="seasonName" id="seasonMeter"><span class="meter__fill" id="seasonFill"></span></div>
-              <p class="season-bar__ends" aria-hidden="true"><span id="seasonStart"></span><span class="season-bar__end"><img class="pic" src="assets/icons/trofeo.webp" width="16" height="16" alt="" loading="lazy" decoding="async"> <span id="seasonEnd"></span></span></p>
+              <p class="season-bar__ends"><span id="seasonStart"></span><span id="seasonEnd"></span></p>
+              <p class="season-bar__left" id="seasonLeft"></p>
             </div>
             <div class="info-pop" id="seasonInfo" hidden>
               <p id="seasonNow"></p>
               <p>Tus logros, compañeros, temas, gemas, racha y calendario se conservan. El historial detallado de sesiones se borra.</p>
             </div>
+            <h3 class="seasons__title">Temporadas anteriores</h3>
             <ul class="seasons" id="seasonList"></ul>
           </section>
           </div>
@@ -566,10 +574,11 @@
 
           <section class="panel ord-4" aria-labelledby="h-tienda" data-sheet="Temas" data-sheet-icon="paleta" data-sheet-meta="#shopMeta">
             <div class="panel__head">
-              <h2 class="panel__title" id="h-tienda">Temas del temporizador</h2>
+              <h2 class="panel__title" id="h-tienda">Temas del reloj</h2>
               <span class="panel__meta" id="shopMeta"></span>
             </div>
             <ul class="skins" id="skinGrid"></ul>
+            <p class="skins__note">Los temas cambian los colores del reloj.</p>
           </section>
           </div>
 
@@ -670,16 +679,11 @@
           </div>
 
           <div class="col" id="setColReloj">
-          <section class="panel ord-2 panel--premium" aria-labelledby="h-premium">
-            <h2 class="panel__title" id="h-premium"><span class="crown-inline"><img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true"></span> FrostPom Premium</h2>
-            <p class="panel__text" id="premiumStatus"></p>
-            <div class="btn-row" id="premiumActions"></div>
-          </section>
-
           <section class="panel ord-3" aria-labelledby="h-temp">
             <h2 class="panel__title" id="h-temp">Temporizador</h2>
             <!-- v4.3: un solo ajuste para el estudio y el descanso. (v6.0.0) Un interruptor, como el tablero -->
             <label class="switch switch--row"><input type="checkbox" id="setAutoNext"><span class="switch__text"><b>Lo siguiente empieza solo</b><small>Si lo apagas, el reloj te espera</small></span><span class="switch__ui" aria-hidden="true"></span></label>
+            <label class="switch switch--row"><input type="checkbox" id="setSound"><span class="switch__text"><b>Sonidos</b></span><span class="switch__ui" aria-hidden="true"></span></label>
             <label class="switch switch--row"><input type="checkbox" id="setVibrate"><span class="switch__text"><b>Vibración</b></span><span class="switch__ui" aria-hidden="true"></span></label>
             <label class="switch switch--row"><input type="checkbox" id="setAwake"><span class="switch__text"><b>Pantalla encendida</b></span><span class="switch__ui" aria-hidden="true"></span></label>
             <label class="switch switch--row"><input type="checkbox" id="setMotion"><span class="switch__text"><b>Menos animaciones</b></span><span class="switch__ui" aria-hidden="true"></span></label>
@@ -694,8 +698,6 @@
 
           <section class="panel ord-3" aria-labelledby="h-sonido">
             <h2 class="panel__title" id="h-sonido">Sonido</h2>
-            <!-- (v6.0.0) Regla «región común»: el interruptor de sonidos va con los demás ajustes de sonido -->
-            <label class="switch switch--row"><input type="checkbox" id="setSound"><span class="switch__text"><b>Sonidos</b></span><span class="switch__ui" aria-hidden="true"></span></label>
             <div class="set-row">
               <span class="set-row__label">Sonido de concentración</span>
               <button type="button" class="set-pill" id="ambientPill" data-opens-sheet="Sonido de concentración" aria-haspopup="dialog"></button>
@@ -730,6 +732,12 @@
               </div>
             </div>
             <label class="switch switch--row"><input type="checkbox" id="setBoard"><span class="switch__text"><b>Aparecer en el ranking</b></span><span class="switch__ui" aria-hidden="true"></span></label>
+          </section>
+
+          <section class="panel ord-5 panel--premium" aria-labelledby="h-premium">
+            <h2 class="panel__title" id="h-premium"><span class="crown-inline"><img class="pic pic--corona" src="assets/icons/corona.webp" width="22" height="22" alt="" aria-hidden="true"></span> FrostPom Premium</h2>
+            <p class="panel__text" id="premiumStatus"></p>
+            <div class="btn-row" id="premiumActions"></div>
           </section>
 
           <section class="panel ord-5" aria-labelledby="h-recordatorios">

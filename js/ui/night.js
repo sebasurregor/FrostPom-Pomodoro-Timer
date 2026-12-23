@@ -4,9 +4,8 @@
  *              titilan y una estrella fugaz (la fogata está en index.html; la nieve, en gate-snow.js).
  *   Nivel C′ · formularios de acceso en el celular con tema oscuro: el degradado con brillos de aurora
  *              (tokens.css) y aquí sus estrellas.
- *   Nivel C  · Progreso, Ranking, Perfil y Ajustes con tema oscuro: un degradado tranquilo, una aurora
- *              muy suave, pocas estrellas, nieve ligera y dos icebergs en silueta.
- *   El nivel B (Enfocar de noche) es el paisaje de scenery.js.
+ *   Dentro de la app el fondo es siempre el polo con sus animales (scenery.js), en todas las pestañas y
+ *   en los dos temas: estos fondos son solo para entrar y crear cuenta.
  * Solo se mueven transform y opacity: el desenfoque va dentro de cada SVG, que no cambia.
  */
 import { svg as s } from './dom.js';
@@ -72,44 +71,4 @@ export function mountGateNight(scene = document.getElementById('gateScene')) {
   const shoot = document.createElement('span');
   shoot.className = 'sc-shoot gate-shoot';
   scene.append(shoot, div('gate-stars', ...twinkles(CALM_STARS)));
-}
-
-function iceberg(cls, w) {
-  const el = s('svg', { width: w, height: Math.round(w * 34 / 60), viewBox: '0 0 60 34', focusable: 'false' },
-    s('path', { d: 'M2 30 L12 14 L20 18 L30 2 L38 12 L46 8 L58 30 Z', fill: '#17305F', stroke: '#2C4C86', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }),
-    s('path', { d: 'M30 2 L38 12 L33 30 L24 30 Z', fill: '#1E3B70', opacity: 0.9 }),
-    s('path', { d: 'M12 14 L20 18 L30 2', fill: 'none', stroke: '#4A6DAE', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }));
-  return div(`calm__berg ${cls}`, div('calm__bob', el), div('calm__glint'));
-}
-
-/** Nivel C: el fondo tranquilo de las pantallas con mucho texto. */
-function buildCalm() {
-  const aurora = s('svg', { class: 'calm__aurora', viewBox: '0 0 400 300', preserveAspectRatio: 'none', focusable: 'false' },
-    s('defs', {},
-      s('linearGradient', { id: 'calmG', x1: 0, y1: 0, x2: 1, y2: 0 },
-        s('stop', { offset: 0, 'stop-color': '#5BE3A6', 'stop-opacity': 0 }),
-        s('stop', { offset: 0.3, 'stop-color': '#5BE3A6', 'stop-opacity': 0.55 }),
-        s('stop', { offset: 0.7, 'stop-color': '#9B6BFF', 'stop-opacity': 0.45 }),
-        s('stop', { offset: 1, 'stop-color': '#9B6BFF', 'stop-opacity': 0 })),
-      s('filter', { id: 'calmF', x: '-20%', y: '-80%', width: '140%', height: '260%' }, s('feGaussianBlur', { stdDeviation: 22 }))),
-    s('path', { d: 'M-20 170 C 80 90, 170 190, 260 120 S 380 60, 430 90', stroke: 'url(#calmG)', 'stroke-width': 60, fill: 'none', filter: 'url(#calmF)', opacity: 0.75 }));
-  return div('calm', aurora, ...twinkles(CALM_STARS), div('calm__sea'),
-    iceberg('calm__berg--a', 60), iceberg('calm__berg--b', 36), div('calm__snow'));
-}
-
-/**
- * Monta el nivel C dentro del paisaje y lo muestra solo con el tema oscuro y fuera de Enfocar
- * (clase .night-calm en <html>). Con ella puesta, el paisaje de la hora ni se dibuja ni se anima.
- */
-export function mountCalmNight(root = document.getElementById('scenery')) {
-  if (!root || root.querySelector('.calm')) return;
-  root.append(buildCalm());
-  const html = document.documentElement;
-  const update = () => {
-    const route = document.body.dataset.route;
-    html.classList.toggle('night-calm', html.dataset.theme === 'dark' && !!route && route !== 'enfocar');
-  };
-  new MutationObserver(update).observe(html, { attributes: true, attributeFilter: ['data-theme'] });
-  new MutationObserver(update).observe(document.body, { attributes: true, attributeFilter: ['data-route'] });
-  update();
 }

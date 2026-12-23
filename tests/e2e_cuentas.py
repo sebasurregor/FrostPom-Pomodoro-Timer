@@ -232,6 +232,9 @@ with sync_playwright() as p:
 
     # Cambiar la contraseña en el equipo 2 (también en línea)
     pg2.goto(URL + '#/ajustes'); tick(pg2, 600)
+    for _ in range(4):  # una subida de rango puede estar celebrándose
+        if pg2.evaluate("document.getElementById('dlg').open"):
+            pg2.keyboard.press('Escape'); pg2.wait_for_timeout(200); tick(pg2, 500)
     pg2.click('#accPassBtn'); pg2.wait_for_timeout(300); tick(pg2)
     inputs = pg2.query_selector_all('#dlg input[type=password]')
     inputs[0].fill('Pingu2026'); inputs[1].fill('NuevaClave77'); inputs[2].fill('NuevaClave77')
@@ -248,7 +251,7 @@ with sync_playwright() as p:
     pg2.reload(); pg2.wait_for_timeout(1500); tick(pg2, 1500)
     if title(pg2) == '¡Hola de nuevo!':
         pg2.fill('#loginPass', 'NuevaClave77'); pg2.click("#dlg button:has-text('Entrar')"); pg2.wait_for_timeout(1500); tick(pg2, 1500)
-    check(title(pg2) == 'Vuelve a entrar a tu cuenta', 'si la sesión en línea se cerró, al abrir pide volver a entrar')
+    check(title(pg2) == 'Vuelve a entrar', 'si la sesión en línea se cerró, al abrir pide volver a entrar')
     check(len(fake.fn_calls('anon_signup')) == anon_before, 'sin sesión no se crea una cuenta anónima para el ranking')
     pg2.fill('#recPass', 'NuevaClave77'); pg2.click("#dlg button:has-text('Entrar')"); pg2.wait_for_timeout(1500); tick(pg2, 1500)
     check('se vuelve a guardar' in toasts(pg2) and board(pg2)['refresh'] in fake.refresh, 'con la contraseña, la sesión vuelve y el progreso se guarda otra vez')
@@ -270,8 +273,10 @@ with sync_playwright() as p:
     skip_welcome(pg3); pg3.click('#toSignIn'); pg3.wait_for_timeout(300); tick(pg3)
     pg3.fill('#signMail', 'pingu@example.com'); pg3.click('#signForgot'); pg3.wait_for_timeout(300); tick(pg3)
     pg3.click("#dlg button:has-text('Enviarme el código')"); pg3.wait_for_timeout(800); tick(pg3)
-    pg3.fill('#fgCode', '123456'); pg3.fill('#fgPass1', 'Recuperada9'); pg3.fill('#fgPass2', 'Recuperada9')
-    pg3.click("#dlg button:has-text('Guardar y entrar')"); pg3.wait_for_timeout(1800); tick(pg3, 1500)
+    pg3.fill('#fgCode', '123456'); pg3.wait_for_timeout(900); tick(pg3); pg3.fill('#fgPass1', 'Recuperada9'); pg3.fill('#fgPass2', 'Recuperada9')
+    pg3.click("#dlg button:has-text('Guardar contraseña')"); pg3.wait_for_timeout(1200); tick(pg3, 800)
+    check(title(pg3) == '¡Contraseña lista!', '(v6.0.0) «¡Contraseña lista!» antes de entrar')
+    pg3.click("#dlg button:has-text('Entrar')"); pg3.wait_for_timeout(1200); tick(pg3, 1500)
     check(fake.users[uid]['password'] == 'Recuperada9' and state(pg3)['profile']['nick'] == 'pingu_nube', 'con el código del correo pone una contraseña nueva, entra y trae su progreso')
     check(not errs3, 'sin errores al recuperar la contraseña' + (': ' + ' | '.join(errs3) if errs3 else ''))
 
@@ -296,7 +301,9 @@ with sync_playwright() as p:
     pg4.goto(URL + '#/ajustes'); tick(pg4, 600)
     check('menores de 13' in pg4.inner_text('#accCloudText') and not pg4.is_visible('#accCloudBtn'), 'Ajustes explica que las cuentas de menores de 13 viven solo en su dispositivo')
     # Cerrar sesión (cuenta solo de este dispositivo): pide la contraseña; "Usar otra cuenta" avisa antes de borrar
-    pg4.click('#accLogoutBtn'); pg4.wait_for_timeout(1500); tick(pg4)
+    pg4.click('#accLogoutBtn'); pg4.wait_for_timeout(400); tick(pg4)
+    check(title(pg4) == '¿Cerrar sesión?', '(v6.0.0) cerrar sesión pregunta antes y dice que el progreso queda guardado aquí')
+    pg4.click("#dlg button:has-text('Cerrar sesión')"); pg4.wait_for_timeout(1500); tick(pg4)
     check(title(pg4) == '¡Hola de nuevo!' and pg4.is_visible("#dlg button:has-text('Usar otra cuenta')") and not pg4.query_selector("#dlg button:has-text('Empezar de nuevo')"),
           'al cerrar sesión, la pantalla de entrar ofrece "Usar otra cuenta" (ya no "Empezar de nuevo")')
     pg4.click("#dlg button:has-text('Usar otra cuenta')"); pg4.wait_for_timeout(300); tick(pg4)
@@ -403,8 +410,7 @@ with sync_playwright() as p:
     pg9.click('#signForgot'); pg9.wait_for_timeout(300); tick(pg9)
     pg9.click("#dlg button:has-text('Enviarme el código')"); pg9.wait_for_timeout(800); tick(pg9)
     check('Si no llega' in pg9.inner_text('#dlg'), 'al pedir el código avisa que, si no llega, puede que el correo no tenga cuenta en línea')
-    pg9.fill('#fgCode', '123456'); pg9.fill('#fgPass1', 'Celular2026'); pg9.fill('#fgPass2', 'Celular2026')
-    pg9.click("#dlg button:has-text('Guardar y entrar')"); pg9.wait_for_timeout(1500); tick(pg9, 1000)
+    pg9.fill('#fgCode', '123456'); pg9.wait_for_timeout(1500); tick(pg9, 1000)
     check(title(pg9) == 'Tu progreso todavía no está en línea' and 'compu_vieja' in pg9.inner_text('#dlg'),
           'en vez de "Elige tu nombre de usuario", dice que su progreso sigue en el otro equipo (y su nombre del ranking)')
     pg9.click("#dlg button:has-text('Lo conecto en mi otro equipo')"); pg9.wait_for_timeout(1200); tick(pg9)
@@ -490,7 +496,7 @@ with sync_playwright() as p:
     pg11.reload(); pg11.wait_for_timeout(1500); tick(pg11, 1500)
     if title(pg11) == '¡Hola de nuevo!':
         pg11.fill('#loginPass', 'Polar2026'); pg11.click("#dlg button:has-text('Entrar')"); pg11.wait_for_timeout(1200); tick(pg11, 1200)
-    check(title(pg11) == 'Vuelve a entrar a tu cuenta' and 'otra cuenta' in pg11.inner_text('#dlg'),
+    check(title(pg11) == 'Vuelve a entrar' and 'otra cuenta' in pg11.inner_text('#dlg'),
           'al abrir detecta (por el token de la sesión) que guardaba en OTRA cuenta y pide entrar con la suya')
     check(len([c for c in fake.fn_calls('save_progress') if c[2] == ua]) == pushes_a, 'mientras tanto no sube nada a la otra cuenta')
     pg11.fill('#recPass', 'Polar2026'); pg11.click("#dlg button:has-text('Entrar')"); pg11.wait_for_timeout(1500); tick(pg11, 1000)

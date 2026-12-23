@@ -185,7 +185,7 @@ def close_dialogs(pg, n=8):
             return
         if 'Ponle' in title(pg) or 'Put a face' in title(pg):
             pg.click("#dlg button:has-text('Ahora no'), #dlg button:has-text('Not now')")
-        elif 'mascota de regalo' in title(pg) or 'gift pet' in title(pg) or title(pg) in ('FrostPom Premium', 'La prueba gratis de Premium terminó'):
+        elif 'compañero de regalo' in title(pg) or 'gift companion' in title(pg) or title(pg) in ('FrostPom Premium', 'La prueba gratis de Premium terminó'):
             (pg.click('#dlg .dlg__actions button:first-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))
         else:
             (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))

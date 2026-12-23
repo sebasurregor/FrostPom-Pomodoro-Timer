@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  FrostPom (v4.9.1) — copias de seguridad en Android 11 o más viejo (tools/app-android.mjs).
-  Igual que data_extraction_rules.xml: solo se copia al pasar al celular nuevo, no a la nube.
-  (requireFlags existe desde Android 9; en Android 7 y 8 esta marca no se entiende y la copia en la
-  nube sigue como antes.)
+  FrostPom — copias de seguridad en Android 7 y 8 (tools/app-android.mjs).
+  Ahí no existe la marca «solo al pasar al celular nuevo» (requireFlags), así que la copia iría también a la
+  nube con la sesión de la cuenta. Con un <include>, Android copia SOLO eso: esta carpeta no existe, así que no
+  se copia nada. Android 9, 10 y 11 usan ../xml-v28/backup_rules.xml; Android 12 o más nuevo, data_extraction_rules.xml.
 -->
 <full-backup-content>
-    <include domain="root" path="." requireFlags="deviceToDeviceTransfer" />
-    <include domain="file" path="." requireFlags="deviceToDeviceTransfer" />
-    <include domain="database" path="." requireFlags="deviceToDeviceTransfer" />
-    <include domain="sharedpref" path="." requireFlags="deviceToDeviceTransfer" />
+    <include domain="file" path="sin-copia-en-la-nube/" />
 </full-backup-content>

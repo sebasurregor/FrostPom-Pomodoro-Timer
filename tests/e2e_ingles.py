@@ -61,8 +61,8 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     pg.click('#hudCrown'); pg.wait_for_timeout(700); grab(pg,'premium-active'); pg.screenshot(path=OUT+'/premium-active.png')
     btns = pg.eval_on_selector_all('#dlg .dlg__actions button', 'b => b.map(x => x.textContent.trim())')
-    assert 'Awesome' in btns, btns
-    pg.click("#dlg button:has-text('Choose pet')"); pg.wait_for_timeout(700); grab(pg,'gift'); pg.screenshot(path=OUT+'/gift.png')
+    assert 'Choose my gift pet' in btns, btns
+    pg.click("#dlg button:has-text('Choose my gift pet')"); pg.wait_for_timeout(700); grab(pg,'gift'); pg.screenshot(path=OUT+'/gift.png')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     pg.goto(URL+'#/perfil'); pg.wait_for_timeout(600)
     pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.wait_for_timeout(300); grab(pg,'perfil-open')

@@ -163,6 +163,12 @@ function keyHeaders(key) {
 
 const fail = (code, status = 500) => Object.assign(new Error(code), { code, status });
 
+/**
+ * Ninguna llamada se queda esperando para siempre: si RevenueCat o la base no contestan en 10 s, se
+ * corta y se responde 502 (RevenueCat vuelve a enviar el aviso; la app reintenta sola).
+ */
+export const NET_TIMEOUT_MS = 10_000;
+
 /** Pregunta a RevenueCat por una persona. Lanza un error si RevenueCat no responde bien. */
 export async function fetchSubscriber(id, { env, fetch }) {
   const key = env('RC_SECRET_KEY');
@@ -171,6 +177,7 @@ export async function fetchSubscriber(id, { env, fetch }) {
   try {
     res = await fetch(`${RC_API}/subscribers/${encodeURIComponent(id)}`, {
       headers: { Authorization: `Bearer ${key}`, 'X-Platform': 'android', Accept: 'application/json' },
+      signal: AbortSignal.timeout(NET_TIMEOUT_MS),
     });
   } catch {
     throw fail('rc_unreachable', 502);
@@ -186,7 +193,7 @@ async function rpc(fn, args, { env, fetch }) {
   if (!url || !key) throw fail('supabase_not_configured');
   let res;
   try {
-    res = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: keyHeaders(key), body: JSON.stringify(args) });
+    res = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: keyHeaders(key), body: JSON.stringify(args), signal: AbortSignal.timeout(NET_TIMEOUT_MS) });
   } catch {
     throw fail('db_unreachable', 502);
   }
@@ -257,7 +264,7 @@ async function sessionUser(token, { env, fetch }) {
   if (!url || !key || !token) return null;
   let res;
   try {
-    res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } });
+    res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(NET_TIMEOUT_MS) });
   } catch {
     throw fail('auth_unreachable', 502);
   }

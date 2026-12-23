@@ -31,6 +31,9 @@ const svgEl = (tag, attrs = {}) => {
   return el;
 };
 
+/** El fondo de la tarjeta del rango: el color del rango, y en Oro el amarillo pastel de la app. */
+const heroColor = (r) => (r.tierIndex === 2 ? 'var(--gold)' : r.colors.a);
+
 /** Las 7 claves de esta semana, de lunes a domingo. */
 export function weekKeys(now = new Date()) {
   const monday = U.addDays(now, -((now.getDay() + 6) % 7));
@@ -99,16 +102,19 @@ function renderShowcase() {
   const weekMin = keys.reduce((a, k) => a + dayMin(k), 0);
   const weekSes = keys.reduce((a, k) => a + daySessions(k), 0);
   const empty = isEmpty();
+  const sea = seasonFor(new Date(), config.season.months);
   $('#weekRange').textContent = weekRangeLabel(keys);
   $('#view-progreso .prog').classList.toggle('is-empty', empty);
 
   const rankHead = h('div', { class: 'hero__row' },
-    h('span', { class: 'hero__emblem' }, emblem(r, { size: 44, label: false })),
+    h('span', { class: 'hero__emblem' }, emblem(r, { size: 44, label: false, snow: true })),
     h('span', { class: 'hero__info' },
       h('h2', { class: 'hero__name', text: r.name }),
+      empty ? null : h('span', { class: 'hero__xp dk-only', text: t('{n} XP esta temporada', { n: fmtInt(state.progress.xp) }) }),
       h('span', { class: 'hero__next', text: empty ? t('{n} XP · tu primera sesión te da puntos', { n: fmtInt(state.progress.xp) }) : t('{n} XP para {rank}', { n: fmtInt(r.xpToNext), rank: r.nextName }) }),
       h('span', { class: 'xpbar xpbar--hero', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct), 'aria-label': t('Progreso hacia {rank}', { rank: r.nextName }) },
-        h('span', { class: 'xpbar__fill', vars: { '--p': `${pct}%` } }))),
+        h('span', { class: 'xpbar__fill', vars: { '--p': `${pct}%` } })),
+      empty ? null : h('span', { class: 'hero__season dk-only' }, pic('copo', 18), t('{season}: quedan {n} días', { season: sea.name, n: daysLeft(sea, today()) }))),
     h('button', { type: 'button', class: 'hero__more', 'data-opens-sheet': 'Rangos', 'aria-haspopup': 'dialog', 'aria-label': tr('Ver todos los rangos'), title: tr('Ver todos los rangos') },
       (() => { const a = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }); a.append(svgEl('path', { d: 'M8 16 16 8M9.5 8H16v6.5' })); return a; })()));
 
@@ -116,14 +122,14 @@ function renderShowcase() {
   const streakSub = lost ? tr('Se apagó.') : streak.activeToday ? t('mejor: {n}', { n: best }) : tr('Estudia hoy para mantenerla');
   const streakExtra = lost ? [' ', h('button', { type: 'button', class: 'link-btn streak-card__go', id: 'streakRevive', onclick: () => lostStreakDialog() }, 'Revivir')] : null;
   const streakTile = h('div', { class: `stat-tile stat-tile--streak streak-card${streak.activeToday ? ' is-hot' : ''}` },
-    h('span', { class: 'stat-tile__top' }, h('span', { class: 'stat-tile__icon streak-card__icon' }, pic(streak.activeToday ? 'fuego' : 'fuego-congelado', 20)), tr('Racha')),
+    h('span', { class: 'stat-tile__top' }, h('span', { class: 'stat-tile__icon streak-card__icon' }, pic(streak.activeToday ? 'fuego' : 'fuego-congelado', 18)), tr('Racha')),
     h('span', { class: 'stat-tile__body' },
       h('b', { class: 'stat-tile__value streak-card__n', text: U.plural(streak.current, 'día', 'días') }),
       h('span', { class: 'stat-tile__sub', title: lost ? t('Tu racha de {n} días se apagó. Todavía puedes revivirla.', { n: lost.length }) : null }, streakSub, streakExtra)));
 
   if (empty) {
     $('#showcase').replaceChildren(
-      h('div', { class: 'hero hero--compact', vars: { '--rank-a': r.colors.a, '--rank-b': r.colors.b } }, rankHead),
+      h('div', { class: 'hero hero--compact', vars: { '--rank-a': heroColor(r), '--rank-b': r.colors.b } }, rankHead),
       h('div', { class: 'prog-empty' },
         h('span', { class: 'prog-empty__art' }, penguin('saludo', { size: 112 })),
         h('h2', { class: 'prog-empty__title', text: 'Aún no hay sesiones' }),
@@ -136,13 +142,13 @@ function renderShowcase() {
           h('small', { text: 'Estudia hoy para encenderla' }))));
   } else {
     $('#showcase').replaceChildren(
-      h('div', { class: 'hero', vars: { '--rank-a': r.colors.a, '--rank-b': r.colors.b } },
+      h('div', { class: 'hero', vars: { '--rank-a': heroColor(r), '--rank-b': r.colors.b } },
         rankHead,
         h('div', { class: 'stat-tiles' },
-          statTile('stat-tile--today', icon('sun', 20), tr('Hoy'), compactMin(dayMin(t0)), U.plural(daySessions(t0), 'sesión', 'sesiones')),
+          statTile('stat-tile--today', pic('fuego', 18), tr('Hoy'), compactMin(dayMin(t0)), U.plural(daySessions(t0), 'sesión', 'sesiones')),
           streakTile,
-          statTile('stat-tile--week', icon('calendar', 20), tr('Semana'), compactMin(weekMin), tr('tiempo estudiado')),
-          statTile('stat-tile--sessions', icon('layers', 20), tr('Sesiones'), fmtInt(weekSes), weekSes ? t('media {time}', { time: U.formatMinutes(weekMin / weekSes) }) : tr('esta semana')))));
+          statTile('stat-tile--week', pic('cronometro', 24), tr('Semana'), compactMin(weekMin), tr('tiempo estudiado')),
+          statTile('stat-tile--sessions', pic('diana', 24), tr('Sesiones'), fmtInt(weekSes), weekSes ? t('media {time}', { time: U.formatMinutes(weekMin / weekSes) }) : tr('esta semana')))));
   }
 
   // Todos los rangos (ventana «Rangos»)
@@ -202,16 +208,6 @@ function renderChart() {
   plot.replaceChildren(...kids);
 }
 
-/** Anillo de progreso de una misión (verde al completarla). */
-function missionRing(cur, target, done) {
-  const C = 2 * Math.PI * 11;
-  const p = Math.max(0, Math.min(1, cur / target));
-  const svg = svgEl('svg', { class: `mission__ring${done ? ' is-done' : ''}`, viewBox: '0 0 28 28', width: 28, height: 28, 'aria-hidden': 'true', focusable: 'false' });
-  svg.append(svgEl('circle', { class: 'mission__ring-track', cx: 14, cy: 14, r: 11 }),
-    svgEl('circle', { class: 'mission__ring-fill', cx: 14, cy: 14, r: 11, 'stroke-dasharray': `${(C * (done ? 1 : p)).toFixed(1)} ${C.toFixed(1)}`, transform: 'rotate(-90 14 14)' }));
-  return svg;
-}
-
 function renderMissions() {
   const t0 = today();
   const day = state.daily[t0] || G.emptyDay();
@@ -224,16 +220,23 @@ function renderMissions() {
     const prog = G.missionProgress(m, day);
     const claimed = !!state.progress.claimed[m.id];
     let action;
+    let wait = null;
     if (claimed) action = h('span', { class: 'mission__done' }, pic('check', 20), 'Reclamada');
     else if (prog.done) {
       action = h('button', { type: 'button', class: `btn ${goldLeft ? 'btn--gold' : 'btn--paper'} btn--sm mission__claim`, onclick: (e) => claimMission(m.id, e.currentTarget) }, 'Reclamar');
       goldLeft = false;
     }
-    else action = h('span', { class: 'mission__reward', text: t('+{xp} XP y +{gems} gemas', { xp: m.reward.xp, gems: m.reward.gems }) });
+    else {
+      action = h('span', { class: 'mission__reward', text: t('+{xp} XP y +{gems} gemas', { xp: m.reward.xp, gems: m.reward.gems }) });
+      wait = h('button', { type: 'button', class: 'btn btn--paper btn--sm mission__claim mission__wait dk-only', disabled: true }, 'Reclamar');
+    }
     return h('li', { class: `mission${claimed ? ' is-claimed' : prog.done ? ' is-ready' : ''}` },
-      h('span', { class: 'mission__icon', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(prog.target), 'aria-valuenow': String(prog.current), 'aria-label': m.text }, missionRing(prog.current, prog.target, prog.done || claimed)),
-      h('p', { class: 'mission__text' }, m.text, h('span', { class: 'mission__count', text: ` · ${prog.current}/${prog.target}` })),
-      action);
+      h('span', { class: 'mission__icon', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(prog.target), 'aria-valuenow': String(prog.current), 'aria-label': m.text }, h('span', { class: 'mission__pic', 'aria-hidden': 'true' }, pic(m.icon, 30))),
+      h('p', { class: 'mission__text' }, m.text, h('span', { class: 'mission__count', text: ` · ${prog.current}/${prog.target}` }),
+        // (Aurora, AW-Progreso) En el escritorio: la barra y el premio debajo
+        h('span', { class: 'mission__bar dk-only', 'aria-hidden': 'true' }, h('i', { vars: { '--p': `${Math.round((prog.current / prog.target) * 100)}%` } })),
+        h('span', { class: 'mission__prize dk-only', text: t('Premio: +{xp} XP y +{gems} gemas', { xp: m.reward.xp, gems: m.reward.gems }) })),
+      action, wait);
   }));
 }
 
@@ -269,13 +272,13 @@ function renderHistory() {
     return;
   }
   list.replaceChildren(...items.map((s) => h('li', { class: 'hist' },
+    h('span', { class: `hist__icon${s.completed ? '' : ' is-part'}`, 'aria-hidden': 'true' }, pic(s.completed ? 'cronometro' : 'reloj-arena', 26)),
     h('div', { class: 'hist__main' },
       h('b', { text: t('{time} de estudio', { time: U.formatMinutes(s.actualSec / 60) }) }),
       h('span', { class: 'hist__meta', text: U.formatDateTime(s.startedAt) })),
-    // (v6.0.0) Una etiqueta solo cuando dice algo: casi todas son completas, así que se marca la excepción
-    s.completed ? null : h('span', { class: 'hist__tag', text: 'Guardada antes' }),
+    h('span', { class: `hist__tag${s.completed ? ' is-full' : ''}`, text: s.completed ? 'Completa' : 'Guardada' }),
     h('span', { class: 'hist__xp', text: isolateLtr(`+${s.xp} XP`) }),
-    h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('Eliminar la sesión del {date}', { date: U.formatDateTime(s.startedAt) }), onclick: () => deleteSession(s) }, icon('trash', 18)))));
+    h('button', { type: 'button', class: 'icon-btn hist__del', 'aria-label': t('Eliminar la sesión del {date}', { date: U.formatDateTime(s.startedAt) }), onclick: () => deleteSession(s) }, icon('x', 18)))));
 }
 
 async function deleteSession(s) {

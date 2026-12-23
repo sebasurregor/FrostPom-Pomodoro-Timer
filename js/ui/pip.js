@@ -21,7 +21,7 @@
  * ventanita no tiene una dirección propia desde la cual buscar los archivos).
  */
 import * as U from '../util.js';
-import { $, h } from './dom.js';
+import { $ } from './dom.js';
 import { toast } from './feedback.js';
 import { companionSrc } from './companions.js';
 import { isNative } from './native-ui.js';
@@ -118,7 +118,6 @@ export function initPip() {
   btn.replaceChildren(
     icon(document, PIN, { box: 512, className: 'pin-btn__pin' }),
     icon(document, UNPIN, { box: 512, className: 'pin-btn__unpin' }),
-    h('span', { class: 'pin-btn__label', text: tr('Siempre encima · ventana flotante') }), // (Fase 9) se ve en el escritorio
   );
   btn.hidden = false;
   btn.addEventListener('click', togglePip);
@@ -261,6 +260,8 @@ function render() {
   const root = ui.root;
   const lang = document.documentElement.lang || 'es'; // si cambias el idioma con la ventanita abierta
   if (win.document.documentElement.lang !== lang) win.document.documentElement.lang = lang;
+  const dir = document.documentElement.dir || 'ltr'; // el árabe va de derecha a izquierda
+  if (win.document.documentElement.dir !== dir) win.document.documentElement.dir = dir;
   if (root.dataset.mode !== st.mode) root.dataset.mode = st.mode;
   if (root.dataset.status !== st.status) root.dataset.status = st.status;
   root.style.setProperty('--done', frac.toFixed(4));

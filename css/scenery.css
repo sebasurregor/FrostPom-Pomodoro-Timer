@@ -13,6 +13,19 @@
   pointer-events: none;
 }
 .scenery__svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Lo que se mueve: elementos sueltos, en las unidades del dibujo (js/ui/scenery.js: fitScene). No meter animaciones
+   dentro de .scenery__svg: cada una obliga a repintar el paisaje entero en cada cuadro */
+.scenery__stage { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; }
+.scenery__stage :is(i, img, svg, .sc-roast, .sc-roast2) { position: absolute; display: block; }
+.scenery__stage svg { overflow: visible; }
+.scenery__stage :is(.sc-camp, .sc-igloo-light, .sc-berg-drift, .sc-factory, .sc-oil, .sc-wind) { position: absolute; inset: 0; transform-origin: 0 0; }
+.scenery__stage :is(.sc-roast, .sc-roast2) { overflow: hidden; }
+.scenery__stage :is(.sc-roast__strip, .sc-roast2__strip) { max-width: none; }
+:is(.sc-spark, .sc-firesmoke, .sc-puff) { border-radius: 50%; }
+.sc-spark { background: #FFC46B; }
+.sc-firesmoke { background: #D9DEE6; }
+.sc-puff { background: #6F6B62; }
+.sc-gust { stroke: #FFFFFF; }
 .scenery [class^="sc-"] { transition: opacity 2.5s ease; }
 /* Animales que pasan caminando por la nieve */
 .scenery__walkers {
@@ -24,8 +37,8 @@
 /* Nieve (y ceniza cuando el polo está contaminado): un solo <canvas>, ver js/ui/snow.js */
 .scenery__snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .reduce-motion .scenery__snow { display: none; }
-/* (v6.0.0) El tema oscuro ya no apaga el paisaje: la hora del día no depende del tema (Aurora Editorial).
-   Antes había aquí una capa negra al 42 % encima de todo el paisaje. */
+/* (v6.0.0) El tema oscuro no pone ninguna capa negra encima: usa la escena de noche ártica, con el cielo teñido
+   según la hora (tableros HOR-11 a HOR-14). En el tema claro, la escena de noche sale solo de noche. */
 /* Ráfagas de viento: 2 con buen tiempo y las 5 cuando nieva fuerte */
 .scenery:not([data-weather="medium"]):not([data-weather="heavy"]) :is(.sc-gust--2, .sc-gust--3, .sc-gust--4) { display: none; }
 
@@ -52,16 +65,29 @@
 
 .scenery[data-phase="night"] .sc-moon { opacity: calc(1 - var(--p) * 0.5); }
 
-.scenery[data-phase="night"] .sc-stars { opacity: calc(1 - var(--p)); }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-stars { opacity: calc(1 - var(--p)); }
 .scenery[data-phase="dawn"] .sc-stars { opacity: calc((1 - var(--p)) * 0.35); }
 
-.scenery[data-phase="night"] .sc-camp, .scenery[data-phase="night"] .sc-sea, .scenery[data-phase="night"] .scenery__bergs { opacity: 1; }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-camp, :is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-sea, :is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .scenery__bergs { opacity: 1; }
 /* La aurora, las estrellas que titilan y la estrella fugaz se apagan con la contaminación */
-.scenery[data-phase="night"] .scenery__night { opacity: calc(1 - var(--p) * 0.8); }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .scenery__night { opacity: calc(1 - var(--p) * 0.8); }
 /* La fogata (con el oso y el zorro), la luz del iglú y todo lo de la noche solo se animan de noche, que es cuando se ven */
-.scenery:not([data-phase="night"]) .sc-camp *, .scenery:not([data-phase="night"]) .sc-igloo-glow,
-.scenery:not([data-phase="night"]) .scenery__night, .scenery:not([data-phase="night"]) .scenery__night *,
-.scenery:not([data-phase="night"]) .scenery__bergs * { animation: none !important; }
+:root:not([data-theme="dark"]) .scenery:not([data-phase="night"]) .sc-camp *, :root:not([data-theme="dark"]) .scenery:not([data-phase="night"]) .sc-igloo-glow,
+:root:not([data-theme="dark"]) .scenery:not([data-phase="night"]) .scenery__night, :root:not([data-theme="dark"]) .scenery:not([data-phase="night"]) .scenery__night *,
+:root:not([data-theme="dark"]) .scenery:not([data-phase="night"]) .scenery__bergs * { animation: none !important; }
+
+/* Tema oscuro: noche ártica teñida por la hora, con un resplandor en el horizonte (HOR-11, HOR-12 y HOR-13).
+   Sin sol; la luna sale al atardecer y de noche; de día brillan menos las estrellas y la aurora. */
+:root[data-theme="dark"] .sc-sky--dawn { background: radial-gradient(105% 27.1% at 50% 84.5%, rgba(242, 165, 184, 0.55), rgba(242, 165, 184, 0)), linear-gradient(180deg, #070D27, #1A2560 55%, #5B4A86); }
+:root[data-theme="dark"] .sc-sky--day { background: radial-gradient(105% 27.1% at 50% 84.5%, rgba(156, 194, 242, 0.55), rgba(156, 194, 242, 0)), linear-gradient(180deg, #0B1B47, #1E3E80 55%, #5C86C6); }
+:root[data-theme="dark"] .sc-sky--dusk { background: radial-gradient(105% 27.1% at 50% 84.5%, rgba(231, 154, 200, 0.55), rgba(231, 154, 200, 0)), linear-gradient(180deg, #080C26, #2A2468 55%, #7A4F8E); }
+:root[data-theme="dark"] .scenery .sc-sun { opacity: 0; }
+:root[data-theme="dark"] .scenery[data-phase="dusk"] .sc-moon { opacity: calc(1 - var(--p) * 0.5); }
+:root[data-theme="dark"] .scenery[data-phase="dawn"] { --sc-stars: 0.7; --sc-aurora: 0.45; }
+:root[data-theme="dark"] .scenery[data-phase="day"] { --sc-stars: 0.45; --sc-aurora: 0.25; }
+:root[data-theme="dark"] .scenery[data-phase="dusk"] { --sc-stars: 0.8; --sc-aurora: 0.55; }
+:root[data-theme="dark"] .scenery:not([data-phase="night"]) .sc-stars { opacity: calc((1 - var(--p)) * var(--sc-stars, 1)); }
+:root[data-theme="dark"] .scenery:not([data-phase="night"]) .scenery__night { opacity: calc((1 - var(--p) * 0.8) * var(--sc-aurora, 1)); }
 
 /* Las montañas en 3 planos (lejos, medio y cerca) y la nieve, con el color de cada hora */
 .scenery :is(.sc-mtn, .sc-snowfield-low, .sc-snowline, .sc-snowcap) { transition: opacity 2.5s ease, fill 2.5s ease, stroke 2.5s ease; }
@@ -72,15 +98,23 @@
 .scenery[data-phase="dusk"] .sc-mtn--far { fill: #B7A6CF; }
 .scenery[data-phase="dusk"] .sc-mtn--mid { fill: #9A9ACB; }
 .scenery[data-phase="dusk"] .sc-mtn--near { fill: #7B86C2; }
-.scenery[data-phase="night"] .sc-mtn--far { fill: #34497C; }
-.scenery[data-phase="night"] .sc-mtn--mid { fill: #283F72; }
-.scenery[data-phase="night"] .sc-mtn--near { fill: #1F3466; }
-.scenery[data-phase="night"] .sc-snow-a { stop-color: #C7D3EA; }
-.scenery[data-phase="night"] .sc-snow-b, .scenery[data-phase="night"] .sc-snowfield-low { stop-color: #BCC9E3; fill: #BCC9E3; }
-.scenery[data-phase="night"] .sc-snowline { stroke: #B1C1DF; }
-.scenery[data-phase="night"] .sc-snowcap { fill: #AFC0E2; }
-/* De noche el iglú queda en la penumbra (el dibujo no cambia; solo se apaga un poco) */
-.scenery[data-phase="night"] .sc-igloo image { filter: brightness(0.82) saturate(0.92); }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-mtn--far { fill: #34497C; }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-mtn--mid { fill: #283F72; }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-mtn--near { fill: #1F3466; }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-snow-a { stop-color: #C7D3EA; }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-snow-b, :is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-snowfield-low { stop-color: #BCC9E3; fill: #BCC9E3; }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-snowline { stroke: #B1C1DF; }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-snowcap { fill: #AFC0E2; }
+/* La luz de cada hora tiñe el iglú y los animales (filtros scTint-* de js/ui/scenery.js): así se ven parte del paisaje */
+.scenery[data-phase="dawn"] :is(.sc-igloo image, .walker__art) { filter: url(#scTint-dawn); }
+.scenery[data-phase="dusk"] :is(.sc-igloo image, .walker__art) { filter: url(#scTint-dusk); }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-igloo image { filter: url(#scTint-night); }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .walker__art { filter: url(#scTint-walk); }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) :is(.sc-roast, .sc-roast2) { filter: url(#scTint-fire); }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-igloo ellipse { fill: #6F86B4; }
+.perf-lite .walker__art { filter: none !important; }
+.sc-berg-drift--phone { display: none; }
+@media (max-width: 899px) { .sc-berg-drift--phone { display: inline; } .sc-berg-drift--desk { display: none; } }
 
 /* Estrellas que titilan (8) y la estrella fugaz, una cada 11 s */
 .sc-twinkle {
@@ -107,12 +141,20 @@
 .sc-aurora--violet { animation: sc-aurora-v 14s ease-in-out infinite alternate both; }
 @keyframes sc-aurora-g { 0% { transform: translate(-1.5%, 0.6%) scaleY(0.94); opacity: 0.3; } 50% { opacity: 0.55; } 100% { transform: translate(1.5%, -0.8%) scaleY(1.06); opacity: 0.38; } }
 @keyframes sc-aurora-v { 0% { transform: translate(1.2%, -0.4%) scaleY(1.05); opacity: 0.26; } 50% { opacity: 0.46; } 100% { transform: translate(-1.4%, 0.6%) scaleY(0.95); opacity: 0.32; } }
+/* El hielo toma el color del mar y del cielo de cada hora, y se ensucia con el esmog igual que lo demás */
+.scenery__bergs { --ice: #4A689F; --ice-shade: #38538A; --ice-edge: #86A2D2; --glint: #6F8FC8; }
+:root[data-theme="dark"] .scenery[data-phase="dawn"] .scenery__bergs { --ice: #5C6BA3; --ice-shade: #48578F; --ice-edge: #A79CC9; --glint: #8C84B8; }
+:root[data-theme="dark"] .scenery[data-phase="day"] .scenery__bergs { --ice: #5F82BC; --ice-shade: #4A6CA6; --ice-edge: #9DBBE6; --glint: #86A8DA; }
+:root[data-theme="dark"] .scenery[data-phase="dusk"] .scenery__bergs { --ice: #5F5F9E; --ice-shade: #4B4D8A; --ice-edge: #A690C6; --glint: #8A79B5; }
+.sc-ice { fill: color-mix(in srgb, #6F6D68 calc(var(--p) * 90%), var(--ice)); }
+.sc-ice-shade { fill: color-mix(in srgb, #615F5B calc(var(--p) * 90%), var(--ice-shade)); }
+.sc-ice-edge { stroke: color-mix(in srgb, #85827B calc(var(--p) * 90%), var(--ice-edge)); }
 /* Los icebergs se mecen, se desplazan muy despacio y su reflejo brilla */
 .sc-berg-drift { animation: sc-drift 46s ease-in-out infinite alternate; }
 @keyframes sc-drift { from { transform: translateX(0); } to { transform: translateX(var(--d)); } }
 .sc-berg { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-bob 5.2s ease-in-out infinite; }
 @keyframes sc-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2px) rotate(-0.8deg); } }
-.sc-glint { transform-box: fill-box; transform-origin: center; animation: sc-glint 4s ease-in-out infinite; }
+.sc-glint { border-radius: 1.1px; background: color-mix(in srgb, #77756F calc(var(--p) * 90%), var(--glint)); transform-box: fill-box; transform-origin: center; animation: sc-glint 4s ease-in-out infinite; }
 @keyframes sc-glint { 0%, 100% { opacity: 0.15; transform: scaleX(0.6); } 50% { opacity: 0.7; transform: scaleX(1); } }
 /* «Menos animaciones» (Ajustes o el sistema): se detienen la aurora, las estrellas y los icebergs, y se
    quitan la estrella fugaz y las chispas. La fogata queda encendida pero quieta. */
@@ -131,7 +173,7 @@
 
 /* Iglú: la entrada brilla cálida solo de noche */
 .sc-igloo-glow { opacity: 0; }
-.scenery[data-phase="night"] .sc-igloo-glow { opacity: 0.85; animation: igloo-glow 3.2s ease-in-out infinite alternate; }
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-igloo-glow { opacity: 0.85; animation: igloo-glow 3.2s ease-in-out infinite alternate; }
 @keyframes igloo-glow { from { opacity: 0.55; } to { opacity: 1; } }
 
 /* Fogata */
@@ -181,6 +223,12 @@
 
 .sc-smog { opacity: calc(var(--p) * 0.9); }
 
+/* El esmog se ve como en la v5.3.1: en el tema oscuro, con la capa que apaga el paisaje, y de noche con el
+   suelo oscurecido. Las dos crecen con la contaminación: con el polo limpio no hay ninguna capa encima. */
+html[data-theme="dark"] .scenery::after { content: ""; position: absolute; inset: 0; background: rgb(3, 9, 24); opacity: calc(var(--p) * 0.42); pointer-events: none; }
+.sc-nighttint { opacity: 0; mix-blend-mode: multiply; }
+.scenery[data-phase="night"] .sc-nighttint { opacity: calc(var(--p) * 0.42); }
+
 .sc-dirt { opacity: clamp(0, calc((var(--p) - 0.2) * 0.75), 0.55); mix-blend-mode: multiply; }
 
 .sc-trash { opacity: clamp(0, calc((var(--p) - 0.45) * 3), 1); }
@@ -190,13 +238,7 @@
 .sc-oil { opacity: clamp(0, calc((var(--p) - 0.6) * 3), 1); }
 .scenery:is([data-level="limpio"], [data-level="neblina"]) .sc-oil * { animation: none; }
 
-/* Petróleo que se extiende y brilla, y gotea de la fábrica */
-.sc-oil-pool { transform-box: fill-box; transform-origin: center; animation: oil-spread 6s ease-in-out infinite alternate; }
-@keyframes oil-spread { to { transform: scale(1.12, 1.18); } }
-
-.sc-oil-sheen { animation: oil-sheen 3s ease-in-out infinite alternate; }
-@keyframes oil-sheen { from { opacity: 0.2; } to { opacity: 0.6; transform: translateX(14px); } }
-
+/* Petróleo que gotea de la fábrica */
 .sc-oil-drip { animation: oil-drip 2.4s ease-in infinite; }
 @keyframes oil-drip { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(130px); opacity: 0; } }
 
@@ -210,8 +252,8 @@
 .scenery[data-level="limpio"] .sc-puff { animation: none; }
 
 /* Viento: ráfagas blancas cuando está limpio, grises cuando hay esmog */
-.sc-gust { opacity: 0; stroke-dasharray: 60 200; animation: gust 7s linear infinite; }
-@keyframes gust { 0% { stroke-dashoffset: 260; opacity: 0; transform: translateX(-60px); } 20% { opacity: 0.7; } 80% { opacity: 0.5; } 100% { stroke-dashoffset: 0; opacity: 0; transform: translateX(140px); } }
+.sc-gust { opacity: 0; animation: gust 7s linear infinite; }
+@keyframes gust { 0% { opacity: 0; transform: translateX(-60px); } 20% { opacity: 0.7; } 80% { opacity: 0.5; } 100% { opacity: 0; transform: translateX(240px); } }
 .sc-gust--1 { animation-delay: -2.3s; }
 .sc-gust--2 { animation-delay: -4.6s; }
 /* (v5.1.0) Las ráfagas solo con viento (nevando o nevada fuerte) o con esmog. Antes se animaban
@@ -388,32 +430,15 @@
   :is(.campfire__spark, .campfire__smoke) { display: none; }
 }
 
-/* =====================================================================
-   (Fase 8b) Nivel C: Progreso, Ranking, Perfil y Ajustes con tema oscuro (html.night-calm, js/ui/night.js)
-   ===================================================================== */
-.calm { display: none; position: absolute; inset: 0; overflow: hidden; background: var(--night-stars), var(--night-sky); }
-.night-calm .calm { display: block; }
-.night-calm .scenery > :not(.calm):not(.scenery__snow) { display: none; }
-.night-calm .scenery__snow { visibility: hidden; }
-.calm__aurora { position: absolute; left: -10%; top: -40px; width: 120%; height: 300px; opacity: 0.8; animation: calm-aurora 16s ease-in-out infinite alternate both; }
-@keyframes calm-aurora { 0% { transform: translateX(-4%) scaleY(0.92); opacity: 0.55; } 100% { transform: translateX(4%) scaleY(1.08); opacity: 1; } }
-.calm__sea { position: absolute; left: 0; right: 0; bottom: 0; height: 136px; border-top: 1px solid rgba(120, 160, 230, 0.22); background: linear-gradient(180deg, #0D1C41, #0A1636); }
-.calm__berg { position: absolute; left: 8%; bottom: 124px; --d: 18px; animation: sc-drift 46s ease-in-out infinite alternate; }
-.calm__berg--b { left: auto; right: 10%; bottom: 129px; --d: -12px; animation-duration: 58s; }
-.calm__berg svg { display: block; }
-.calm__bob { animation: sc-bob 5.2s ease-in-out infinite; transform-origin: 50% 100%; }
-.calm__berg--b .calm__bob { animation-delay: -2s; }
-.calm__glint { position: absolute; left: 12%; top: calc(100% + 4px); width: 76%; height: 1.5px; border-radius: 2px; background: rgba(150, 190, 255, 0.6); animation: sc-glint 4s ease-in-out infinite; }
-.calm__berg--b .calm__glint { animation-delay: -1.6s; }
-/* Nieve muy ligera: una imagen de puntos que se repite cada 852 px y baja justo esa medida */
-.calm__snow, .night-sky__flakes { position: absolute; left: 0; right: 0; top: -852px; bottom: 0; background: var(--night-flakes); animation: calm-snow 30s linear infinite; }
+/* Una capa negra ligera sobre los animales y la nieve (la escena va siempre debajo del formulario: z-index 900
+   contra la capa superior del <dialog>), para que entrar y crear cuenta se lean primero */
+.gate-scene::before { content: ""; position: absolute; z-index: 2; inset: 0; background: rgba(4, 10, 24, 0.38); pointer-events: none; }
+
+/* Nieve muy ligera de las celebraciones: una imagen de puntos que se repite cada 852 px y baja justo esa medida */
+.night-sky__flakes { position: absolute; left: 0; right: 0; top: -852px; bottom: 0; background: var(--night-flakes); animation: calm-snow 30s linear infinite; }
 @keyframes calm-snow { to { transform: translateY(852px); } }
-.reduce-motion :is(.calm__aurora, .calm__berg, .calm__bob, .calm__glint), .perf-lite :is(.calm__aurora, .calm__berg, .calm__bob, .calm__glint) { animation: none; }
-.reduce-motion :is(.calm__snow, .night-sky__flakes), .perf-lite :is(.calm__snow, .night-sky__flakes) { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  :is(.calm__aurora, .calm__berg, .calm__bob, .calm__glint) { animation: none; }
-  :is(.calm__snow, .night-sky__flakes) { display: none; }
-}
+.reduce-motion .night-sky__flakes, .perf-lite .night-sky__flakes { display: none; }
+@media (prefers-reduced-motion: reduce) { .night-sky__flakes { display: none; } }
 
 /* Nevada suave en la pantalla de entrada (js/ui/gate-snow.js; un solo <canvas>) */
 .gate-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -491,7 +516,7 @@
    animándose dentro del dibujo, el hilo principal pasaba un 30-45 % del tiempo repintándolo; con el
    dibujo quieto, ~3 %. Así que en el modo liviano el dibujo se queda quieto: la fogata, el oso y el
    zorro con su malvavisco (en su mejor cuadro), la luz del iglú, el humo y el petróleo. */
-.perf-lite .scenery svg * { animation: none !important; }
+.perf-lite .scenery :is(svg *, .scenery__stage *) { animation: none !important; }
 /* (v6.0.0) Sin aurora viva ni estrellas que titilan ni estrella fugaz: la noche queda quieta */
 .perf-lite :is(.sc-aurora, .sc-twinkle) { animation: none !important; will-change: auto; }
 .perf-lite .sc-aurora--green { opacity: 0.42; }

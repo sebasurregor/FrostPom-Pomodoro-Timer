@@ -77,12 +77,9 @@ def main():
           const r = (s) => document.querySelector(s).getBoundingClientRect();
           const a = r('#pinBtn'), clock = r('#clock'), ring = r('#ring'), shop = r('#shopBtn');
           const hit = (x, y) => !(x.right <= y.left || y.right <= x.left || x.bottom <= y.top || y.bottom <= x.top);
-          const side = r('#poloToday');
-          return { below: a.top >= side.bottom - 1 && Math.abs(a.left - side.left) < 2, wide: a.width >= 300 && a.height >= 44, overClock: hit(a, clock), overShop: hit(a, shop) };
+          return { inRing: a.left >= ring.left - 1 && a.right <= ring.right + 1 && a.top >= ring.top - 1, overClock: hit(a, clock), overShop: hit(a, shop) };
         }""")
-        # (Fase 9) AW-Enfocar: un botón ancho debajo de «Tu polo hoy», con su texto, sin tapar la hora ni la tienda
-        check(boxes['below'] and boxes['wide'] and not boxes['overClock'] and not boxes['overShop'] and 'Siempre encima' in pg.inner_text('#pinBtn'),
-              'va debajo de «Tu polo hoy» como un botón ancho con su texto, sin tapar la hora ni la tienda')
+        check(boxes['inRing'] and not boxes['overClock'] and not boxes['overShop'], 'queda en la esquina del reloj, sin tapar la hora ni la tienda')
 
         print('B. La ventanita')
         with ctx.expect_page() as info:
@@ -140,7 +137,11 @@ def main():
 
         print('D. Cerrar')
         with pip.expect_event('close'):
-            pip.click('.pip__unpin')
+            try:
+                pip.click('.pip__unpin')
+            except Exception as e:  # el clic cierra esta misma ventana: a veces se va antes de que Playwright termine
+                if 'closed' not in str(e):
+                    raise
         pg.wait_for_timeout(300)
         check(pg.get_attribute('#pinBtn', 'aria-pressed') == 'false' and not pg.evaluate("document.documentElement.classList.contains('pip-open')"),
               'el pin tachado de la ventanita la cierra y el botón vuelve a ser el pin')

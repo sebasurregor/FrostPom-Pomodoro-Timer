@@ -95,8 +95,8 @@
   --hairline: rgba(255, 255, 255, 0.18);
   --paper: #F4F9FF;        /* paneles: nieve */
   --paper-2: #E2EEFB;
-  --gold: #FFC531;         /* acción principal y XP */
-  --gold-deep: #E0A100;
+  --gold: #FFE6AE;         /* acción principal y XP */
+  --gold-deep: #E2C482;
   --mint: #2ED8A3;         /* descanso */
   --coral: #FF5E7E;        /* peligro / racha */
   --blue: #5B8CFF;         /* estudio */
@@ -131,8 +131,8 @@
   --r-pill: 999px;                            /* pastilla: los extremos del todo redondos */
   --r-round: 50%;                             /* círculo */
   --shadow-chip: 0 3px 0 var(--card-line-2);  /* escalón suave de los recuadros de adentro */
-  --gold-edge: #B07F00;                       /* borde y escalón de lo dorado */
-  --cream: #FFF6D6;                           /* fondo crema de lo listo o lo elegido */
+  --gold-edge: #E2C482;                       /* borde y escalón de lo dorado */
+  --cream: #FFE6AE;                           /* fondo crema de lo listo o lo elegido */
   --good-text: #0B7A57;                       /* texto de "todo bien" (v5.0.0: 4,9:1 sobre crema; antes #0E8A63, 4:1) */
   /* Escala de espacios (la que ya usaba la app), para los gap */
   --sp-1: 2px; --sp-2: 4px; --sp-3: 6px; --sp-4: 8px; --sp-5: 10px;
@@ -145,7 +145,7 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --text: #E7EEF9;
-  --focus: #FFD66B;
+  --focus: #FFE6AE;
   --surface: #1C2A47;
   --paper: #172340;
   --paper-2: #22325A;
@@ -171,6 +171,7 @@ html[data-theme="dark"] {
   /* ---------- Letras ---------- */
   --font-display: "Archivo", "Nunito", system-ui, sans-serif;            /* antes: "Lilita One" */
   --font-body: "Plus Jakarta Sans", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* antes: "Nunito" */
+  --font-clock: "Lilita One", "Nunito", system-ui, sans-serif;           /* el reloj de Enfocar y sus botones: la letra de siempre */
   --font-pixel: "Pixelify Sans", monospace;                              /* se queda: etiquetas de los compañeros */
   --ae-display-stretch: 125%;   /* Archivo ancho: títulos y números grandes */
   --ae-display-weight: 900;
@@ -180,9 +181,9 @@ html[data-theme="dark"] {
   /* ---------- Color base ---------- */
   --ink: #0D2346;               /* igual que antes */
   --ae-ink-2: #4A5A78;          /* texto secundario sobre claro (6,9:1 sobre blanco) */
-  --gold: #FFC94D;              /* antes: #FFC531 */
-  --gold-deep: #F2AE2E;         /* antes: #E0A100 · sombra dura de los botones dorados */
-  --ae-gold-soft: #FFDB7E;      /* parte alta del degradado dorado */
+  --gold: #FFE6AE;              /* antes: #FFC531 */
+  --gold-deep: #E2C482;         /* antes: #E0A100 · sombra dura de los botones dorados */
+  --ae-gold-soft: #FFE6AE;      /* parte alta del degradado dorado */
   --ae-coral: #D63B5E;          /* peligro en texto (más legible que --coral sobre blanco) */
 
   /* Pasteles Aurora: fondos, burbujas y degradados (nunca texto) */
@@ -190,7 +191,7 @@ html[data-theme="dark"] {
   --ae-glacier: #B5D9FF;
   --ae-mint: #BDE8C4;           /* --mint (#2ED8A3) sigue siendo el color del descanso */
   --ae-peach: #FFCC9E;
-  --ae-amber: #FFDA92;
+  --ae-amber: #FFE6AE;
   --ae-paper: #F4F4F7;          /* base del fondo aurora de las pantallas de acceso */
 
   /* ---------- Superficies de cristal ---------- */
@@ -213,13 +214,9 @@ html[data-theme="dark"] {
     inset -1px 0 0 rgba(255, 255, 255, .45),
     0 0 0 .5px rgba(13, 35, 70, .10),
     0 16px 34px rgba(13, 35, 70, .20);
-  /* Lente dorada de la pestaña activa */
-  --ae-lens-bg: linear-gradient(180deg, rgba(255, 231, 150, .96), rgba(255, 201, 77, .88));
-  --ae-lens-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, .9),
-    inset 0 -3px 8px rgba(242, 174, 46, .45),
-    0 0 0 .5px rgba(176, 127, 0, .25),
-    0 6px 14px rgba(242, 174, 46, .35);
+  /* La pestaña activa, en el amarillo pastel */
+  --ae-lens-bg: var(--gold);
+  --ae-lens-shadow: 0 4px 12px rgba(5, 12, 30, .22);
 
   /* ---------- Forma ---------- */
   --ae-r-chip: 14px;
@@ -348,7 +345,7 @@ html[data-theme="dark"] {
    Tema claro: blanco al 93 % con un filo de luz. Tema oscuro: «la interfaz de noche» (FONDOS-NOCHE.md):
    cristal oscuro, líneas blancas al 14 % y sombras negras. */
 :root {
-  --card: rgba(255, 255, 255, 0.93);
+  --card: rgba(255, 255, 255, 0.82);
   --card-line: rgba(255, 255, 255, 0.9);
   --card-line-2: rgba(13, 35, 70, 0.08);
   --card-soft: #EEF2F8;
@@ -360,7 +357,7 @@ html[data-theme="dark"] {
   --on-paper-muted: #4A5A78;
 }
 html[data-theme="dark"] {
-  --card: rgba(20, 32, 55, 0.92);
+  --card: rgba(20, 32, 55, 0.82);
   --card-line: rgba(255, 255, 255, 0.12);
   --card-line-2: rgba(255, 255, 255, 0.14);
   --card-soft: rgba(255, 255, 255, 0.07);

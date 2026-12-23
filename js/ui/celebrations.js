@@ -16,19 +16,37 @@ import { mutate } from './context.js';
 import { giftCompanionDialog } from './premium.js';
 import { pic } from './pics.js';
 import { t, tr, isolateLtr } from '../i18n.js';
+import { openSheet } from './sheets.js';
+import { chestCeremony } from './chest.js';
 import { showStreakLit, showStreakRevived } from './streak.js';
 
 const queue = [];
 let playing = false;
 
 export function play(events) {
-  queue.push(...events);
+  queue.push(...groupAchievements(events));
   if (!playing) pump();
 }
 async function pump() {
   playing = true;
   while (queue.length) await showEvent(queue.shift());
   playing = false;
+}
+
+/** Varios logros a la vez salen en un solo aviso («3 logros desbloqueados»), no uno detrás de otro. */
+function groupAchievements(events) {
+  const won = events.filter((e) => e.type === 'achievement');
+  if (won.length < 2) return events;
+  const first = events.indexOf(won[0]);
+  return events.flatMap((e, i) => (e.type !== 'achievement' ? [e] : i === first ? [{ type: 'achievements', list: won }] : []));
+}
+
+/** Abre Perfil → Logros (la ventana se abre cuando la pantalla ya cambió). */
+function openAchievements() {
+  const open = () => openSheet($('[data-sheet="Logros"]'));
+  if (location.hash === '#/perfil') { open(); return; }
+  window.addEventListener('hashchange', () => setTimeout(open, 0), { once: true });
+  location.hash = '#/perfil';
 }
 
 const SHOW = {
@@ -48,9 +66,26 @@ const SHOW = {
   rankup: showRankUp,
   achievement(e) {
     const a = G.ACHIEVEMENT_BY_ID[e.id];
+    // (v6.0.0) MOV-02: un logro raro, épico o legendario se celebra con el cofre que sube de rareza
+    if (a.rarity !== 'comun') return chestCeremony({ id: a.rarity, gems: e.gems }, { logro: a });
     FX.sfx.achievement();
     toast(t('Logro: {name}. {rarity}, +{n} gemas.', { name: a.name, rarity: G.RARITY[a.rarity].label, n: e.gems }), `ach toast--${a.rarity}`, { icon: a.icon, ms: 4600 });
-    if (a.rarity === 'epico' || a.rarity === 'legendario') FX.confetti({ y: 90, count: 60 });
+    return wait(700);
+  },
+  achievements(e) {
+    const all = e.list.map((x) => G.ACHIEVEMENT_BY_ID[x.id]);
+    FX.sfx.achievement();
+    toast(t('{n} logros desbloqueados', { n: all.length }), 'ach', {
+      icon: h('span', { class: 'toast__pics' }, all.slice(0, 3).map((a) => pic(a.icon, 28))),
+      sub: t('+{n} gemas en total', { n: e.list.reduce((s, x) => s + x.gems, 0) }),
+      action: { label: tr('Ver detalles'), onClick: openAchievements },
+      ms: 7000,
+    });
+    // Si en el grupo hay uno raro o mejor, el cofre celebra el más valioso
+    const order = Object.keys(G.RARITY);
+    const best = e.list.reduce((m, x) => (order.indexOf(G.ACHIEVEMENT_BY_ID[x.id].rarity) > order.indexOf(G.ACHIEVEMENT_BY_ID[m.id].rarity) ? x : m));
+    const top = G.ACHIEVEMENT_BY_ID[best.id];
+    if (top.rarity !== 'comun') return chestCeremony({ id: top.rarity, gems: best.gems }, { logro: top });
     return wait(700);
   },
   mission() {
@@ -76,7 +111,7 @@ const SHOW = {
       say(stage, pickVoice(PETS[e.petId].kind, { ate: e.favorite ? 'favorite' : 'yum' }), { ms: 2200 });
       FX.floatText(t('+{n} barriguita', { n: e.gained }), stage, 'gem');
       const r = stage.getBoundingClientRect();
-      FX.confetti({ x: r.left + r.width / 2, y: r.top + r.height / 3, count: e.favorite ? 40 : 22, spread: 0.45, colors: ['#FF5E7E', '#FFC531', '#ffffff'] });
+      FX.confetti({ x: r.left + r.width / 2, y: r.top + r.height / 3, count: e.favorite ? 40 : 22, spread: 0.45, colors: ['#FF5E7E', '#FFE6AE', '#ffffff'] });
     }
     return wait(150);
   },
@@ -87,7 +122,7 @@ const SHOW = {
     if (stage) {
       say(stage, pickVoice(PETS[e.petId].kind, { revived: true }), { ms: 2600 });
       const r = stage.getBoundingClientRect();
-      FX.confetti({ x: r.left + r.width / 2, y: r.top + r.height / 3, count: 50, spread: 0.5, colors: ['#FF5E7E', '#FFC531', '#ffffff', '#45C6EE'] });
+      FX.confetti({ x: r.left + r.width / 2, y: r.top + r.height / 3, count: 50, spread: 0.5, colors: ['#FF5E7E', '#FFE6AE', '#ffffff', '#45C6EE'] });
     }
     toast(t('¡Volvió! Gastaste {n} gemas. Dale de comer seguido para que no vuelva a pasar.', { n: e.gems }), 'good', { icon: 'corazon', ms: 5000 });
     return wait(200);
@@ -124,9 +159,9 @@ function fanfare(confettiOpts) {
 
 async function showRankUp(e) {
   const to = e.to;
-  fanfare({ count: 140, colors: [to.colors.a, to.colors.b, '#FFC531', '#ffffff'] });
+  fanfare({ count: 140, colors: [to.colors.a, to.colors.b, '#FFE6AE', '#ffffff'] });
   await openDialog({
-    className: 'dlg--rankup',
+    className: 'dlg--rankup dlg--fest',
     body: [ceremony({
       colors: to.colors,
       art: emblem(to, { size: 168 }),
@@ -143,9 +178,9 @@ async function showCompanionUnlock(e) {
   const c = e.companion;
   fanfare({ count: 120 });
   const res = await openDialog({
-    className: 'dlg--rankup',
+    className: 'dlg--rankup dlg--fest',
     body: [ceremony({
-      colors: { a: '#FFC531', b: '#FF5E7E', glow: '#FFC531' },
+      colors: { a: '#FFE6AE', b: '#FF5E7E', glow: '#FFE6AE' },
       art: companion(c.id, { size: 200 }),
       artDy: artOffset(c.id),
       mascot: false, // el compañero nuevo es el único protagonista, bien centrado
@@ -168,11 +203,11 @@ async function showCompanionUnlock(e) {
 
 /** Bienvenida a Premium: 1000 gemas y, si quedan por ganar, elegir una mascota limitada. */
 async function showPremiumGift(e) {
-  fanfare({ count: 140, colors: ['#FFC531', '#FFE680', '#ffffff', '#93c0ed'] });
+  fanfare({ count: 140, colors: ['#FFE6AE', '#FFE6AE', '#ffffff', '#93c0ed'] });
   const res = await openDialog({
-    className: 'dlg--rankup',
+    className: 'dlg--rankup dlg--fest has-fireworks',
     body: [ceremony({
-      colors: { a: '#FFE680', b: '#E0A100', glow: '#FFC531' },
+      colors: { a: '#FFE6AE', b: '#E2C482', glow: '#FFE6AE' },
       art: h('span', { class: 'gift-art', 'aria-hidden': 'true' }, pic('cofre', 168)),
       mascot: false,
       kicker: '¡Bienvenido a Premium!',
@@ -194,10 +229,10 @@ async function showPremiumGift(e) {
 async function showNewSeason(e) {
   const end = e.ended;
   const newName = e.season.label;
-  fanfare({ count: 120, colors: [e.rank.colors.a, e.rank.colors.b, '#FFC531', '#ffffff'] });
+  fanfare({ count: 120, colors: [e.rank.colors.a, e.rank.colors.b, '#FFE6AE', '#ffffff'] });
   const studied = end.studyMin ? t('{time} en {days}', { time: U.formatMinutes(end.studyMin), days: U.plural(end.activeDays, 'día', 'días') }) : tr('sin sesiones');
   await openDialog({
-    className: 'dlg--rankup',
+    className: 'dlg--rankup dlg--fest',
     body: [ceremony({
       colors: e.rank.colors,
       art: emblem(e.rank, { size: 150 }),

@@ -371,7 +371,7 @@ def bandeja(f):
     f.abrir(semilla(f.tema), sesion={'st2_unlocked': '1'}, local={'st2_board': TABLERO_UNIDO}, servidor=en_el_ranking)
     f.toca('#shopBtn')
     f.foto('bandeja-comida')
-    f.toca('#trayNameBtn')
+    f.toca('#trayRename')
     f.foto('dialogo-nombre-mascota')
 
 

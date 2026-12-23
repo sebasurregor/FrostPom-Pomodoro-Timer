@@ -5,7 +5,6 @@ import * as G from '../game.js';
 import { $, $$, h, fmtInt } from './dom.js';
 import { weatherFor, weatherLabel } from '../weather.js';
 import { emblem } from './emblems.js';
-import { mountCalmNight } from './night.js';
 import * as scenery from './scenery.js';
 import { avatarContent } from './widgets.js';
 import { pic } from './pics.js';
@@ -34,8 +33,6 @@ export function renderHUD() {
   $('#hudXpText').textContent = t('{n} XP para subir', { n: fmtInt(r.xpToNext) });
   const streak = G.computeStreak(state.daily, today());
   FX.rollText($('#hudStreakN'), String(streak.current)); // (v6.0.0) los dígitos ruedan
-  const poloStreak = $('#poloTodayStreak'); // (Fase 9) «Tu polo hoy» del escritorio
-  if (poloStreak) poloStreak.textContent = String(streak.current);
   $('#hudStreak').classList.toggle('is-hot', streak.activeToday);
   // (v4.5.2) Mientras hoy no cuenta, el fuego está congelado. (v6.0.0) Aurora: la llama nueva
   // (js/ui/flame.js), en reposo; apagada es la llama gris.
@@ -67,18 +64,17 @@ function renderWeather(levelId = G.poleLevel(poleNow()).id) {
   const lab = weatherLabel(id, { night: scenery.phaseFor(now, tz) === 'night', dirty: levelId === 'contaminado' || levelId === 'critico' });
   const line = $('#weatherLine');
   if (line) line.replaceChildren(h('span', { class: 'weather-line__icon', 'aria-hidden': 'true' }, pic(lab.icon, 20)), ` ${t('Clima en tu polo: {w}', { w: lab.text })}`);
-  const polo = $('#poloTodayWeather'); // (Fase 9) «Tu polo hoy» del escritorio
-  if (polo) polo.replaceChildren(pic(lab.icon, 22), h('b', { text: lab.text }));
 }
 
 
 /** El cielo sigue la hora real (amanecer, día, atardecer, noche) de la región elegida. */
 export function updatePhase() {
-  scenery.setPhase(scenery.phaseFor(new Date(), state.settings.timeZone || undefined));
+  // «Sesión completada» siempre es de noche (js/ui/session-done.js)
+  const done = document.documentElement.classList.contains('done-open');
+  scenery.setPhase(done ? 'night' : scenery.phaseFor(new Date(), state.settings.timeZone || undefined));
   renderWeather();
 }
 
 export function bindHUD() {
   scenery.mount($('#scenery'));
-  mountCalmNight(); // (Fase 8b) el fondo de noche de Progreso, Ranking, Perfil y Ajustes (tema oscuro)
 }

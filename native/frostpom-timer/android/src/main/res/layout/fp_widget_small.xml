@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  FrostPom (v4.7.2) — widget de 2 × 2: los animales de fondo; arriba ⌛ ENFOQUE, la hora grande y
-  la barrita; abajo a la derecha ✓ y el botón grande ▶/⏸ (dorado en estudio, verde en descanso).
+  FrostPom (v6.0.0, AND-04) — widget de 2 × 2: tarjeta azul noche con el anillo, la hora adentro y
+  la acción debajo. Tocar el anillo empieza, pausa o sigue; ✓ (arriba) termina y guarda.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
@@ -10,90 +10,58 @@
     android:background="@drawable/fp_widget_frame"
     android:clipToOutline="true">
 
-    <ImageView
-        android:id="@+id/fp_art"
+    <LinearLayout
+        android:id="@+id/fp_tap"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="@string/fp_widget_small"
-        android:scaleType="centerCrop"
-        android:src="@drawable/fp_widget_art_small" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingStart="14dp"
+        android:paddingStart="10dp"
         android:paddingTop="12dp"
-        android:paddingEnd="12dp">
+        android:paddingEnd="10dp"
+        android:paddingBottom="12dp">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
             <ImageView
-                android:id="@+id/fp_mode_icon"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/fp_ic_hourglass" />
+                android:id="@+id/fp_ring"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/fp_widget_small"
+                android:scaleType="fitCenter" />
 
-            <TextView
-                android:id="@+id/fp_mode"
-                style="@style/FpMode"
+            <Chronometer
+                android:id="@+id/fp_time"
+                style="@style/FpTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
-                android:text="@string/fp_short_study"
-                android:textAllCaps="true"
-                android:textSize="9sp" />
-        </LinearLayout>
+                android:layout_gravity="center"
+                android:textSize="24sp" />
+        </FrameLayout>
 
-        <Chronometer
-            android:id="@+id/fp_time"
-            style="@style/FpTime"
+        <TextView
+            android:id="@+id/fp_mode"
+            style="@style/FpStat"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textSize="38sp" />
-
-        <ImageView
-            android:id="@+id/fp_bar"
-            android:layout_width="96dp"
-            android:layout_height="5dp"
             android:layout_marginTop="6dp"
-            android:importantForAccessibility="no"
-            android:scaleType="fitXY" />
+            android:ellipsize="end"
+            android:text="@string/fp_start" />
     </LinearLayout>
 
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="12dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <ImageButton
-            android:id="@+id/fp_finish"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:background="@drawable/fp_btn_white_soft"
-            android:contentDescription="@string/fp_finish"
-            android:padding="7dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/fp_ic_check_navy" />
-
-        <ImageButton
-            android:id="@+id/fp_toggle"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/fp_btn_gold"
-            android:contentDescription="@string/fp_start"
-            android:padding="10dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/fp_ic_play" />
-    </LinearLayout>
+    <ImageButton
+        android:id="@+id/fp_finish"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="8dp"
+        android:background="@drawable/fp_btn_soft"
+        android:contentDescription="@string/fp_finish"
+        android:padding="9dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/fp_ic_check"
+        android:visibility="gone" />
 </FrameLayout>

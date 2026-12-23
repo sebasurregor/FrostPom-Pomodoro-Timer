@@ -89,10 +89,14 @@ function route(fromUser) {
   currentRoute = r;
   for (const v of $$('.view')) v.hidden = v.dataset.view !== r;
   const tabRoute = r === 'ajustes' ? 'perfil' : r; // Ajustes vive dentro de Perfil
-  for (const t of $$('.tab')) {
-    if (t.dataset.route === tabRoute) t.setAttribute('aria-current', 'page');
-    else t.removeAttribute('aria-current');
-  }
+  const nav = $('.tabs');
+  $$('.tab').forEach((t, i) => {
+    if (t.dataset.route !== tabRoute) { t.removeAttribute('aria-current'); return; }
+    t.setAttribute('aria-current', 'page');
+    nav.style.setProperty('--tab', String(i)); // la lente viaja hasta aquí
+  });
+  // Al abrir la app la lente aparece en su sitio; desde el primer cambio, viaja
+  if (fromUser) nav.classList.add('is-live');
   document.body.dataset.route = r;
   VIEWS[r]();
   renderSheetTiles();

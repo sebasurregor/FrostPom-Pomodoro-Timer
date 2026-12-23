@@ -7,7 +7,8 @@
  * Al abrirlo, el cofre «quiere salirse»: rebota, traquetea, sube de rareza (común → raro → épico)
  * y se abre con gemas. La rareza se decide al azar al abrirlo; la animación solo la muestra.
  *
- * Sin anuncios (web, menores de 13, AdMob apagado) nunca aparece.
+ * Sin anuncios (web, menores de 13, AdMob apagado) nunca aparece el cofre de Enfocar. La misma
+ * animación celebra los logros raros, épicos y legendarios (celebrations.js), y esa sí sale siempre.
  */
 import * as ADS from '../ads.js';
 import * as R from '../ad-rules.js';
@@ -96,14 +97,16 @@ function chestArt() {
     h('img', { class: 'chest-art__lid', src: 'assets/icons/cofre-tapa.webp', alt: '', width: '192', height: '192' }));
 }
 
-const LEVELS = ['comun', 'raro', 'epico'];
-const RARITY_TEXT = { comun: 'Común', raro: 'Raro', epico: 'Épico' };
+const LEVELS = ['comun', 'raro', 'epico', 'legendario'];
+const RARITY_TEXT = { comun: 'Común', raro: 'Raro', epico: 'Épico', legendario: 'Legendario' };
+const UP_TEXT = ['', '¡Subió a raro!', '¡Épico!', '¡Legendario!'];
 
 /**
  * AN-logro: el cofre espera, vibra y sube de rareza hasta la que salió; después se abre y salen
  * las gemas. Tocar el cofre adelanta un paso. Con menos animaciones se ve directo el final.
+ * `rarity` es { id, gems }. Con `logro` ({ name, icon }) el cofre es el de un logro: dice cuál fue.
  */
-export async function chestCeremony(rarity) {
+export async function chestCeremony(rarity, { logro = null } = {}) {
   const target = Math.max(0, LEVELS.indexOf(rarity.id));
   const label = h('b', { class: 'chest__rarity', 'aria-hidden': 'true' });
   const hint = h('p', { class: 'chest__hint', 'aria-live': 'polite' });
@@ -119,24 +122,28 @@ export async function chestCeremony(rarity) {
       vars: { '--mx': `${(i - 4.5) * 14}px`, '--x': `${(i % 5 - 2) * 40 + (i < 5 ? 0 : 20)}px`, '--y': `${i < 5 ? 30 : -6}px`, '--d': `${i * 45}ms` } })));
   const result = h('div', { class: 'chest__result', role: 'status', hidden: true },
     h('p', { class: 'rankup__name chest__amount', text: t('+{n} gemas', { n: rarity.gems }) }),
-    h('p', { class: 'rankup__tagline', text: t('Cofre {rarity} abierto. Ya tienes {n} gemas.', { rarity: tr(RARITY_TEXT[rarity.id]).toLowerCase(), n: fmtInt(state.progress.gems) }) }));
+    logro ? h('p', { class: 'chest__logro' }, pic(logro.icon, 44), h('b', { text: logro.name })) : null,
+    h('p', { class: 'rankup__tagline', text: t(logro ? 'Logro {rarity} desbloqueado. Ya tienes {n} gemas.' : 'Cofre {rarity} abierto. Ya tienes {n} gemas.', { rarity: tr(RARITY_TEXT[rarity.id]).toLowerCase(), n: fmtInt(state.progress.gems) }) }));
   const scene = h('div', { class: 'chest', dataset: { level: 'comun' } },
-    h('h2', { class: 'sr-only', id: 'dlgTitle', text: 'Tu cofre' }),
+    h('h2', { class: 'sr-only', id: 'dlgTitle', text: logro ? t('Logro desbloqueado: {name}', { name: logro.name }) : tr('Tu cofre') }),
     h('span', { class: 'chest__aura', 'aria-hidden': 'true' }), label, h('div', { class: 'chest__stage' }, box, gems), hint, result);
 
   let step = 0; // 0 común … target, luego abrir
   let timers = [];
   let done = false;
   const later = (ms, fn) => { timers.push(setTimeout(fn, ms)); };
+  const dots = h('span', { class: 'chest__dots', 'aria-hidden': 'true' }, LEVELS.slice(0, Math.max(3, target + 1)).map(() => h('i', {})));
+  scene.insertBefore(dots, hint);
   const setLevel = (i, flash) => {
     scene.dataset.level = LEVELS[i];
-    scene.dataset.speed = String(i + 1);
+    scene.dataset.speed = String(Math.min(3, i + 1));
+    [...dots.children].forEach((d, k) => d.classList.toggle('is-on', k <= i));
     label.textContent = tr(RARITY_TEXT[LEVELS[i]]).toUpperCase();
     label.classList.remove('is-pop'); void label.offsetWidth; label.classList.add('is-pop');
     if (flash) {
       scene.classList.remove('is-flash'); void scene.offsetWidth; scene.classList.add('is-flash');
       FX.buzz(30);
-      hint.textContent = i === 1 ? tr('¡Subió a raro!') : tr('¡Épico!');
+      hint.textContent = tr(UP_TEXT[i]);
     }
   };
   const shake = (n) => { box.classList.remove('is-sh1', 'is-sh2', 'is-sh3'); void box.offsetWidth; box.classList.add(`is-sh${n}`); };
@@ -150,7 +157,7 @@ export async function chestCeremony(rarity) {
     result.hidden = false;
     FX.sfx.achievement();
     FX.buzz([40, 30, 80]);
-    if (!calm()) FX.confetti({ count: 40 + target * 40, colors: ['#9CE7FF', '#B48CFF', '#FFD45C', '#ffffff'] });
+    if (!calm()) FX.confetti({ count: 40 + target * 35, colors: ['#9CE7FF', '#B48CFF', '#FFE6AE', '#ffffff'] });
     const btn = dlg.querySelector('[data-primary]');
     if (btn) { btn.hidden = false; btn.focus(); }
   };
@@ -163,14 +170,23 @@ export async function chestCeremony(rarity) {
     if (target >= 1) later(1770, () => { step = 1; setLevel(1, true); });
     if (target >= 1) later(3300, () => shake(2));
     if (target >= 2) later(3810, () => { step = 2; setLevel(2, true); });
-    const last = target === 0 ? 1770 : target === 1 ? 3810 : 5300;
+    if (target >= 3) { later(5300, () => shake(2)); later(5810, () => { step = 3; setLevel(3, true); }); }
+    const last = [1770, 3810, 5300, 7300][target];
     later(last, () => shake(3));
     later(last + 660, () => open(dlg));
   };
   box.addEventListener('click', () => {
     // Tocar el cofre adelanta un paso
     const dlg = box.closest('dialog');
-    if (step < target) { timers.forEach(clearTimeout); timers = []; step += 1; setLevel(step, true); later(900, () => { if (step < target) { step += 1; setLevel(step, true); } later(700, () => open(dlg)); }); }
+    if (step < target) {
+      timers.forEach(clearTimeout); timers = [];
+      const up = () => {
+        step += 1;
+        setLevel(step, true);
+        later(900, step < target ? up : () => open(dlg));
+      };
+      up();
+    }
     else open(dlg);
   });
   await openDialog({

@@ -23,6 +23,19 @@ export function syncAmbient() {
   renderAmbientBtn();
 }
 
+function toggleSilence() {
+  FX.sfx.unlock();
+  mutate((st) => {
+    const s = st.settings;
+    if (s.ambient) {
+      s.lastAmbient = s.ambient;
+      s.ambient = '';
+    } else {
+      s.ambient = C.canUse(C.AMBIENT_BY_ID[s.lastAmbient], C.isPremium(st)) ? s.lastAmbient : C.DEFAULT_AMBIENT;
+    }
+  });
+}
+
 /**
  * (v6.0.0) Los sonidos en Enfocar: una fila de chips de cristal que se desliza de lado.
  * El primero es «Silencio» (el botón de siempre, #ambientBtn); el activo va en azul marino.
@@ -38,6 +51,12 @@ export function renderAmbientBtn() {
   btn.setAttribute('aria-pressed', String(!a));
   btn.setAttribute('aria-label', a ? t('Sonido de concentración: {name}. Toca para silenciar.', { name: a.name }) : tr('Sonido de concentración apagado. Toca para activarlo.'));
   btn.classList.toggle('is-on', !a);
+  // El botón de la tarjeta de Enfocar: dice qué suena y lo apaga o lo vuelve a poner
+  const quick = $('#soundBtn');
+  const quickNote = pic('nota', 20);
+  if (!a) quickNote.classList.add('is-off');
+  quick.replaceChildren(quickNote, h('span', { text: a ? a.name : tr('Silencio') }));
+  quick.setAttribute('aria-pressed', String(!!a));
   const row = $('#ambientChips');
   const chips = C.AMBIENTS.map((item) => {
     const locked = item.premium && !premium;
@@ -109,6 +128,7 @@ export function bindSound() {
     const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback : (f) => setTimeout(f, 1000);
     setTimeout(() => idle(() => FX.prefetchAmbient(id), { timeout: 10_000 }), 4000);
   }
+  $('#soundBtn').addEventListener('click', toggleSilence);
   // (v6.0.0) «Silencio» es un chip más: apaga el sonido (antes alternaba con el último)
   $('#ambientBtn').addEventListener('click', () => { FX.sfx.unlock(); if (state.settings.ambient) chooseAmbient(''); });
   $('#ambientVol').addEventListener('input', (e) => FX.setAmbientVolume(Number(e.target.value)));

@@ -135,13 +135,15 @@ def device(browser, fake, play=True, locale='es-CO'):
     ctx = browser.new_context(viewport={'width': 412, 'height': 900}, locale=locale, service_workers='block')
     ctx.route(f'{SUPA}/**', fake.handle)
     ctx.route_web_socket(re.compile(r'^wss://[^/]*supabase\.co/realtime/'), fake.ws_connect)
-    if play:
-        def cfg(route):
-            resp = route.fetch()
-            body = re.sub(r'(play: Object\.freeze\(\{\s*enabled: )false', r'\1true', resp.text(), count=1)
-            body = body.replace("revenueCatKey: '',", "revenueCatKey: 'goog_PRUEBA_publica',", 1)
-            route.fulfill(response=resp, body=body)
-        ctx.route('**/js/config.js', cfg)
+    # La configuración ya sale con el cobro encendido y la clave pública de verdad: aquí SIEMPRE se cambia por
+    # una de prueba, y play=False lo apaga.
+    def cfg(route):
+        resp = route.fetch()
+        body, n = re.subn(r'(play: Object\.freeze\(\{\s*enabled: )(true|false)', r'\g<1>' + ('true' if play else 'false'), resp.text(), count=1)
+        body, k = re.subn(r"revenueCatKey: '[^']*'", "revenueCatKey: 'goog_PRUEBA_publica'", body, count=1)
+        assert n == 1 and k == 1, 'config.js cambió: revisa esta prueba'
+        route.fulfill(response=resp, body=body)
+    ctx.route('**/js/config.js', cfg)
     # Lo que RevenueCat sabe después de comprar (el complemento de mentira se lo cuenta al "servidor")
     ctx.expose_binding('__rcBought', lambda source, uid, st: fake.rc.__setitem__(uid, st))
     ctx.add_init_script(FAKE_CAP)
@@ -190,7 +192,7 @@ def close_dialogs(pg, n=8):
             pg.click('#dlg .paywall__close')
         elif 'Ponle' in title(pg) or 'Put a face' in title(pg):
             pg.click("#dlg button:has-text('Ahora no'), #dlg button:has-text('Not now')")
-        elif 'mascota de regalo' in title(pg) or 'gift pet' in title(pg):
+        elif 'compañero de regalo' in title(pg) or 'gift companion' in title(pg):
             (pg.click('#dlg .dlg__actions button:first-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))  # "Luego"
         elif title(pg) in ('FrostPom Premium', 'La prueba gratis de Premium terminó'):
             (pg.click('#dlg .dlg__actions button:first-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))  # "Ahora no" (nunca comprar sin querer)
@@ -307,8 +309,8 @@ with sync_playwright() as p:
     # (v6.0.0) Paywall: lo que se cobra en grande, el equivalente al mes pequeño y una sola etiqueta de ahorro
     check('US$ 19,99/año' in txt and 'Ahorra 44 %' in txt and 'US$ 1,67 al mes' in txt and 'US$ 2,99/mes' in txt,
           'los planes con el precio de Google: anual (ahorra 44 %) y mensual')
-    check(pg.is_visible('#playForever') and 'De por vida, US$ 29,99' in pg.inner_text('#playForever') and len(pg.query_selector_all('#dlg .plan')) == 2,
-          '(v6.0.0) el de por vida va como enlace tranquilo: «¿Prefieres un solo pago? De por vida, US$ 29,99»')
+    check(pg.is_visible('#playForever') and 'US$ 29,99, un solo pago' in pg.inner_text('#playForever') and len(pg.query_selector_all('#dlg .plan')) == 3,
+          '(v6.0.0) el de por vida va en su propia tarjeta: «US$ 29,99, un solo pago»')
     pg.click('#playForever'); pg.wait_for_timeout(150)
     check('un solo pago' in pg.inner_text('#playTerms') and 'sin renovaciones' in pg.inner_text('#playTerms') and pg.inner_text('#dlg [data-primary="true"]') == 'Comprar de por vida, US$ 29,99',
           'de por vida: las condiciones dicen «un solo pago, sin renovaciones» y el botón «Comprar de por vida»')

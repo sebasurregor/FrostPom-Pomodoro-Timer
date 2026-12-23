@@ -196,19 +196,19 @@ with sync_playwright() as p:
     pg.click('#entry-google'); settle(pg, 500)
     check(title(pg) == '¿Cuándo naciste?' and not fake.fn_calls('oauth_authorize'), 'B: primero pregunta el mes y el año (la edad va antes de salir a Google)')
     pg.select_option('#oaFirstBirthM', '05'); pg.select_option('#oaFirstBirthY', '2016')
-    pg.click("#dlg button:has-text('Seguir')"); settle(pg, 800)
+    pg.click("#dlg button:has-text('Continuar')"); settle(pg, 800)
     check('desde los 13 años' in pg.inner_text('#dlg .form-error') and pg.is_visible('#entryCreate') and not fake.fn_calls('oauth_authorize'),
           'B: menor de 13: no se puede con Google, lo dice y vuelve a la entrada (sin salir de la app)')
     pg.click('#entry-google'); settle(pg, 500)
     pg.select_option('#oaFirstBirthM', '04'); pg.select_option('#oaFirstBirthY', '2003')
-    pg.click("#dlg button:has-text('Seguir')")
+    pg.click("#dlg button:has-text('Continuar')")
     after_redirect(pg)
     auth = fake.fn_calls('oauth_authorize')
     check(auth and auth[-1][1]['provider'] == 'google' and auth[-1][1]['method'] == 's256' and auth[-1][1]['redirect_to'].startswith(URL.rstrip('/')),
           'B: fue a Supabase → Google con PKCE (S256) y vuelve a la misma página')
     check('code=' not in pg.url, 'B: al volver se limpia el ?code= de la dirección')
-    check(title(pg) == 'Termina de crear tu cuenta' and 'Entraste con Google' in body(pg) and '@gmail.com' in body(pg) and 'ana.google@' not in body(pg),
-          f'B: «Termina de crear tu cuenta» dice con qué entró y su correo a medias ({title(pg)})')
+    check(title(pg) == 'Elige tu nombre' and 'Conectaste tu cuenta de Google' in body(pg) and 'ana.google@' not in body(pg),
+          f'B: «Elige tu nombre» dice con qué entró, sin mostrar el correo completo ({title(pg)})')
     suggested = pg.input_value('#oaName')
     check(re.match(r'^[^\W\d_]+\d{2}$', suggested) is not None, f'B: propone un nombre al azar que no revela quién es: {suggested}')
     check(not pg.query_selector('#oaBirthM'), 'B: no vuelve a pedir la edad (ya la dio)')
@@ -293,7 +293,7 @@ with sync_playwright() as p:
     skip_welcome(pg)
     pg.click('#entry-discord'); settle(pg, 500)
     pg.select_option('#oaFirstBirthM', '01'); pg.select_option('#oaFirstBirthY', '2000')
-    pg.click("#dlg button:has-text('Seguir')")
+    pg.click("#dlg button:has-text('Continuar')")
     after_redirect(pg)
     pg.wait_for_timeout(300)
     check('No diste permiso' in pg.inner_text('#dlg .form-error') and pg.is_visible('#entryCreate'), 'E: si no da permiso, lo dice dentro de la entrada (a la que vuelve)')
@@ -314,7 +314,7 @@ with sync_playwright() as p:
     pg.evaluate("(u) => window.__cap.listeners['App.appUrlOpen']({ url: u })", f'com.startupprometeus.frostpom://login-callback?code={code}')
     settle(pg, 1500)
     closed = [c for c in pg.evaluate('window.__cap.calls') if c[0] == 'Browser' and c[1] == 'close']
-    check(closed and title(pg) == 'Termina de crear tu cuenta', 'G: al volver cierra la pestaña y pide terminar la cuenta (sin recargar)')
+    check(closed and title(pg) == 'Elige tu nombre', 'G: al volver cierra la pestaña y pide terminar la cuenta (sin recargar)')
     pg.click("#dlg button:has-text('Crear mi cuenta')"); settle(pg, 2500)
     close_dialogs(pg)
     st = state(pg)

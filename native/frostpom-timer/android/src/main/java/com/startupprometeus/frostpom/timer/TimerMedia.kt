@@ -65,7 +65,7 @@ object TimerMedia {
         session = null
     }
 
-    /** Los animales del ártico (cuadrado, 512 px): el fondo del reproductor. */
+    /** Los animales del ártico (cuadrado, 512 px): de respaldo, si no se pudo leer tu compañero. */
     fun art(ctx: Context): Bitmap? {
         art?.let { return it }
         return try {
@@ -77,13 +77,13 @@ object TimerMedia {
 
     private fun metadata(ctx: Context, st: TimerState, t: Texts): MediaMetadata {
         val b = MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, t.mode(st.mode))
-            .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, t.mode(st.mode))
+            .putString(MediaMetadata.METADATA_KEY_TITLE, t.title(st))
+            .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, t.title(st))
             .putString(MediaMetadata.METADATA_KEY_ARTIST, t.phrase(st))
             .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, t.phrase(st))
             .putString(MediaMetadata.METADATA_KEY_ALBUM, "FrostPom")
             .putLong(MediaMetadata.METADATA_KEY_DURATION, st.durationSec * 1000L)
-        art(ctx)?.let {
+        TimerNotification.companionTile(ctx, st)?.let {
             b.putBitmap(MediaMetadata.METADATA_KEY_ART, it)
             b.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it)
         }

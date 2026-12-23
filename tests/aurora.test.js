@@ -19,7 +19,9 @@ test('aurora fase 1: las letras nuevas existen y llevan su licencia', () => {
   }
   assert.ok(existsSync(join(ROOT, 'assets/fonts/OFL-Archivo.txt')), 'licencia de Archivo');
   assert.ok(existsSync(join(ROOT, 'assets/fonts/OFL-PlusJakartaSans.txt')), 'licencia de Plus Jakarta Sans');
-  assert.doesNotMatch(base, /"Lilita One"/, 'la app ya no declara Lilita One');
+  // (pedido del autor) El reloj de Enfocar vuelve a su letra original
+  assert.match(base, /font-family: "Lilita One"[\s\S]*lilita-one-latin\.woff2/, 'Lilita One, para el reloj');
+  assert.ok(existsSync(join(ROOT, 'assets/fonts/OFL-LilitaOne.txt')), 'licencia de Lilita One');
   const html = read('index.html');
   for (const m of html.matchAll(/rel="preload" href="([^"]+\.woff2)"/g)) {
     assert.ok(existsSync(join(ROOT, m[1])), `${m[1]} (precarga) existe`);
@@ -75,7 +77,11 @@ test('aurora fase 2: el paisaje tiene las 4 horas y la noche ártica, sin estilo
   assert.match(css, /\.reduce-motion \.sc-shoot \{ display: none; \}/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  \.sc-shoot/);
   assert.match(css, /\.perf-lite :is\(\.sc-aurora, \.sc-twinkle\) \{ animation: none !important;/);
-  assert.doesNotMatch(css, /html\[data-theme="dark"\] \.scenery::after/, 'el tema oscuro ya no apaga el paisaje');
+  assert.match(css, /html\[data-theme="dark"\] \.scenery::after \{[^}]*opacity: calc\(var\(--p\) \* 0\.42\)/, 'el tema oscuro solo apaga el paisaje con contaminación, como en la v5.3.1');
+  // tema oscuro: noche ártica teñida por la hora (tableros HOR-11, HOR-12 y HOR-13)
+  for (const [p, cielo] of [['dawn', '#070D27, #1A2560 55%, #5B4A86'], ['day', '#0B1B47, #1E3E80 55%, #5C86C6'], ['dusk', '#080C26, #2A2468 55%, #7A4F8E']]) {
+    assert.ok(css.includes(`linear-gradient(180deg, ${cielo})`), `cielo oscuro de ${p}`);
+  }
 });
 
 test('aurora fase 3: HUD en dos cápsulas, pestañas con lente y hojas de cristal, con los mismos ids', () => {
@@ -88,7 +94,10 @@ test('aurora fase 3: HUD en dos cápsulas, pestañas con lente y hojas de crista
   assert.match(html, /<nav class="tabs ae-liquid" aria-label="Secciones">/);
   assert.equal((html.match(/class="tab" href="#\/\w+" data-route="\w+"/g) || []).length, 4, 'las 4 pestañas con su data-route');
   const comp = read('css/components.css');
-  assert.match(comp, /\.tab\[aria-current="page"\] \{ color: var\(--ink\); background: var\(--ae-lens-bg\); box-shadow: var\(--ae-lens-shadow\); \}/, 'lente dorada');
+  assert.match(html, /<nav class="tabs ae-liquid" aria-label="Secciones">\s*<span class="tabs__lens" aria-hidden="true"><\/span>/, 'una sola lente para las cuatro pestañas');
+  assert.match(comp, /\.tabs__lens \{[^}]*background: var\(--ae-lens-bg\)[^}]*var\(--tab, 0\)/, 'la lente se mueve con --tab');
+  assert.match(comp, /\.reduce-motion \.tabs\.is-live \.tabs__lens \{ transition: none; \}/, 'con menos animaciones no viaja');
+  assert.match(read('css/tokens.css'), /--ae-lens-bg: var\(--gold\);/, 'la lente es del amarillo pastel');
   assert.match(comp, /\.sheet-full \.shell::before \{[^}]*backdrop-filter: blur\(14px\) saturate\(1\.25\)/, 'transición de cristal');
   assert.match(comp, /:is\(\.reduce-motion, \.perf-lite\)\.sheet-full \.shell::before \{[^}]*backdrop-filter: none/, 'sin desenfoque con menos animaciones o modo liviano');
   assert.match(read('js/ui/feedback.js'), /class: `toast toast--\$\{tone\} ae-lq`/, 'los avisos son de cristal');
@@ -110,20 +119,19 @@ test('aurora fase 4: Enfocar con reloj Aurora, sonidos en chips y el reproductor
     'xpHint', 'durationChip', 'durationChipText', 'ambientBtn', 'todayMin', 'todaySessions', 'weatherLine', 'polePill', 'poleFill', 'polePct', 'foodTray', 'durationPanel', 'presets', 'customizeBtn', 'customPanel']) {
     assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, `#${id} sigue (una vez)`);
   }
-  for (const id of ['ambientChips', 'playerPhase', 'playerFill', 'playerDot', 'todayBtn', 'skipLabel']) assert.match(html, new RegExp(`id="${id}"`), `#${id} nuevo`);
-  assert.match(html, /<section class="controls player ae-lq" aria-label="Controles de la sesión">/);
+  // (pedido del autor) El reloj y los controles originales: anillo grueso, chinche junto al reloj, botones con texto y la tarjeta con «Tu polo»
+  for (const id of ['ambientChips', 'soundBtn', 'focusControls', 'focusStatus']) assert.match(html, new RegExp(`id="${id}"`), `#${id}`);
+  assert.match(html, /<section class="controls"[^>]*aria-label="Controles de la sesión"/);
+  assert.doesNotMatch(html, /id="playerPhase"|id="poloToday/, 'sin el reproductor del rediseño');
   // (revisión del 21 de diciembre) Sin menú de «Opciones»: Reiniciar y Saltar siempre a la vista
   assert.doesNotMatch(html, /id="optionsBtn"|id="playerMenu"/, 'ya no hay menú de opciones');
   const focus = read('js/ui/focus.js');
-  assert.match(focus, /const RING_R = 133;/);
-  assert.match(focus, /\$\('#resetBtn'\)\.hidden = !\(view === 'session' \|\| view === 'break'\);/);
+  assert.match(focus, /const RING_R = 120;/);
+  assert.match(focus, /\$\('#resetBtn'\)\.disabled = idle;/);
   assert.doesNotMatch(focus, /togglePlayerMenu|optionsBtn/);
   assert.match(read('js/ui/sound.js'), /row\.replaceChildren\(btn, \.\.\.chips\)/, 'los sonidos en chips');
   const comp = read('css/components.css');
-  assert.match(comp, /\.ring__face \{ fill: var\(--ae-disc\); \}/);
-  assert.match(comp, /\.player__icon \{[^}]*width: 78px; height: 78px;/);
   assert.match(comp, /\.preset\[aria-checked="true"\] \{ background: var\(--ink\) !important;/);
-  assert.match(read('css/pip.css'), /font-family: "Archivo"/, 'la ventana «Siempre encima» usa Archivo');
   for (const f of ['js/i18n-en.js', ...readdirSync(join(ROOT, 'js/i18n')).map((x) => `js/i18n/${x}`)]) {
     const d = read(f);
     for (const k of ['Sonido ambiente', 'Controles de la sesión', 'Opciones de sesión: guardar, saltar o reiniciar', 'Opciones', 'hoy', '{mode} · sesión {n} de {m}', 'Estudio + descanso, en minutos', 'Hoy llevas {min} en {n}. Abrir Progreso']) {
@@ -134,8 +142,8 @@ test('aurora fase 4: Enfocar con reloj Aurora, sonidos en chips y el reproductor
 
 test('Fase 5: Progreso, Ranking y Perfil con tarjetas de cristal y botones en píldora', () => {
   const tok = read('css/tokens.css');
-  assert.match(tok, /--card: rgba\(255, 255, 255, 0\.93\);/, 'tarjetas de cristal claras');
-  assert.match(tok, /--card: rgba\(20, 32, 55, 0\.92\);/, 'tarjetas de cristal de noche');
+  assert.match(tok, /--card: rgba\(255, 255, 255, 0\.82\);/, 'tarjetas de cristal claras');
+  assert.match(tok, /--card: rgba\(20, 32, 55, 0\.82\);/, 'tarjetas de cristal de noche');
   const comp = read('css/components.css');
   assert.match(comp, /Aurora: Progreso, Ranking y Perfil \(v6\.0\.0\)/);
   assert.match(comp, /\.btn \{[^}]*border-radius: var\(--r-pill\);/, 'botones en píldora');
@@ -228,12 +236,13 @@ test('Fase 8: celebraciones y animaciones (AN-llama, AN-racha, AV-animacion-prem
   assert.match(focus, /if \(v === 'break'\) startOrToggle\(\);/);
   assert.match(focus, /else if \(v === 'skip'\) skip\(\);/);
   assert.match(read('js/ui/oauth-ui.js'), /export function connectOrbit/);
-  assert.match(read('js/ui/premium.js'), /firework\(1\), firework\(2\)/);
+  // Los fuegos artificiales salen en toda ventana de Premium, también con Premium ya activo
+  assert.match(read('js/ui/feedback.js'), /dlg--premium\|dlg--gift\|has-fireworks/);
   const sw = read('service-worker.js');
-  for (const f of ['flame', 'session-done']) assert.match(sw, new RegExp(`'\\./js/ui/${f}\\.js'`));
+  for (const f of ['flame', 'session-done', 'fireworks']) assert.match(sw, new RegExp(`'\\./js/ui/${f}\\.js'`));
   const comp = read('css/components.css');
-  for (const k of ['ae-orbit-a', 'ae-fw-spoke', 'ae-band-sweep', 'fp-tall-ig', 'fp-sway']) assert.match(comp, new RegExp(`@keyframes ${k}\\s*\\{`), k);
-  assert.match(comp, /html\.reduce-motion :is\(\.ae-fw, \.dlg--premium \.btn\[data-primary\]::after\)/, 'menos animaciones quita los fuegos y el brillo');
+  for (const k of ['ae-orbit-a', 'ae-band-sweep', 'fp-tall-ig', 'fp-sway']) assert.match(comp, new RegExp(`@keyframes ${k}\\s*\\{`), k);
+  assert.match(read('js/ui/fireworks.js'), /if \(calm\(\)\) \{/, 'con menos animaciones, los fuegos quedan quietos');
   assert.match(comp, /html\.perf-lite \.night-sky__aurora/, 'modo ligero: sin desenfoque en la aurora');
   for (const f of ['js/i18n-en.js', ...readdirSync(join(ROOT, 'js/i18n')).map((x) => `js/i18n/${x}`)]) {
     const d = read(f);
@@ -274,12 +283,12 @@ test('Propuestas aprobadas y guía de diseño: entrada, 2 pasos, cuenta creada, 
   assert.match(read('js/ui/native-ui.js'), /\(await askNotificationsCard\(\)\)\) await N\.requestNotifications\(\)/);
   // Paywall: dos planes, un ahorro calculado con los precios reales, prueba en línea de tiempo y el aviso de verdad
   const pr = read('js/ui/premium.js');
-  assert.match(pr, /plans = only \? all : all\.filter\(\(p\) => p\.id !== 'lifetime'\)/);
+  assert.match(pr, /const plans = all;/, 'AV-planes-android: anual, mensual y de por vida, cada uno en su tarjeta');
   assert.match(pr, /o\.savings && plans\.some/);
   assert.match(pr, /function paintTimeline\(/);
   assert.match(pr, /if \(r === 'buy' && result && pick\.trial\) scheduleTrialNotice\(pick\);/);
   assert.match(pr, /Restaurar compras/);
-  assert.match(pr, /'Seguir con el plan gratis'/, 'cada botón dice lo que pasa');
+  assert.match(pr, /'Ahora no'/, 'cada botón dice lo que pasa');
   assert.match(read('js/native.js'), /export async function scheduleTrialReminder\(/);
   // Detalles: números que ruedan, a dónde fue, vibraciones
   const fx = read('js/ui/effects.js');
@@ -290,12 +299,10 @@ test('Propuestas aprobadas y guía de diseño: entrada, 2 pasos, cuenta creada, 
   assert.match(sw, /cofre-tapa\.webp/);
 });
 
-test('Fase 8b: fondos de noche ártica (FONDOS-NOCHE.md, niveles A, C′ y C)', () => {
+test('Fase 8b: fondos de noche ártica (FONDOS-NOCHE.md, niveles A y C′)', () => {
   const night = read('js/ui/night.js');
   assert.match(night, /export function mountGateNight/);
-  assert.match(night, /export function mountCalmNight/);
   assert.doesNotMatch(night, /style=/, 'sin style="…" (la política de seguridad solo deja CSSOM)');
-  assert.match(night, /dataset\.theme === 'dark' && !!route && route !== 'enfocar'/, 'nivel C: solo con tema oscuro y fuera de Enfocar');
   assert.match(read('service-worker.js'), /'\.\/js\/ui\/night\.js'/);
   const tokens = read('css/tokens.css');
   for (const k of ['sky', 'soft', 'veil', 'stars', 'flakes']) assert.ok(tokens.includes(`--night-${k}:`), `--night-${k}`);
@@ -304,8 +311,9 @@ test('Fase 8b: fondos de noche ártica (FONDOS-NOCHE.md, niveles A, C′ y C)', 
   assert.match(sc, /\.campfire \{[^}]*z-index: 1/, 'la fogata va encima del velo');
   assert.match(sc, /\.reduce-motion :is\(\.campfire__spark, \.campfire__smoke\) \{ display: none; \}/, 'menos animaciones: sin chispas ni humo');
   assert.match(sc, /\.perf-lite \.gate-live \{ display: none; \}/, 'modo liviano: sin aurora viva');
-  assert.match(sc, /\.reduce-motion :is\(\.calm__snow, \.night-sky__flakes\), \.perf-lite/, 'sin nieve con menos animaciones o en modo liviano');
-  assert.match(read('js/ui/scenery.js'), /!html\.classList\.contains\('night-calm'\)/, 'la nieve del paisaje no gasta mientras no se ve');
+  assert.match(sc, /\.reduce-motion \.night-sky__flakes, \.perf-lite \.night-sky__flakes \{ display: none; \}/, 'sin nieve con menos animaciones o en modo liviano');
+  assert.match(sc, /\.gate-scene::before \{[^}]*rgba\(4, 10, 24, 0\.38\)/, 'la capa oscura ligera sobre los animales y la nieve de la entrada');
+  for (const f of ['js/ui/night.js', 'js/ui/hud.js', 'js/ui/scenery.js', 'css/scenery.css', 'css/components.css']) assert.doesNotMatch(read(f), /night-calm/, `el polo con sus animales se ve en todas las pestañas: ${f}`);
 });
 
 test('Velocidad: la precarga está al día, el inglés solo se baja si hace falta y nada pesado al abrir', async () => {
@@ -332,7 +340,7 @@ test('Probadores: lo que encontraron las cuatro personas simuladas no vuelve', (
   assert.match(css, /\.dlg--gate \.gate-box > \* \{ flex-shrink: 0; \}/, 'en el acceso nada se encoge ni se monta');
   assert.match(css, /\.dlg--onb-photo:not\(\.dlg--gate\) \.dlg__actions \.btn/, '«Guardar y empezar» no se estira');
   // Teclado
-  for (const t of ['--focus: #1E4F96;', '--focus: #FFD66B;']) assert.ok(read('css/tokens.css').includes(t), t);
+  for (const t of ['--focus: #1E4F96;', '--focus: #FFE6AE;']) assert.ok(read('css/tokens.css').includes(t), t);
   assert.match(base, /:focus-visible \{\s*outline: 3px solid var\(--focus\);/);
   assert.match(desk, /#settingsBack \{ display: none; \}/, 'sin paradas de teclado invisibles');
   assert.match(read('js/ui/widgets.js'), /role: 'listbox', 'aria-label': 'Países', tabindex: '-1'/);

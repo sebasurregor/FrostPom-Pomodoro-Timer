@@ -77,7 +77,9 @@ def device(browser, fake, site_key='0x4AAAAAAAprueba', locale='es-CO'):
 
     def cfg(route):
         resp = route.fetch()
-        route.fulfill(response=resp, body=resp.text().replace("siteKey: ''", f"siteKey: '{site_key}'"))
+        body, n = re.subn(r"siteKey: '[^']*'", f"siteKey: '{site_key}'", resp.text(), count=1)
+        assert n == 1, 'config.js cambió: revisa esta prueba'
+        route.fulfill(response=resp, body=body)
     ctx.route('**/js/config.js', cfg)
     pg = ctx.new_page()
     errs = []
@@ -170,8 +172,9 @@ with sync_playwright() as p:
     pg.click("#dlg button:has-text('Enviarme el código')"); pg.wait_for_timeout(1200)
     rec = [t for path, t in fake.captcha_tokens[n:] if path == '/auth/v1/recover']
     check(rec and rec[0], 'pedir el código de recuperación lleva token')
-    pg.fill('#fgCode', '123456'); pg.fill('#fgPass1', 'Recuperada9'); pg.fill('#fgPass2', 'Recuperada9')
-    pg.click("#dlg button:has-text('Guardar y entrar')"); pg.wait_for_timeout(2000)
+    pg.fill('#fgCode', '123456'); pg.wait_for_selector('#fgPass1'); pg.fill('#fgPass1', 'Recuperada9'); pg.fill('#fgPass2', 'Recuperada9')
+    pg.click("#dlg button:has-text('Guardar contraseña')"); pg.wait_for_timeout(1500)
+    pg.click("#dlg button:has-text('Entrar')"); pg.wait_for_timeout(1500)
     check(fake.users[uid]['password'] == 'Recuperada9', 'con el código del correo se cambia la contraseña (comprobar el código no pide CAPTCHA)')
     close_dialogs(pg)
     check(not errs, 'la política de seguridad deja cargar Turnstile (sin errores de CSP ni Trusted Types)' + (': ' + ' | '.join(errs) if errs else ''))
@@ -257,7 +260,7 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/claude-0/gs/vis/conectando-verde.png')
     pg.wait_for_timeout(2000)
     st2 = pg.evaluate("(() => { const e = document.querySelector('#dlg .form-error'); return { text: e.textContent, cls: e.className, color: getComputedStyle(e).color, role: e.getAttribute('role') }; })()")
-    check('no coinciden' in st2['text'] and 'is-progress' not in st2['cls'] and st2['color'] == 'rgb(196, 23, 63)' and st2['role'] == 'alert',
+    check('no coinciden' in st2['text'] and 'is-progress' not in st2['cls'] and st2['color'] == 'rgb(180, 35, 63)' and st2['role'] == 'alert',
           f'el error sigue en rojo (y como alerta): "{st2["text"][:40]}"')
     # Ahora bien escrita: mientras escribe se pide el token; al tocar "Entrar" ya está
     pg.fill('#signPass', 'Pingu2026'); pg.wait_for_timeout(2200)

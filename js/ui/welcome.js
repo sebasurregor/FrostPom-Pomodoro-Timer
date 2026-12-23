@@ -12,7 +12,7 @@
  */
 import * as FX from './effects.js';
 import { h, svg } from './dom.js';
-import { openDialog } from './feedback.js';
+import { openDialog, gateArt } from './feedback.js';
 import { companion, penguin } from './companions.js';
 import { pic } from './pics.js';
 import { store } from './context.js';
@@ -22,26 +22,23 @@ const calm = () => FX.motionOff() || (typeof matchMedia === 'function' && matchM
 const WELCOME_KEY = 'welcome_seen';
 export const welcomeSeen = () => store.pref.get(WELCOME_KEY) === '1';
 
-/** El reloj aurora de Enfocar que se dibuja solo, con Pingu que salta adentro y saluda. */
-function splashClock() {
-  const R = 118;
+/** El anillo de Enfocar (el mismo dibujo: marca gruesa con borde), para las ilustraciones. */
+function miniRing({ size = 300, part = 1, cls = '' } = {}) {
+  const R = 120;
   const C = 2 * Math.PI * R;
-  const ticks = Array.from({ length: 12 }, (_, i) => svg('line', {
-    x1: 150, y1: 26, x2: 150, y2: i % 3 === 0 ? 40 : 34, class: 'splash__tick', transform: `rotate(${i * 30} 150 150)`,
-  }));
-  ticks.forEach((tk, i) => tk.style.setProperty('--d', `${200 + i * 55}ms`));
-  const arc = svg('circle', { cx: 150, cy: 150, r: R, class: 'splash__arc', 'stroke-dasharray': C.toFixed(1), 'stroke-dashoffset': C.toFixed(1), transform: 'rotate(-90 150 150)' });
+  const at = (n, r, k) => svg('circle', { cx: 150, cy: 150, r, class: `mring__${k}`, ...n });
+  const arc = at({ 'stroke-dasharray': C.toFixed(1), 'stroke-dashoffset': (C * (1 - part)).toFixed(1), transform: 'rotate(-90 150 150)' }, R, 'arc');
   arc.style.setProperty('--c', C.toFixed(1));
+  return svg('svg', { viewBox: '0 0 300 300', width: size, height: size, class: `mring ${cls}`.trim(), 'aria-hidden': 'true', focusable: 'false' },
+    at({}, R, 'track'), arc, at({}, 138, 'edge'), at({}, 102, 'edge'),
+    svg('g', { class: 'splash__knob' }, svg('circle', { cx: 150, cy: 30, r: 13, class: 'mring__knob' })));
+}
+
+/** El reloj de Enfocar que se dibuja solo, con Pingu que salta adentro y saluda. */
+function splashClock() {
   return h('div', { class: 'splash__clock', 'aria-hidden': 'true' },
     h('span', { class: 'splash__glow' }),
-    svg('svg', { viewBox: '0 0 300 300', class: 'splash__svg', focusable: 'false' },
-      svg('defs', {}, svg('linearGradient', { id: 'splashGrad', x1: 0, y1: 0, x2: 1, y2: 1 },
-        svg('stop', { offset: 0, 'stop-color': '#CDBAFF' }), svg('stop', { offset: 0.55, 'stop-color': '#9FD3FF' }), svg('stop', { offset: 1, 'stop-color': '#A8F0D2' }))),
-      svg('circle', { cx: 150, cy: 150, r: 146, class: 'splash__disc' }),
-      svg('circle', { cx: 150, cy: 150, r: R, class: 'splash__track' }),
-      arc,
-      ...ticks,
-      svg('g', { class: 'splash__knob' }, svg('circle', { cx: 150, cy: 32, r: 10 }))),
+    miniRing({ cls: 'splash__svg' }),
     h('b', { class: 'splash__time', text: '25:00' }),
     h('span', { class: 'splash__pingu' }, penguin('saludo', { size: 120 })));
 }
@@ -98,7 +95,7 @@ function welcomeSlides() {
       title: 'Estudia con compañía',
       text: 'Elige a tu compañero ártico: cada pomodoro lo alimenta y lo pone feliz.',
       art: h('div', { class: 'tour-art tour-art--pets' },
-        ['zorro-artico', 'pinguino', 'oso-polar', 'oso-marino', 'tiburon-martillo'].map((id, n) => h('span', { class: `tour-blob tour-blob--${n + 1}` }, companion(id, { size: n === 1 ? 104 : 92 })))),
+        ['zorro-artico', 'pinguino', 'oso-polar', 'oso-marino', 'tiburon-martillo'].map((id, n) => h('span', { class: `tour-blob tour-blob--${n + 1}` }, gateArt(['mint', 'lavender', 'gold', 'peach', 'blue'][n], companion(id, { size: n === 1 ? 104 : 92 }))))),
     },
     {
       tint: 'blue',
@@ -106,7 +103,10 @@ function welcomeSlides() {
       text: 'Ciclos de enfoque y descanso con un paisaje que va del amanecer a la noche.',
       art: h('div', { class: 'tour-art tour-art--phone' },
         h('span', { class: 'tour-phone' },
-          h('span', { class: 'tour-phone__ring' }, h('b', { text: '25:00' }), h('span', { class: 'tour-phone__pet' }, companion('zorro-artico', { size: 58 })))),
+          h('span', { class: 'tour-phone__hud' }, h('span', { class: 'tour-phone__pill' }, pic('fuego', 14), h('b', { text: '4' })), h('span', { class: 'tour-phone__pill' }, pic('gema', 14), h('b', { text: '140' }))),
+          h('span', { class: 'tour-phone__ring' }, miniRing({ size: 146, part: 0.72 }), h('b', { text: '25:00' }), h('span', { class: 'tour-phone__pet' }, companion('zorro-artico', { size: 58 }))),
+          h('span', { class: 'tour-phone__btn', text: 'Empezar' }),
+          h('span', { class: 'tour-phone__snow' })),
         chip('copo', tr('Amanecer → noche'), 'tour-chip--a'),
         chip('reloj', '25 + 5', 'tour-chip--b')),
     },
@@ -122,7 +122,7 @@ function welcomeSlides() {
         chip('fuego', t('{n} días', { n: 4 }), 'tour-chip--a'),
         chip('gema', '+20', 'tour-chip--b'),
         chip('corona', t('Puesto {n}', { n: 12 }), 'tour-chip--c'),
-        h('span', { class: 'tour-pingus' }, penguin('amor', { size: 46 }), penguin('amor', { size: 46 }), penguin('amor', { size: 46 }))),
+        h('span', { class: 'tour-pingus' }, penguin('amor', { size: 104 }))),
     },
   ];
 }

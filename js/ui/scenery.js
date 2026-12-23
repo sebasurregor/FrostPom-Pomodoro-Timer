@@ -2,8 +2,8 @@
  * FrostPom — paisaje polar del fondo.
  * (v6.0.0) Aurora Editorial: los colores de cada hora salen de los tableros AE-Enfocar-* (amanecer,
  * día y atardecer) y la noche es la escena de noche ártica del nivel B (NA-enfocar).
- * - El cielo sigue la hora real: amanecer, día, atardecer y noche (data-phase). No depende del tema:
- *   el tema oscuro solo cambia las superficies de la interfaz.
+ * - El cielo sigue la hora real: amanecer, día, atardecer y noche (data-phase). En el tema oscuro la
+ *   escena siempre es la de noche ártica, teñida con los colores de la hora (tableros HOR-11 a HOR-14).
  * - Capas, de atrás hacia adelante:
  *     1. el cielo (un degradado por hora, en CSS);
  *     2. el sol o la luna con su halo, y las estrellas (un SVG en porcentajes de la pantalla);
@@ -34,9 +34,14 @@ const SKY_UP = 3000; // cuánto cielo hay dibujado por encima del borde de arrib
 // (v4.5.1) Nieve dibujada por DEBAJO del borde de abajo: en el celular el paisaje se sube para que
 // los animales caminen SOBRE la nieve. Antes, encima de la barra de abajo (y, en la app de Android,
 // también encima de la barra de gestos del teléfono) quedaban caminando en el aire.
-const GROUND_DOWN = 400;
+const GROUND_DOWN = 520;
 const SNOW_LOW = 748; // el punto más bajo de la orilla de la nieve (y en el dibujo)
 const FEET_IN = 8;    // cuántos px se hunden las patas en la nieve
+// (Aurora) Dónde van la orilla de la nieve, la fogata y el iglú, en px de pantalla desde abajo, como en los
+// tableros NA-enfocar y AE-Enfocar-dia (393 × 852) y AW-Enfocar (1440 × 900)
+// (diciembre de 2026) La fogata, sus animales y el iglú, más del doble de grandes: en los tableros se veían perdidos
+const PHONE_SCENE = { snow: 202, fire: [0.35, 90, 0.8], igloo: [0.8, 108, 0.66] };
+const DESK_SCENE = { fire: [0.655, 22, 1.2], igloo: [0.885, 40, 0.98] };
 // Degradados del cielo (y de la ventisca y el esmog) en unidades del dibujo: van de y1 a 900.
 // fitViewBox sube y1 hasta el borde de arriba de lo que se ve, así el degradado llena todo el cielo.
 const vertical = (id, stops) => lg(id, stops, 0, SCENE_H, { gradientUnits: 'userSpaceOnUse', 'data-sky': '' });
@@ -49,22 +54,77 @@ function walkersBase() {
   return Math.max(0, innerHeight - w.getBoundingClientRect().bottom);
 }
 
+// ---------- (diciembre de 2026) Lo que se mueve va aparte del dibujo ----------
+// Cada cosa que se anima DENTRO de un SVG obliga a repintar el dibujo entero unas 60 veces por segundo (15-20 %
+// del procesador con la app quieta, de noche). Por eso el dibujo (.scenery__svg) queda quieto, y la fogata, el oso,
+// el zorro, el humo, los icebergs… son elementos sueltos encima, que mueve la tarjeta gráfica. Van dentro de un
+// «escenario» (.scenery__stage) de 1440 × 900 con las mismas unidades del dibujo; fitScene lo pone en su sitio.
+const box = (tag, cls, [x, y, w, h], ...kids) => {
+  const el = document.createElement(tag);
+  el.className = cls;
+  Object.assign(el.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+  if (tag === 'img') Object.assign(el, { alt: '', decoding: 'async', draggable: false });
+  el.append(...kids);
+  return el;
+};
+const group = (cls, ...kids) => { const el = document.createElement('div'); el.className = cls; el.append(...kids); return el; };
+/** Un dibujito suelto en el escenario: [x, y, ancho, alto] en unidades del paisaje. */
+const shape = (cls, [x, y, w, h], viewBox, ...kids) => {
+  const el = s('svg', { class: cls, viewBox, 'aria-hidden': 'true', focusable: 'false' }, ...kids);
+  Object.assign(el.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+  return el;
+};
+
 /**
  * Qué parte del dibujo se ve: en el celular de pie, 900 de ancho (y el cielo que haga falta).
  * (v4.5.1) Si la orilla de la nieve queda por debajo de las patas de los animales, se sube el
  * paisaje (se ve un poco más de nieve abajo) hasta que caminen sobre ella.
  */
-function fitViewBox(el) {
+function fitScene(svgs, stages) {
   const phone = innerWidth < 900 && innerHeight > innerWidth;
   const h = phone ? Math.min(SCENE_H + SKY_UP, Math.ceil(PHONE_SHOW_W * innerHeight / innerWidth)) : SCENE_H;
   const scale = Math.max(innerWidth / SCENE_W, innerHeight / h) || 1; // "slice": llena la pantalla
-  const need = walkersBase() + FEET_IN - (SCENE_H - SNOW_LOW) * scale; // px que le faltan a la nieve
+  const base = walkersBase();
+  const need = (phone ? Math.max(base + FEET_IN, base + PHONE_SCENE.snow - 74) : base + FEET_IN) - (SCENE_H - SNOW_LOW) * scale; // px que le faltan a la nieve
   const lift = Math.min(GROUND_DOWN, Math.max(0, Math.ceil(need / scale)));
   const top = SCENE_H - h + lift;
-  el.setAttribute('viewBox', `0 ${top} ${SCENE_W} ${h}`);
-  el.dataset.lift = String(lift);
-  for (const g of el.querySelectorAll('[data-sky]')) g.setAttribute('y1', String(top));
+  for (const el of svgs) {
+    el.setAttribute('viewBox', `0 ${top} ${SCENE_W} ${h}`);
+    for (const g of el.querySelectorAll('[data-sky]')) g.setAttribute('y1', String(top));
+  }
+  // El escenario de lo que se mueve, igual que el dibujo: centrado, pegado abajo y llenando la pantalla
+  const w = rootEl.clientWidth || innerWidth;
+  const tall = rootEl.clientHeight || innerHeight;
+  const k0 = Math.max(w / SCENE_W, tall / h) || 1;
+  for (const el of stages) el.style.transform = `translate(${(w / 2 - SCENE_W / 2 * k0).toFixed(2)}px, ${(tall - (top + h) * k0).toFixed(2)}px) scale(${k0.toFixed(5)})`;
+  // La fogata y el iglú: [x (0–1 del ancho), px desde abajo, tamaño en px por unidad del dibujo]
+  const spots = phone ? PHONE_SCENE : DESK_SCENE;
+  const up = phone ? base - 74 : 0; // lo que sube la barra de gestos del celular
+  const put = (sel, [fx, bottom, k], [ox, oy]) => {
+    const x = SCENE_W / 2 + (fx - 0.5) * innerWidth / scale;
+    const y = SCENE_H + lift - (bottom + up) / scale;
+    const z = k * (phone ? 1 : Math.min(1.15, Math.max(0.7, innerHeight / 900))) / scale; // en pantallas bajitas, un poco menos
+    const [tx, ty] = [(x - ox * z).toFixed(1), (y - oy * z).toFixed(1)];
+    for (const g of rootEl.querySelectorAll(sel)) {
+      if (g instanceof SVGElement) g.setAttribute('transform', `translate(${tx} ${ty}) scale(${z.toFixed(4)})`);
+      else g.style.transform = `translate(${tx}px, ${ty}px) scale(${z.toFixed(4)})`;
+    }
+  };
+  // Las montañas de los tableros son más bajas (la línea del horizonte no cambia)
+  const low = phone ? 0.65 : 0.45;
+  for (const g of rootEl.querySelectorAll('.sc-mtns')) g.setAttribute('transform', `translate(0 ${(720 * (1 - low)).toFixed(1)}) scale(1 ${low})`);
+  put('.sc-camp', spots.fire, [FIRE.x, FIRE.y]);
+  put('.sc-igloo, .sc-igloo-light', spots.igloo, [480, 806]);
 }
+
+// Qué tanto rojo, verde y azul deja pasar la luz de cada hora (1 = el dibujo tal cual)
+const TINTS = {
+  dawn: [1, 0.86, 0.9],
+  dusk: [1, 0.78, 0.84],
+  night: [0.7, 0.79, 0.97],
+  fire: [0.98, 0.8, 0.78], // junto a la fogata: la noche con la luz naranja encima
+  walk: [0.74, 0.81, 0.97],
+};
 
 // Picos: [x, y] de cada cima; los casquetes de nieve se dibujan en las más altas.
 function ridge(points, baseY) {
@@ -104,12 +164,12 @@ function buildSvg() {
   const far = [[90, 520], [170, 562], [262, 466], [360, 556], [452, 500], [560, 578], [654, 486], [760, 560], [862, 468], [962, 548], [1064, 482], [1170, 566], [1272, 498], [1362, 556]];
   const mid = [[120, 584], [232, 640], [342, 560], [470, 648], [600, 592], [722, 656], [842, 574], [980, 648], [1102, 590], [1232, 658], [1342, 600]];
   const near = [[140, 690], [300, 716], [470, 680], [640, 712], [800, 684], [960, 716], [1130, 686], [1290, 712]];
-  // (v5.1.0) 2 bocanadas de humo (antes 4): se ve igual y el dibujo se repinta menos
-  // (v5.2.0) …y salen de la chimenea del dibujo nuevo de la fábrica
-  const smoke = [0, 1].map((i) => s('circle', { class: `sc-puff sc-puff--${i}`, cx: 862 + i * 10, cy: 578, r: 13 + i * 4, fill: '#6F6B62' }));
 
   return s('svg', { class: 'scenery__svg', viewBox: `0 0 ${SCENE_W} ${SCENE_H}`, preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true', focusable: 'false' },
     s('defs', {},
+      // La luz de cada hora sobre los dibujos (iglú, animales): multiplica sus colores, como si la escena los iluminara
+      ...Object.entries(TINTS).map(([id, [r, g, b]]) => s('filter', { id: `scTint-${id}`, x: '0%', y: '0%', width: '100%', height: '100%', 'color-interpolation-filters': 'sRGB' },
+        s('feColorMatrix', { type: 'matrix', values: `${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0` }))),
       s('radialGradient', { id: 'scFire', cx: '0.5', cy: '0.5', r: '0.5' },
         s('stop', { offset: 0, 'stop-color': '#FFA64D', 'stop-opacity': 0.55 }),
         s('stop', { offset: 0.45, 'stop-color': '#FF8C3C', 'stop-opacity': 0.22 }),
@@ -118,19 +178,18 @@ function buildSvg() {
       s('linearGradient', { id: 'scSnow', x1: 0, y1: 0, x2: 0, y2: 1 },
         s('stop', { class: 'sc-snow-a', offset: 0, 'stop-color': '#F7FBFF' }),
         s('stop', { class: 'sc-snow-b', offset: 1, 'stop-color': '#E6EFF9' })),
-      vertical('scSmog', [[0, '#3E3C38', 0.65], [0.55, '#7D7666', 0.85], [1, '#9A9281', 0.75]]),
-      lg('scOil', [[0, '#14131A'], [0.5, '#2A2433'], [1, '#14131A']], 1, 0),
-      vertical('scBlizzard', [[0, '#FFFFFF', 0.05], [0.55, '#EAF3FF', 0.45], [1, '#FFFFFF', 0.6]])),
-    s('polygon', { class: 'sc-mtn sc-mtn--far', points: ridge(far, 600), fill: '#B9CCEB' }),
-    ...caps(far, 500, 26, 600),
-    s('polygon', { class: 'sc-mtn sc-mtn--mid', points: ridge(mid, 660), fill: '#93C0ED' }),
-    ...caps(mid, 600, 22, 660),
+      lg('scOil', [[0, '#14131A'], [0.5, '#2A2433'], [1, '#14131A']], 1, 0)),
+    s('g', { class: 'sc-mtns' },
+      s('polygon', { class: 'sc-mtn sc-mtn--far', points: ridge(far, 600), fill: '#B9CCEB' }),
+      ...caps(far, 500, 26, 600),
+      s('polygon', { class: 'sc-mtn sc-mtn--mid', points: ridge(mid, 660), fill: '#93C0ED' }),
+      ...caps(mid, 600, 22, 660)),
     // Fábrica (aparece con la contaminación)
-    // (v5.2.0) El dibujo de la fábrica que eligió el autor (assets/sprites/fabrica.webp), con su humo
+    // El dibujo de la fábrica azul del autor (assets/sprites/fabrica.webp); su humo, en buildMoving
     s('g', { class: 'sc-factory' },
-      s('image', { href: 'assets/sprites/fabrica.webp', x: 758, y: 574, width: 150, height: 136.4, preserveAspectRatio: 'xMidYMid meet' }),
-      ...smoke),
-    s('polygon', { class: 'sc-mtn sc-mtn--near', points: ridge(near, 720), fill: '#749EDA' }),
+      s('image', { href: 'assets/sprites/fabrica.webp', x: 758, y: 575.8, width: 150, height: 134.6, preserveAspectRatio: 'xMidYMid meet' })),
+    s('g', { class: 'sc-mtns' },
+      s('polygon', { class: 'sc-mtn sc-mtn--near', points: ridge(near, 720), fill: '#749EDA' })),
     // (v6.0.0) De noche, un mar helado entre las montañas y la nieve, con su línea de luz de luna
     s('g', { class: 'sc-sea' },
       s('rect', { y: 694, width: SCENE_W, height: 56, fill: '#14295A' }),
@@ -142,20 +201,41 @@ function buildSvg() {
     s('path', { class: 'sc-dirt', d: 'M0 742 Q240 722 480 740 T960 736 T1440 734 V900 H0 Z', fill: '#8B8472' }),
     s('rect', { class: 'sc-dirt', y: SCENE_H - 1, width: SCENE_W, height: GROUND_DOWN + 1, fill: '#8B8472' }),
     s('g', { class: 'sc-oil' },
-      s('ellipse', { class: 'sc-oil-pool', cx: 860, cy: 846, rx: 100, ry: 18, fill: 'url(#scOil)' }),
-      s('ellipse', { class: 'sc-oil-sheen', cx: 840, cy: 841, rx: 34, ry: 4, fill: '#7E5BB0', opacity: '0.45' }),
-      s('path', { class: 'sc-oil-drip', d: 'M890 700 q4 10 0 14 q-4 -4 0 -14 Z', fill: '#1A1820' }),
+      s('ellipse', { cx: 860, cy: 846, rx: 106, ry: 19.6, fill: 'url(#scOil)' }),
+      s('ellipse', { cx: 847, cy: 841, rx: 34, ry: 4, fill: '#7E5BB0', opacity: '0.4' }),
       s('ellipse', { cx: 240, cy: 830, rx: 130, ry: 20, fill: 'url(#scOil)' })),
     // (v5.2.0) Basura dibujada (Icons8, la eligió el autor): primero un poco y, con más contaminación, más
     s('g', { class: 'sc-trash' }, ...TRASH_A.map(trash)),
     s('g', { class: 'sc-trash sc-trash--more' }, ...TRASH_B.map(trash)),
-    igloo(),
-    camp(),
-    // (v5.1.0) 3 ráfagas (antes 5), y solo se ven con viento o con esmog (css/scenery.css)
-    s('g', { class: 'sc-wind' }, ...[[120, 610], [760, 560], [1040, 660]].map(([x, y], i) =>
-      s('path', { class: `sc-gust sc-gust--${i}`, d: `M${x} ${y} q40 -10 80 0 t80 0`, fill: 'none', stroke: '#ffffff', 'stroke-width': 3, 'stroke-linecap': 'round' }))),
+    // Con contaminación, el suelo de noche se oscurece como en la v5.3.1
+    s('rect', { class: 'sc-nighttint', y: 440, width: SCENE_W, height: 460 + GROUND_DOWN, fill: '#071733' }),
+    igloo());
+}
+
+/** Lo que va delante de todo el paisaje: la ventisca y el esmog. */
+function buildHaze() {
+  return s('svg', { class: 'scenery__svg scenery__haze', viewBox: `0 0 ${SCENE_W} ${SCENE_H}`, preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true', focusable: 'false' },
+    s('defs', {},
+      vertical('scSmog', [[0, '#3E3C38', 0.65], [0.55, '#7D7666', 0.85], [1, '#9A9281', 0.75]]),
+      vertical('scBlizzard', [[0, '#FFFFFF', 0.05], [0.55, '#EAF3FF', 0.45], [1, '#FFFFFF', 0.6]])),
     tallRect('sc-blizzard', 'url(#scBlizzard)'),
     tallRect('sc-smog', 'url(#scSmog)'));
+}
+
+/** Lo que se mueve entre el dibujo y el esmog: humo, la gota de petróleo, luz del iglú, fogata y viento. */
+function buildMoving() {
+  // 2 bocanadas de humo que salen de la chimenea de la fábrica
+  const smoke = [0, 1].map((i) => { const d = 26 + i * 8; return box('i', `sc-puff sc-puff--${i}`, [870 + i * 8 - d / 2, 572 - d / 2, d, d]); });
+  return group('scenery__stage',
+    group('sc-factory', ...smoke),
+    group('sc-oil',
+      shape('sc-oil-drip', [885, 700, 10, 14], '0 0 10 14', s('path', { d: 'M5 0 q4 10 0 14 q-4 -4 0 -14 Z', fill: '#1A1820' }))),
+    // De noche la entrada del iglú se ilumina por dentro, encima de la puerta del dibujo
+    group('sc-igloo-light', shape('sc-igloo-glow', [449, 743, 62, 57], '449 743 62 57', s('path', { d: 'M449 800 L449 774 A31 31 0 0 1 511 774 L511 800 Z', fill: '#FFC96B' }))),
+    camp(),
+    // (v5.1.0) 3 ráfagas (antes 5), y solo se ven con viento o con esmog (css/scenery.css)
+    group('sc-wind', ...[[120, 610], [760, 560], [1040, 660]].map(([x, y], i) =>
+      shape(`sc-gust sc-gust--${i}`, [x, y - 10, 66, 14], '0 0 66 14', s('path', { d: 'M3 10 q30 -10 60 0', fill: 'none', 'stroke-width': 3, 'stroke-linecap': 'round' })))));
 }
 
 // ---------- (v6.0.0) Las capas de atrás: cielo, sol o luna, estrellas y aurora ----------
@@ -241,70 +321,72 @@ function buildNightSky() {
 }
 
 // Icebergs a la deriva en el mar helado (en unidades del dibujo): [x, y de la base, ancho, deriva, duración, retraso]
-const BERGS = [[300, 714, 110, 50, 46, -2.4], [1080, 712, 69, -32, 60, 0]];
+// En el computador van en los dos huecos entre las tarjetas (si no, parecían flotar detrás de una); en el celular, a los lados.
+const BERGS = [[212, 716, 74, 14, 46, -2.4, 'desk'], [1406, 714, 56, -14, 60, 0, 'desk'], [330, 714, 80, 40, 46, -2.4, 'phone'], [1080, 712, 69, -32, 60, 0, 'phone']];
 function buildBergs() {
-  const berg = ([x, y, w, d, dur, delay]) => {
+  const berg = ([x, y, w, d, dur, delay, where]) => {
     const k = w / 60;
-    // tres grupos: el de afuera se desplaza despacio, el del medio se mece y el de adentro pone el dibujo
-    // en su lugar (el transform de CSS reemplazaría el atributo transform si fueran el mismo grupo)
-    // (los estilos van por CSSOM: la política de seguridad no deja escribir el atributo style)
-    const bob = s('g', { class: 'sc-berg' },
-      s('g', { transform: `translate(${x} ${(y - 34 * k).toFixed(1)}) scale(${k.toFixed(3)})` },
-        s('path', { d: 'M2 30 L12 14 L20 18 L30 2 L38 12 L46 8 L58 30 Z', fill: '#B4C8EA', stroke: '#4E6CA8', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }),
-        s('path', { d: 'M30 2 L38 12 L33 30 L24 30 Z', fill: '#8EA8D8', opacity: '0.9' }),
-        s('path', { d: 'M12 14 L20 18 L30 2', fill: 'none', stroke: '#EEF4FD', 'stroke-width': 1.4, 'stroke-linejoin': 'round' })));
+    // el de afuera se desplaza despacio y el dibujo se mece adentro
+    const bob = shape('sc-berg', [x, y - 34 * k, w, 34 * k], '0 0 60 34',
+      s('path', { class: 'sc-ice', d: 'M2 30 L12 14 L20 18 L30 2 L38 12 L46 8 L58 30 Z' }),
+      s('path', { class: 'sc-ice-shade', d: 'M30 2 L38 12 L33 30 L24 30 Z' }),
+      s('path', { class: 'sc-ice-edge', d: 'M12 14 L20 18 L30 2', fill: 'none', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }));
     // el reflejo que brilla en el agua
-    const glint = s('rect', { class: 'sc-glint', x: x + 4 * k, y: y + 3, width: w * 0.8, height: 2.2, rx: 1.1, fill: '#96BEFF', opacity: '0.65' });
+    const glint = box('i', 'sc-glint', [x + 4 * k, y + 3, w * 0.8, 2.2]);
     bob.style.animationDelay = `${delay}s`;
     glint.style.animationDelay = `${delay}s`;
-    const drift = s('g', { class: 'sc-berg-drift' }, bob, glint);
+    const drift = group(`sc-berg-drift sc-berg-drift--${where}`, bob, glint);
     drift.style.setProperty('--d', `${d}px`);
     drift.style.animationDuration = `${dur}s`;
     return drift;
   };
-  return s('svg', { class: 'scenery__bergs', viewBox: `0 0 ${SCENE_W} ${SCENE_H}`, preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true', focusable: 'false' },
-    ...BERGS.map(berg));
+  return group('scenery__bergs', group('scenery__stage', ...BERGS.map(berg)));
 }
 
 // Iglú (siempre visible; de noche su entrada brilla)
 function igloo() {
   // (v5.2.0) El iglú es el dibujo que eligió el autor (assets/sprites/iglu.webp, sin el borde blanco).
-  // De noche, la entrada se ilumina por dentro (sc-igloo-glow, encima de la puerta del dibujo).
+  // De noche, la entrada se ilumina por dentro (sc-igloo-glow, en buildMoving).
   return s('g', { class: 'sc-igloo', transform: 'translate(170 0)' },
     s('ellipse', { cx: 480, cy: 802, rx: 112, ry: 11, fill: '#9FBFE0', opacity: '0.55' }),
-    s('image', { href: 'assets/sprites/iglu.webp', x: 375, y: 637.4, width: 210, height: 168.6, preserveAspectRatio: 'xMidYMid meet' }),
-    s('path', { class: 'sc-igloo-glow', d: 'M449 800 L449 774 A31 31 0 0 1 511 774 L511 800 Z', fill: '#FFC96B' }));
+    s('image', { href: 'assets/sprites/iglu.webp', x: 375, y: 637.4, width: 210, height: 168.6, preserveAspectRatio: 'xMidYMid meet' }));
 }
 
 // Escena nocturna: el oso polar y (v4.2) el zorro ártico asan malvaviscos junto a la fogata (arte del autor).
 // El oso tiene 5 cuadros (mira el malvavisco, sonríe, se le antoja, se asusta y lo sopla).
 // La fogata es la del mismo dibujo, separada en llama (titila) y leños (quietos), con
 // resplandor, chispas y humo animados encima.
-const ROAST = { x: 750, y: 658.5, w: 182.5, h: 150, frames: 5 }; // ventana de un cuadro, en unidades del paisaje
+const ROAST = { x: 762, y: 658.5, w: 182.5, h: 150, frames: 5 }; // ventana de un cuadro, en unidades del paisaje
 // (v4.2) El zorro, al otro lado de la fogata: su malvavisco queda junto al del oso, en la punta
 // de la llama. Hoja de 5 cuadros de 400 × 320 (tools/preparar_sprites.py).
-const ROAST2 = { x: 889, y: 670, w: 174.8, h: 139.8, frames: 5 };
+const ROAST2 = { x: 877, y: 670, w: 174.8, h: 139.8, frames: 5 };
 const FIRE = { x: 905, y: 806 }; // centro de la base de los leños
 function camp() {
-  return s('g', { class: 'sc-camp' },
-    s('circle', { class: 'sc-fire-glow', cx: FIRE.x, cy: FIRE.y - 34, r: 125, fill: 'url(#scFire)' }),
-    s('ellipse', { class: 'sc-fire-ground', cx: FIRE.x - 20, cy: FIRE.y + 2, rx: 120, ry: 15, fill: '#FFC478', opacity: '0.32' }),
-    // oso con malvavisco: una tira de 5 cuadros que se recorre dentro de una ventana
-    s('svg', { class: 'sc-roast', x: ROAST.x, y: ROAST.y, width: ROAST.w, height: ROAST.h, viewBox: `0 0 ${ROAST.w} ${ROAST.h}`, overflow: 'hidden' },
-      s('image', { class: 'sc-roast__strip', 'data-href': 'assets/sprites/oso-malvavisco.webp', x: 0, y: 0, width: ROAST.w * ROAST.frames, height: ROAST.h, preserveAspectRatio: 'none' })),
-    // zorro con malvavisco (mira el malvavisco, se asoma, se le hace agua la boca, ¡se quema!, se lo come)
-    s('svg', { class: 'sc-roast2', x: ROAST2.x, y: ROAST2.y, width: ROAST2.w, height: ROAST2.h, viewBox: `0 0 ${ROAST2.w} ${ROAST2.h}`, overflow: 'hidden' },
-      s('image', { class: 'sc-roast2__strip', 'data-href': 'assets/sprites/zorro-malvavisco.webp', x: 0, y: 0, width: ROAST2.w * ROAST2.frames, height: ROAST2.h, preserveAspectRatio: 'none' })),
+  const img = (cls, src, at) => Object.assign(box('img', cls, at), { src });
+  // una tira de 5 cuadros que se recorre dentro de una ventana (la imagen se pide de noche: loadCamp)
+  const roast = (cls, file, { x, y, w, h, frames }) => {
+    const strip = box('img', `${cls}__strip`, [0, 0, w * frames, h]);
+    strip.dataset.src = `assets/sprites/${file}.webp`;
+    return box('div', cls, [x, y, w, h], strip);
+  };
+  const dot = (cls, cx, cy, rad) => box('i', cls, [cx - rad, cy - rad, rad * 2, rad * 2]);
+  return group('sc-camp',
+    shape('sc-fire-light', [FIRE.x - 140, FIRE.y - 160, 280, 180], `${FIRE.x - 140} ${FIRE.y - 160} 280 180`,
+      s('circle', { class: 'sc-fire-glow', cx: FIRE.x, cy: FIRE.y - 34, r: 125, fill: 'url(#scFire)' }),
+      s('ellipse', { class: 'sc-fire-ground', cx: FIRE.x - 20, cy: FIRE.y + 2, rx: 120, ry: 15, fill: '#FFC478', opacity: '0.32' })),
+    roast('sc-roast', 'oso-malvavisco', ROAST),
+    // el zorro: mira el malvavisco, se asoma, se le hace agua la boca, ¡se quema!, se lo come
+    roast('sc-roast2', 'zorro-malvavisco', ROAST2),
     // fogata del dibujo: leños quietos y llama que titila
-    s('image', { class: 'sc-fire-logs', href: 'assets/sprites/fogata-lenos.webp', x: FIRE.x - 24.75, y: FIRE.y - 17.75, width: 49.5, height: 18, preserveAspectRatio: 'none' }),
+    img('sc-fire-logs', 'assets/sprites/fogata-lenos.webp', [FIRE.x - 24.75, FIRE.y - 17.75, 49.5, 18]),
     // (v6.0.0) La fogata nueva de la noche ártica (la misma de la entrada): la llama crece y se ladea desde
     // la base, siempre a 100 % o más, y el centro amarillo se estira a otro ritmo (FONDOS-NOCHE.md)
-    s('image', { class: 'sc-flame', href: 'assets/scenes/fogata-llama.webp', x: FIRE.x - 15.3, y: FIRE.y - 51.4, width: 30.6, height: 42.4, preserveAspectRatio: 'none' }),
-    s('image', { class: 'sc-flame-core', href: 'assets/scenes/fogata-centro.webp', x: FIRE.x - 9.2, y: FIRE.y - 34.4, width: 18.4, height: 24.1, preserveAspectRatio: 'none' }),
+    img('sc-flame', 'assets/scenes/fogata-llama.webp', [FIRE.x - 15.3, FIRE.y - 51.4, 30.6, 42.4]),
+    img('sc-flame-core', 'assets/scenes/fogata-centro.webp', [FIRE.x - 9.2, FIRE.y - 34.4, 18.4, 24.1]),
     // (v5.1.0) 2 chispas y 2 bocanadas de humo (antes 3 y 4)
-    ...[0, 1].map((i) => s('circle', { class: `sc-spark sc-spark--${i}`, cx: FIRE.x - 4 + i * 9, cy: FIRE.y - 56, r: 2, fill: '#FFC46B' })),
+    ...[0, 1].map((i) => dot(`sc-spark sc-spark--${i}`, FIRE.x - 4 + i * 9, FIRE.y - 56, 2)),
     // humo de la fogata
-    ...[0, 1].map((i) => s('circle', { class: `sc-firesmoke sc-firesmoke--${i}`, cx: FIRE.x, cy: FIRE.y - 64, r: 10 + i * 3, fill: '#D9DEE6' })));
+    ...[0, 1].map((i) => dot(`sc-firesmoke sc-firesmoke--${i}`, FIRE.x, FIRE.y - 64, 10 + i * 3)));
 }
 
 // Animales que caminan: [tipo, dirección, duración (s), retraso (s)].
@@ -321,10 +403,14 @@ let rootEl = null;
 let snow = null;
 export function mount(container) {
   rootEl = container;
+  // Al pasar al tema oscuro la escena es de noche ártica aunque sea de día: se piden el oso y el zorro
+  new MutationObserver(loadCamp).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   const art = buildSvg();
+  const haze = buildHaze();
+  const moving = buildMoving();
   const bergs = buildBergs();
-  rootEl.replaceChildren(buildSky(), buildCelestial(), buildNightSky(), art, bergs);
-  const fit = () => { fitViewBox(art); fitViewBox(bergs); };
+  rootEl.replaceChildren(buildSky(), buildCelestial(), buildNightSky(), art, moving, haze, bergs);
+  const fit = () => fitScene([art, haze], [moving, bergs.firstChild]);
   window.addEventListener('resize', fit);
   const walkers = document.createElement('div');
   walkers.className = 'scenery__walkers';
@@ -348,13 +434,12 @@ export function mount(container) {
   fit(); // (v4.5.1) con los animales ya puestos: se sabe a qué altura caminan
   rootEl.dataset.weather = rootEl.dataset.weather || 'light';
   // (v4.2.1) La nieve es un solo dibujo (snow.js); no se anima mientras la tapa la pantalla de
-  // entrada u otra ventana, ni mientras escribes en el celular (ver main.js: is-typing). En Progreso se
-  // queda quieta: es un tablero (CLAUDE.md: nada se repite para siempre ahí)
+  // entrada u otra ventana, ni mientras escribes en el celular (ver main.js: is-typing)
   const html = document.documentElement;
   snow = createSnow(rootEl, {
     weather: rootEl.dataset.weather,
     className: 'scenery__snow',
-    active: () => document.body.dataset.route !== 'progreso' && !html.classList.contains('night-calm') && !html.classList.contains('gate-open') && !html.classList.contains('dlg-open') && !html.classList.contains('sheet-full') && !html.hasAttribute('data-typing'),
+    active: () => !html.classList.contains('gate-open') && !html.classList.contains('dlg-open') && !html.classList.contains('sheet-full') && !html.hasAttribute('data-typing'),
   });
 }
 
@@ -416,10 +501,13 @@ export function phaseFor(date = new Date(), timeZone) {
 export function setPhase(phase) {
   if (!rootEl) return;
   rootEl.dataset.phase = phase;
-  // El oso y el zorro de la fogata (170 KB) solo salen de noche: se piden cuando hacen falta
-  if (phase !== 'night') return;
-  for (const img of rootEl.querySelectorAll('image[data-href]')) {
-    img.setAttribute('href', img.dataset.href);
-    img.removeAttribute('data-href');
+  loadCamp();
+}
+/** El oso y el zorro de la fogata (170 KB) solo salen de noche o en el tema oscuro: se piden cuando hacen falta. */
+function loadCamp() {
+  if (!rootEl || (rootEl.dataset.phase !== 'night' && document.documentElement.dataset.theme !== 'dark')) return;
+  for (const img of rootEl.querySelectorAll('img[data-src]')) {
+    img.src = img.dataset.src;
+    img.removeAttribute('data-src');
   }
 }

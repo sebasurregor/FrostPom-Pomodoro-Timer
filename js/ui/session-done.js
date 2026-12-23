@@ -11,12 +11,13 @@
  * «Saltar descanso». Cerrarla (Esc) no cambia nada.
  */
 import * as G from '../game.js';
-import { h, fmtInt } from './dom.js';
+import { h, svg, fmtInt } from './dom.js';
 import { openDialog, focusPrimary } from './feedback.js';
 import { petArt } from './companions.js';
 import { currentPetId } from '../pet.js';
 import { pic } from './pics.js';
 import { state, today } from './context.js';
+import { updatePhase } from './hud.js';
 import { t, tr, isolateLtr } from '../i18n.js';
 
 const calm = () => document.documentElement.classList.contains('reduce-motion')
@@ -36,8 +37,17 @@ function countUp(el, n) {
   setTimeout(() => requestAnimationFrame(step), 450);
 }
 
+/** El aro completo, de lavanda a glaciar a menta (AE-Completada). */
+function doneRing() {
+  const stops = [['0', '#CDBAFF'], ['.5', '#B5D9FF'], ['1', '#BDE8C4']].map(([offset, c]) => svg('stop', { offset, 'stop-color': c }));
+  return svg('svg', { class: 'done__ring-svg', viewBox: '0 0 236 236', width: 236, height: 236 },
+    svg('defs', {}, svg('linearGradient', { id: 'doneRing', x1: 0, y1: 0, x2: 1, y2: 1 }, ...stops)),
+    svg('circle', { cx: 118, cy: 118, r: 110, fill: 'none', stroke: 'url(#doneRing)', 'stroke-width': 10 }),
+    svg('circle', { cx: 118, cy: 118, r: 96, fill: 'rgba(255,255,255,.88)' }));
+}
+
 const tile = (tint, icon, value, label) => h('div', { class: `done-tile done-tile--${tint}` },
-  pic(icon, 24), value, h('span', { class: 'done-tile__label', text: label }));
+  pic(icon, 26), value, h('span', { class: 'done-tile__label', text: label }));
 
 /** La siguiente misión del día que todavía no reclamaste (o null). */
 function nextMission() {
@@ -66,10 +76,13 @@ export async function sessionDone(rec, res, { breakMin }) {
   const xpEl = h('b', { class: 'done-tile__n' }, '+', xpNum, ' XP');
   const mis = nextMission();
   const pet = currentPetId(state);
+  // Detrás se ve tu polo de noche (el paisaje de verdad), sin la app encima
+  document.documentElement.classList.add('done-open');
+  updatePhase();
   const out = await openDialog({
     className: 'dlg--rankup dlg--done',
     body: [h('div', { class: 'rankup done' },
-      h('div', { class: 'done__ring', 'aria-hidden': 'true' }, pet ? petArt(pet, 'feliz', { size: 132 }) : pic('pinguino', 110)),
+      h('div', { class: 'done__ring', 'aria-hidden': 'true' }, doneRing(), pet ? petArt(pet, 'feliz', { size: 180 }) : pic('pinguino', 150)),
       h('p', { class: 'rankup__kicker', text: tr('Sesión completada') }),
       h('h2', { class: 'rankup__name done__title', id: 'dlgTitle', text: t('¡{n} min!', { n: min }) }),
       h('div', { class: 'done__tiles' },
@@ -86,5 +99,7 @@ export async function sessionDone(rec, res, { breakMin }) {
     ],
     onOpen: (dlg) => { focusPrimary(dlg); countUp(xpNum, xp); },
   });
+  document.documentElement.classList.remove('done-open');
+  updatePhase();
   return out;
 }

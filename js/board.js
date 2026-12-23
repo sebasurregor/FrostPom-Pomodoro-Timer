@@ -152,7 +152,9 @@ async function token({ create = false } = {}) {
         keep(await CLOUD.refreshSession(st.refresh));
         return mem.access;
       } catch (e) {
-        if (e.kind === 'offline' || e.kind === 'rate') throw e;
+        // Solo un "no" de verdad cierra la sesión. Antes, si Supabase fallaba un momento (un 500) justo al
+        // renovarla, se olvidaba la sesión: la cuenta anónima perdía su lugar y los minutos por enviar.
+        if (!CLOUD.isFinal(e)) throw e;
         mem = null;
         if (!st.anon) {
           // (v4.5.1) Se cerró la sesión de tu cuenta CON CORREO (por ejemplo, cambiaste o recuperaste la
@@ -328,6 +330,7 @@ export function dropSession(startMs, rankId = '') {
 }
 
 /** Envía los avisos de fin pendientes (por ejemplo, si se fue el internet). */
+const MAX_TRIES = 10;
 let flushing = null;
 export function flush() {
   if (!enabled()) return Promise.resolve({ ok: true, credited: 0 });
@@ -343,7 +346,14 @@ export function flush() {
         credited += (r && r.credited_sec) || 0;
       } catch (e) {
         // (v4.5.1) Sin sesión (o hay que volver a entrar) tampoco se descarta: se envía después
-        if (['offline', 'rate', 'auth', 'nosession', 'relink'].includes(e.kind)) return { ok: false, kind: e.kind, credited };
+        // Un fallo pasajero del servidor (5xx) tampoco: antes se perdían esos minutos del ranking
+        // (si el servidor falla siempre con el mismo, a los 10 intentos se suelta para no frenar a los demás)
+        const waits = ['offline', 'rate', 'auth', 'nosession', 'relink'].includes(e.kind);
+        const tries = (Number(p.tries) || 0) + 1;
+        if (waits || (!CLOUD.isFinal(e) && tries < MAX_TRIES)) {
+          if (!waits) save({ pending: load().pending.map((x) => (x.id === p.id ? { ...x, tries } : x)) });
+          return { ok: false, kind: e.kind, credited };
+        }
         // 'Sesión no encontrada o ya terminada' u otro error definitivo: se descarta (y queda en F12)
         console.warn(`[FrostPom] El ranking no aceptó el final de un pomodoro (${e.kind || 'server'}).`);
         save({ issue: { kind: 'finish', at: Date.now() } });
@@ -503,7 +513,7 @@ export async function retryTransfer() {
     save({ from: '', joined: false });
     return { ok: true, moved: true };
   } catch (e) {
-    if (!['offline', 'rate', 'timeout'].includes(e.kind)) save({ from: '' }); // ya no se puede: no se insiste
+    if (CLOUD.isFinal(e)) save({ from: '' }); // ya no se puede: no se insiste
     return { ok: false, kind: e.kind || 'server' };
   }
 }

@@ -66,6 +66,10 @@ def onb_submit(pg, *labels):
 def finish_created(pg, tries=24):
     """(v6.0.0) Después de crear la cuenta sale «¡Cuenta creada!» (AN-exito): se toca «Empezar»."""
     for i in range(tries):
+        if pg.is_visible("#dlg #dlgTitle:has-text('se queda aquí')"):  # menores de 13: la cuenta vive solo en este dispositivo
+            pg.click('#dlg .dlg__actions [data-primary]')
+            _tick(pg, 300)
+            continue
         if pg.is_visible('#dlg.dlg--exito'):
             if pg.is_visible('#dlg.dlg--exito .dlg__actions [data-primary]'):
                 pg.click('#dlg.dlg--exito .dlg__actions [data-primary]')
@@ -102,7 +106,7 @@ def entry_oauth(pg, provider, birth=''):
     if birth and pg.is_visible('#oaFirstBirthM'):
         y, m = birth.split('-')
         pg.select_option('#oaFirstBirthM', m); pg.select_option('#oaFirstBirthY', y)
-        pg.click("#dlg button:has-text('Seguir'), #dlg button:has-text('Continue')")
+        pg.click("#dlg button:has-text('Continuar'), #dlg button:has-text('Continue')")
         _tick(pg, 300)
 
 

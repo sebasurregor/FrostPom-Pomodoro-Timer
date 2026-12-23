@@ -190,7 +190,7 @@ def close_dialogs(pg, n=8):
             return
         if 'Ponle' in title(pg) or 'Put a face' in title(pg):
             pg.click("#dlg button:has-text('Ahora no'), #dlg button:has-text('Not now')")
-        elif 'mascota de regalo' in title(pg) or 'gift pet' in title(pg) or title(pg) in ('FrostPom Premium', 'La prueba gratis de Premium terminó'):
+        elif 'compañero de regalo' in title(pg) or 'gift companion' in title(pg) or title(pg) in ('FrostPom Premium', 'La prueba gratis de Premium terminó'):
             (pg.click('#dlg .dlg__actions button:first-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))
         else:
             (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))
@@ -234,8 +234,8 @@ with sync_playwright() as p:
     register(pg, 'web_gem', '2000-05', 'webgem@example.com')
     close_dialogs(pg)
     tap_gems(pg)
-    check(title(pg) == '¿Necesitas más gemas?' and pg.query_selector('#dlg .gemhero .rankup__rays') and pg.query_selector('#dlg .gemart'),
-          'tocar la gema abre «¿Necesitas más gemas?» con la gema grande y el brillo detrás')
+    check(title(pg) == '¿Necesitas más gemas?' and pg.query_selector('#dlg .gemhero__stage'),
+          'tocar la gema abre «¿Necesitas más gemas?» con la gema grande')
     check(f"Tienes {gems(pg)} gemas" in body(pg).replace('.', ''), 'dice cuántas gemas tienes')
     check(not pg.query_selector('#gemOpt-ad'), 'en la web no hay anuncios')
     buy = pg.query_selector('#gemOpt-buy')
@@ -269,8 +269,8 @@ with sync_playwright() as p:
     pg.click('#gemOpt-buy'); settle(pg, 2000)
     txt = body(pg)
     packs = pg.eval_on_selector_all('#dlg .gempack', 'els => els.map(e => e.id)')
-    check(title(pg) == 'Paquetes de gemas' and packs == ['gemPack-gemas_60', 'gemPack-gemas_330', 'gemPack-gemas_700', 'gemPack-gemas_1500'],
-          f'«Paquetes de gemas»: los 4, de menor a mayor ({packs})')
+    check(title(pg) == 'Tienda de gemas' and packs == ['gemPack-gemas_60', 'gemPack-gemas_330', 'gemPack-gemas_700', 'gemPack-gemas_1500'],
+          f'«Tienda de gemas»: los 4, de menor a mayor ({packs})')
     check(all(x in txt for x in ('60 gemas', '330 gemas', '700 gemas', '1.500 gemas', 'US$ 0,99', 'US$ 4,99', 'US$ 9,99', 'US$ 19,99', '+30 de regalo', '+300 de regalo')),
           'cada paquete con sus gemas, las de regalo y el precio de Google')
     check(pg.query_selector('#gemPack-gemas_1500.is-best') and 'Mejor precio' in pg.inner_text('#gemPack-gemas_1500'), '«Mejor precio» en el que da más gemas por cada dólar')
@@ -361,7 +361,7 @@ with sync_playwright() as p:
     tap_gems(pg)
     check(title(pg) == 'Need more gems?' and 'Study a pomodoro' in body(pg) and 'Buy gems' in body(pg), 'en inglés: «Need more gems?», «Study a pomodoro», «Buy gems»')
     pg.click('#gemOpt-buy'); settle(pg, 2000)
-    check(title(pg) == 'Gem packs' and 'Best value' in body(pg) and '+30 bonus' in body(pg), 'en inglés: «Gem packs», «Best value», «+30 bonus»')
+    check(title(pg) == 'Gem shop' and 'Best value' in body(pg) and '+30 bonus' in body(pg), 'en inglés: «Gem shop», «Best value», «+30 bonus»')
     pg.wait_for_timeout(1300); pg.screenshot(path=f'{SHOTS}/gemas-ingles.png')
     check(not errs, 'inglés: sin errores' + (': ' + ' | '.join(errs[:3]) if errs else ''))
     ctx.close()

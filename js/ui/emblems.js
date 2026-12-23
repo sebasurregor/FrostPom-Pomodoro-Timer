@@ -86,7 +86,7 @@ export function emblem(rank, { size = 64, label = true, snow = false } = {}) {
     svg.append(s('circle', { cx: x, cy: 92, r: 4.5, fill: '#ffffff', stroke: INK, 'stroke-width': 2.5 }));
   }
   if (rank.stars > 0) {
-    const txt = s('text', { x: 60, y: 97, 'text-anchor': 'middle', 'font-size': 15, 'font-family': 'Archivo, Nunito, sans-serif', 'font-weight': 900, fill: '#ffffff', stroke: INK, 'stroke-width': 3, 'paint-order': 'stroke' });
+    const txt = s('text', { x: 60, y: 97, 'text-anchor': 'middle', 'font-size': 16, 'font-family': 'Lilita One, sans-serif', fill: '#ffffff', stroke: INK, 'stroke-width': 3, 'paint-order': 'stroke' });
     txt.textContent = `★${rank.stars}`;
     svg.append(txt);
   }

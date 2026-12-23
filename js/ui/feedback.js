@@ -1,16 +1,21 @@
 /*
  * FrostPom — avisos: toasts, notificaciones del sistema y diálogos (uno a la vez).
  */
+import { fireworks } from './fireworks.js';
 import { enhancePasswords } from './password.js';
 import { $, h, svg } from './dom.js';
 import { pic } from './pics.js';
+import { icon } from './icons.js';
+import { petArt } from './companions.js';
 import { tr } from '../i18n.js';
 
-export function toast(text, tone = 'info', { icon, ms = 3800 } = {}) {
+/** sub: una segunda línea más suave; action: { label, onClick }, un botón dentro del aviso (Aurora, FOC-05). */
+export function toast(text, tone = 'info', { icon, ms = 3800, sub = '', action = null } = {}) {
   // (v5.1.0) icon: el nombre de un ícono de assets/icons ('fuego') o un elemento (pic(...)). Sin emojis.
   const art = typeof icon === 'string' ? (icon ? pic(icon, 26) : null) : icon;
   // (v6.0.0) aviso de cristal (Liquid Glass): la clase ae-lq
-  const el = h('div', { class: `toast toast--${tone} ae-lq`, role: 'status' }, art ? h('span', { class: 'toast__icon', 'aria-hidden': 'true' }, art) : null, h('span', { class: 'toast__text', text }));
+  const el = h('div', { class: `toast toast--${tone} ae-lq`, role: 'status' }, art ? h('span', { class: 'toast__icon', 'aria-hidden': 'true' }, art) : null, h('span', { class: 'toast__text' }, h('span', { text }), sub ? h('span', { class: 'toast__sub', text: sub }) : null),
+    action ? h('button', { type: 'button', class: 'toast__btn', onclick: () => { el.remove(); action.onClick(); } }, action.label) : null);
   const box = $('#toasts');
   box.append(el);
   // (v4.4.1) Si la ventanita "Siempre encima" está abierta, el aviso también sale allá (pip.js)
@@ -51,7 +56,7 @@ let dialogChain = Promise.resolve();
 /** Flecha para volver (el SVG que diseñó el autor; el color sale de CSS con currentColor). */
 export function backArrow() {
   return svg('svg', { class: 'back-arrow', width: 18, height: 18, viewBox: '0 0 18 18', fill: 'none', 'aria-hidden': 'true', focusable: 'false' },
-    svg('path', { d: 'M3.80042 8.55124H16.64', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round' }),
+    svg('path', { class: 'back-arrow__stem', d: 'M3.80042 8.55124H16.64', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round' }),
     svg('path', { d: 'M8.71799 2.1983L2.48682 8.42947L8.71799 14.6607', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
 }
 
@@ -61,7 +66,26 @@ export function backArrow() {
  */
 let openSeq = 0; // (v4.5.1) qué ventana está abierta (para no cerrar otra por error)
 /** (v6.0.0) Aurora: el dibujo de cada pantalla de acceso, en su mancha de color (mint, blue, gold, peach). */
-export const gateArt = (tint, ...kids) => h('span', { class: `gate-blob gate-blob--${tint}` }, ...kids);
+const BLOBS = {
+  onda: 'M100 8c18 0 24 16 38 22s32-2 42 12-2 30 2 46 22 26 14 42-28 14-38 26-12 34-30 36-26-14-42-16-32 12-46 2-6-30-14-44-26-22-20-40 22-22 26-38-6-32 8-42 30 0 44-6 24-6 30-6z',
+  flor: 'M100 6c14 0 20 14 32 16 14 3 28-8 38 2s0 24 6 36 22 16 22 30-16 20-20 32 6 26-4 36-24 4-36 10-16 22-38 22-24-16-38-22-28 2-36-8 2-24-4-36-22-20-22-34 18-18 22-30-6-24 4-34 26 0 38-6 22-14 36-14z',
+  piedra: 'M104 10c30 2 58 18 72 44s14 60-2 86-46 46-78 50-64-10-80-36S2 92 12 64 44 14 70 10c12-2 22-1 34 0z',
+};
+const BLOB_OF = { mint: 'onda', lavender: 'flor' };
+export const gateArt = (tint, ...kids) => h('span', { class: `gate-blob gate-blob--${tint}` },
+  svg('svg', { class: 'gate-blob__shape', viewBox: '0 0 200 200', focusable: 'false' }, svg('path', { d: BLOBS[BLOB_OF[tint] || 'piedra'], fill: 'currentColor' })), ...kids);
+/** La flor menta grande con tu compañero y su saludo en una etiqueta («¡Te extrañé!», «Te ayudo»…). */
+export const gateHello = (note, pet = 'zorro-artico') => h('span', { class: 'gate-blob gate-blob--mint gate-blob--big' },
+  svg('svg', { class: 'gate-blob__shape', viewBox: '0 0 200 200', focusable: 'false' }, svg('path', { d: BLOBS.flor, fill: 'currentColor' })),
+  petArt(pet, 'feliz', { eating: true, size: 186 }), h('span', { class: 'gate-blob__note', text: note }));
+/** Aviso de arriba en una pantalla de acceso (AV-crear-cuenta-oauth-fallo): no tapa ni borra lo que ya escribiste. */
+export function gateNotice(text) {
+  const box = dlg.querySelector('.gate-box');
+  if (!box) return;
+  const old = box.querySelector('.gate-notice');
+  if (old) old.remove();
+  if (text) box.querySelector('.gate-top').after(h('p', { class: 'gate-notice', role: 'alert' }, h('span', { class: 'gate-notice__icon', 'aria-hidden': 'true', text: '!' }), h('span', { text })));
+}
 
 /** (v6.0.0) Aurora: flecha «›» dentro de un círculo, para el botón principal de las pantallas de acceso. */
 function goArrow() {
@@ -157,7 +181,7 @@ export function openDialog({ title, body = [], actions = [], className = '', dis
             if (openSeq !== me || !dlg.open) return; // esta ventana ya se cerró (por ejemplo, con la flecha)
             dlg.close(a.value);
           },
-        }, a.label, gate && a.primary ? goArrow() : null))) : null,
+        }, a.icon ? icon(a.icon, 20) : null, a.label, gate && a.primary ? goArrow() : null))) : null,
         footer ? h('div', { class: 'dlg__footer' }, footer) : null));
     // (v6.0.0) Aurora: las celebraciones (dlg--rankup) ocupan toda la pantalla sobre una noche ártica
     // con aurora, estrellas, luna y montañas (css/components.css, «Fase 8»). Es solo decoración.
@@ -180,6 +204,8 @@ export function openDialog({ title, body = [], actions = [], className = '', dis
     enhancePasswords(dlg); // (v4.3) el ojo para ver la contraseña, en todos los campos
     dlg.returnValue = '';
     dlg.showModal();
+    // Los fuegos artificiales de Premium: al ver la oferta y también cuando ya lo tienes
+    if (/\b(dlg--premium|dlg--gift|has-fireworks)\b/.test(className)) fireworks(dlg);
     if (onOpen) onOpen(dlg);
   });
   const p = dialogChain.then(run, run);

@@ -164,7 +164,10 @@ with sync_playwright() as p:
     check('¡Tu racha volvió! Llevas 4 días' in toast, 'aviso: «¡Tu racha volvió!»')
     check(pg.inner_text('#hudStreakN') == '4' and pg.query_selector('#hudStreak .fp-box--icon:not(.is-on)'), 'el HUD dice 4 días (y la llama sigue apagada hasta que estudies hoy)')
     pg.goto(URL + '#/progreso'); pg.wait_for_timeout(700)
-    check(pg.query_selector('.cal__goal--frozen img[src*="fuego-congelado"]'), 'en el calendario, el día revivido tiene el fuego congelado')
+    check(pg.query_selector('.cal__day--saved .cal__art > img[src*="congelada"]') and not pg.query_selector('#calGrid img[src*="fuego-congelado"]'),
+          'en el calendario, el hielo cubre el día revivido')
+    check(pg.evaluate("document.querySelectorAll('#calGrid .cal__day--fire').length") == 1 and pg.query_selector('#calGrid .cal__day--run.join-r'),
+          'el fuego va solo en el último día de la racha, y los de antes van unidos por la línea')
     pg.reload(); pg.wait_for_timeout(1000)
     check(not title(pg), 'ya revivida, al abrir no vuelve a salir')
     ctx.close()

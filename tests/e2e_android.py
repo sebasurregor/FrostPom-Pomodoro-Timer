@@ -161,6 +161,12 @@ def back(pg):
     pg.wait_for_timeout(350)
 
 
+def cerrar_como_funciona(pg):
+    """(v6.0.0) «Cómo funciona» sale una sola vez, la primera que se abre el ranking."""
+    if pg.is_visible('#boardInfoOk'):
+        pg.click('#boardInfoOk'); pg.wait_for_timeout(200)
+
+
 def nick_texts(pg):
     return pg.evaluate("[...document.querySelectorAll('#podium .podium__nick, #board .row__nick')].map(e => e.textContent)")
 
@@ -182,7 +188,7 @@ with sync_playwright() as p:
           'al crear la cuenta se aceptan los términos y las normas, y se autoriza el uso de los datos (los enlaces abren aparte y no borran lo escrito)')
     register(pg, 'tester_rep', '2000-05', 'rep@example.com')
     close_dialogs(pg)
-    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
+    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); cerrar_como_funciona(pg)
     more = pg.evaluate("[...document.querySelectorAll('.row__more')].map(b => b.getAttribute('aria-label'))")
     check(len(more) == 4 and 'Opciones para Luna_K' in more, f'cada nombre de otra persona tiene ⋯ ({len(more)} botones)')
     check(not pg.query_selector('.is-you .row__more'), 'tu propia fila no tiene ⋯')
@@ -195,7 +201,8 @@ with sync_playwright() as p:
     pg.click("#dlg button:has-text('Enviar reporte')"); pg.wait_for_timeout(1200)
     me = next((k for k, v in fake.users.items() if v.get('email') == 'rep@example.com'), None)
     check(fake.reports == [(me, 'seed1', 'suplantacion')], f'el reporte llega al servidor con el motivo elegido: {fake.reports}')
-    check(not dlg_open(pg) and 'Gracias por avisar' in toasts(pg), 'al enviar, la ventana se cierra y la app da las gracias')
+    check('¡Gracias por avisar!' in pg.inner_text('#dlg'), '(v6.0.0) al enviar, la app da las gracias en su propia ventana')
+    pg.click("#dlg button:has-text('Entendido')"); pg.wait_for_timeout(500)
     check('Luna_K' not in ' '.join(nick_texts(pg)), 'quien reporta deja de ver ese nombre')
     check('Ocultaste a 1 persona' in pg.inner_text('#board'), 'al final del ranking dice cuántas personas ocultaste')
 
@@ -205,7 +212,7 @@ with sync_playwright() as p:
     check(len(fake.reports) == 1, 'ocultar no envía nada al servidor')
     pg.reload(); pg.wait_for_timeout(1200)
     close_dialogs(pg)
-    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
+    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); cerrar_como_funciona(pg)
     check(not any(n in ' '.join(nick_texts(pg)) for n in ('Ana_23', 'Luna_K')) and 'Ocultaste a 2 personas' in pg.inner_text('#board'),
           'las personas ocultas siguen ocultas al volver a abrir la app')
     pg.click('#boardUnhide'); pg.wait_for_timeout(1200)
@@ -233,7 +240,7 @@ with sync_playwright() as p:
           f'en inglés: "By creating your account you accept the terms of use and the community guidelines, and you authorize…" ({eng})')
     register(pg, 'tester_en', '2000-05', 'en@example.com')
     close_dialogs(pg)
-    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
+    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); cerrar_como_funciona(pg)
     pg.click("button[aria-label='Options for Luna_K']"); pg.wait_for_timeout(400)
     labels = pg.evaluate("[...document.querySelectorAll('#dlg .dlg__actions button')].map(b => b.textContent)")
     check(labels == ['Report name', 'Don’t show this person', 'Cancel'], f'en inglés: {labels}')
@@ -249,7 +256,7 @@ with sync_playwright() as p:
     register(pg, 'peque_rep', '2016-02')
     close_dialogs(pg)
     calls_before = len(fake.calls)
-    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
+    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); cerrar_como_funciona(pg)
     pg.click("button[aria-label='Opciones para Luna_K']"); pg.wait_for_timeout(400)
     pg.click("#dlg button:has-text('Reportar nombre')"); pg.wait_for_timeout(400)
     txt = pg.inner_text('#dlg') if dlg_open(pg) else ''
@@ -302,7 +309,7 @@ with sync_playwright() as p:
     n_min = len(calls(pg, 'App', 'minimizeApp'))
     back(pg)
     check(len(calls(pg, 'App', 'minimizeApp')) == n_min + 1, 'atrás en Enfocar manda la app a segundo plano')
-    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
+    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); cerrar_como_funciona(pg)
     pg.click("button[aria-label='Opciones para Luna_K']"); pg.wait_for_timeout(400)
     back(pg)
     check(not dlg_open(pg) and pg.url.endswith('#/ranking'), 'atrás cierra una ventana abierta (y no cambia de pantalla)')

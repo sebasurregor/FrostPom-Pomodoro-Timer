@@ -14,11 +14,14 @@
 import { askNotificationsCard } from './notify-ask.js';
 import { sheetOpen, closeSheet } from './sheets.js';
 import * as N from '../native.js';
-import { $ } from './dom.js';
+import { $, fmtInt } from './dom.js';
 import { dlg, confirmDialog } from './feedback.js';
 import { state, store, session, isPremium, prefs } from './context.js';
 import { closeTray, trayOpen } from './feeding.js';
-import { tr } from '../i18n.js';
+import { t, tr } from '../i18n.js';
+import { computeStreak } from '../game.js';
+import { dateKey } from '../util.js';
+import { LONG_EVERY } from '../catalog.js';
 
 export const isNative = N.isNative;
 
@@ -112,8 +115,22 @@ function nativeTexts() {
     done: tr('Abre FrostPom para guardar tu sesión.'),
     // (v4.9.0) false = notificación normal (por defecto); true = estilo reproductor (Ajustes)
     player: notifPlayer(),
+    card: nativeCard(), // (v6.0.0) AND-03/AND-04: «Estudio · sesión 1 de 4», la racha y las gemas
     channel: tr('Pomodoro en curso'),
     channelDesc: tr('La cuenta regresiva de tu pomodoro, con sus botones.'),
+  };
+}
+
+/** (v6.0.0) La línea del bloque y tus números, ya escritos, para la notificación y el widget grande. */
+function nativeCard() {
+  const mode = session.state.mode;
+  const every = LONG_EVERY;
+  const n = Math.min((state.progress.cycle % every) + 1, every);
+  return {
+    mode,
+    title: mode === 'study' ? t('{mode} · sesión {n} de {m}', { mode: tr('Estudio'), n, m: every }) : '',
+    streak: fmtInt(computeStreak(state.daily, dateKey(new Date())).current),
+    gems: fmtInt(state.progress.gems),
   };
 }
 

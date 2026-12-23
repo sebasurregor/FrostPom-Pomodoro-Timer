@@ -3,7 +3,10 @@
  * Correcciones respecto a la v1:
  *  - Antes la página nunca registraba este archivo, así que no había modo offline.
  *  - addAll() fallaba porque la carpeta icons/ no existía; ahora todos los archivos existen.
- *  - El HTML se pide primero a la red (para recibir actualizaciones) y se usa la copia guardada sin conexión.
+ *  - La app abre SIEMPRE con la copia guardada (HTML, CSS y JS de la misma versión), sin esperar a la red.
+ *    Antes el HTML se pedía primero a la red: con mala señal la app no abría, y justo después de publicar
+ *    se mezclaban el HTML nuevo con el JS viejo. La versión nueva se descarga detrás y se ve al abrir
+ *    la app la próxima vez (el navegador revisa este archivo en cada visita).
  *  - Solo se guarda en caché lo de este mismo sitio y respuestas correctas. Nunca respuestas de APIs
  *    ni de otros dominios (podrían contener datos personales).
  */
@@ -22,6 +25,7 @@ const PRECACHE = [
   './css/scenery.css',
   './css/utilities.css',
   './css/desktop.css',
+  './css/editorial.css',
   './privacidad.html',
   './normas.html',
   './terminos.html', // (v5.0.0) términos de uso
@@ -146,10 +150,12 @@ const PRECACHE = [
   './js/ui/progress.js',
   './js/ui/profile.js',
   './js/ui/ranking.js',
+  './js/ui/recover.js',
   './js/ui/settings.js',
   './js/ui/account.js',
   './js/ui/guardian.js', // (v5.0.0) el permiso del adulto (13 a 17 años)
   './js/ui/feeding.js',
+  './js/ui/fireworks.js',
   './js/ui/photo.js',
   './assets/fonts/archivo-latin-var.woff2', // (v6.0.0) títulos (Aurora Editorial)
   './assets/fonts/plus-jakarta-sans-latin-var.woff2', // (v6.0.0) el texto de la interfaz
@@ -218,8 +224,12 @@ const PRECACHE = [
   './assets/sounds/blanco.mp3',
 ];
 
+// 'no-cache': pregunta al servidor si cada archivo cambió, en vez de confiar en la copia de 10 minutos del
+// navegador (con ella, una versión nueva podía guardarse con algún archivo de la anterior).
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE)
+    .then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'no-cache' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -229,6 +239,30 @@ self.addEventListener('activate', (event) => {
       .then(() => self.clients.claim()),
   );
 });
+
+/** Lo guardado por ESTA versión (nunca lo de otra que se esté instalando). */
+const saved = (req, opts) => caches.open(CACHE).then((c) => c.match(req, opts));
+
+/** Pide algo a la red y guarda la copia (solo respuestas completas y de este sitio). */
+function fromNetwork(req) {
+  return fetch(req).then((res) => {
+    if (res.status === 200 && res.type === 'basic' && !res.redirected) {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => { /* sin espacio: sigue con la red */ });
+    }
+    return res;
+  });
+}
+
+/** Las páginas legales: primero la red (la versión vigente), pero si tarda más de 3 s, la guardada. */
+const PAGE_WAIT_MS = 3000;
+async function page(req) {
+  const copy = await saved(req, { ignoreSearch: true });
+  const net = fromNetwork(req);
+  if (!copy) return net.catch(async () => (await saved('./index.html')) || Response.error());
+  const late = new Promise((resolve) => { setTimeout(() => resolve(copy), PAGE_WAIT_MS); });
+  return Promise.race([net.catch(() => copy), late]);
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -242,33 +276,14 @@ self.addEventListener('fetch', (event) => {
     // arrancaba mostrando la política en vez del temporizador (corregido en la v3.4).
     const root = new URL('./', self.location).pathname;
     const isApp = url.pathname === root || url.pathname === root + 'index.html';
-    const key = isApp ? './index.html' : req;
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok && res.type === 'basic' && !res.redirected) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(key, copy));
-          }
-          return res;
-        })
-        .catch(async () => (await caches.match(key, { ignoreSearch: true })) || caches.match('./index.html')),
-    );
+    event.respondWith(isApp ? saved('./index.html').then((copy) => copy || fetch(req)) : page(req));
     return;
   }
 
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res.ok && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
+    saved(req).then((copy) => copy || fromNetwork(req)
       // (v4.8.1) Sin conexión, "icon-192.png?v=4.8.1" usa la copia guardada de "icon-192.png"
-      }).catch(async () => (await caches.match(req, { ignoreSearch: true })) || Response.error());
-    }),
+      .catch(async () => (await saved(req, { ignoreSearch: true })) || Response.error())),
   );
 });
 

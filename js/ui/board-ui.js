@@ -14,6 +14,7 @@ import * as CLOUD from '../cloud.js';
 import * as SYNC from '../sync.js';
 import { checkUsername } from '../identity.js';
 import { h } from './dom.js';
+import { companion } from './companions.js';
 import { toast, openDialog, dlg } from './feedback.js';
 import { state, store, mutate } from './context.js';
 import { t, tr } from '../i18n.js';
@@ -108,7 +109,7 @@ export function applyRename(username) {
  * Se une al ranking (o actualiza el nombre) si la cuenta puede y quiere aparecer.
  * interactive = si el nombre está ocupado, abre la ventana para elegir otro.
  */
-export async function ensureJoined({ interactive = false } = {}) {
+export async function ensureJoined({ interactive = false, welcome = false } = {}) {
   if (!BOARD.eligible(state.account) || !state.settings.leaderboardOn) return null;
   // (v4.3) Una cuenta en línea sin su sesión no se une con una sesión anónima nueva: antes eso
   // hacía que el servidor dijera "ese nombre ya está ocupado" (por la misma persona)
@@ -126,7 +127,7 @@ export async function ensureJoined({ interactive = false } = {}) {
   if (r.ok) {
     if (!BOARD.load().noticed) {
       BOARD.markNoticed();
-      toast(t('Apareces en el ranking global como {name}. Puedes salir en Ajustes.', { name: state.account.username }), 'good', { ms: 6500 });
+      if (!welcome) toast(t('Apareces en el ranking global como {name}. Puedes salir en Ajustes.', { name: state.account.username }), 'good', { ms: 6500 });
     }
     changed();
     return r;
@@ -142,14 +143,16 @@ export async function joinDialog() {
   const err = h('p', { class: 'form-error', role: 'alert' });
   let birth = '';
   const res = await openDialog({
-    className: 'dlg--board',
     title: '¡Llegó el ranking global!',
+    className: 'dlg--board dlg--join',
     body: [
+      h('div', { class: 'join-art', 'aria-hidden': 'true' }, companion('pinguino', { size: 120 })),
       h('p', { class: 'dlg__text', text: 'Compite con estudiantes de todo el mundo por los minutos de estudio de la semana y de la temporada.' }),
       h('ul', { class: 'board-facts' },
         h('li', { text: t('Apareces con tu nombre de usuario ({name}), tu país y tu animal. Tu foto nunca se sube.', { name: state.account.username }) }),
         h('li', { text: t('Solo cuentan los pomodoros que empiezas con internet, hasta {cap} al día.', { cap: U.formatMinutes(BOARD.capMin()) }) }),
-        h('li', { text: 'Puedes salir cuando quieras en Ajustes.' })),
+      ),
+      h('p', { class: 'join-chips' }, ['Semanal', 'Por temporada', 'Puedes salir en Ajustes'].map((x) => h('span', { class: 'join-chip', text: x }))),
       ...b.nodes, err,
     ],
     actions: [
@@ -170,10 +173,21 @@ export async function joinDialog() {
     changed();
     return null;
   }
-  const r = await ensureJoined({ interactive: true });
+  const r = await ensureJoined({ interactive: true, welcome: true });
   if (r && !r.ok && r.kind && !r.kind.startsWith('name')) toast(errorText(r.kind), 'warn', { ms: 6000 });
   changed();
+  if (r && r.ok) await joinedDialog();
   return r;
+}
+
+/** AV-ranking-bienvenida: ya apareces; el botón lleva a la tabla. */
+export async function joinedDialog() {
+  const go = await openDialog({
+    title: '¡Ya estás en el ranking!',
+    body: [h('p', { class: 'dlg__text', text: 'Cada minuto que estudias suma en la semana y en la temporada.' })],
+    actions: [{ label: 'Ver el ranking', value: 'ok', variant: 'btn--gold', primary: true }],
+  });
+  if (go === 'ok') location.hash = '#/ranking';
 }
 
 /** El nombre ya está en el ranking (o no está permitido): elegir otro o recuperarlo. */
@@ -416,14 +430,14 @@ export async function onBoardToggle(on) {
   const wipe = h('input', { type: 'checkbox', id: 'boardWipe' });
   const res = await openDialog({
     className: 'dlg--board',
-    title: '¿Dejar de aparecer en el ranking?',
+    title: '¿Dejar el ranking?',
     body: [
       h('p', { class: 'dlg__text', text: 'Tu nombre ya no se verá en el ranking global y tus pomodoros dejarán de enviarse. Tu progreso no cambia.' }),
       h('label', { class: 'check-row', for: 'boardWipe' }, wipe, h('span', { text: 'Borrar también mis minutos del ranking (no se puede deshacer)' })),
     ],
     actions: [
       { label: 'Cancelar', value: 'cancel' },
-      { label: 'Dejar de aparecer', value: 'ok', variant: 'btn--gold', primary: true },
+      { label: 'Dejar el ranking', value: 'ok', variant: 'btn--coral', primary: true },
     ],
   });
   if (res !== 'ok') {

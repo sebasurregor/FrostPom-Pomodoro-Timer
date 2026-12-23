@@ -287,7 +287,7 @@ function ensureCanvas() {
   globalThis.addEventListener('resize', fit);
 }
 const MAX_CONFETTI = 140; // (v5.1.0) nunca más papelitos que esto en pantalla a la vez
-function confetti({ x = innerWidth / 2, y = innerHeight / 3, count = 90, colors = ['#FFC531', '#93c0ed', '#2ED8A3', '#FF5E7E', '#ffffff'], spread = 1 } = {}) {
+function confetti({ x = innerWidth / 2, y = innerHeight / 3, count = 90, colors = ['#FFE6AE', '#93c0ed', '#2ED8A3', '#FF5E7E', '#ffffff'], spread = 1 } = {}) {
   if (motionOff()) return;
   ensureCanvas();
   // (v5.1.0) 30 % menos papelitos (y con el modo liviano, 60 % menos): se ve igual de alegre

@@ -55,12 +55,12 @@ export async function showStreakLit(e) {
   FX.sfx.rankUp();
   FX.buzz([30, 40, 30, 40, 90]);
   // El confeti sale cuando la llama cae y se enciende (≈ 1,7 s de la secuencia)
-  setTimeout(() => FX.confetti({ count: e.first ? 70 : 90 + G.streakTier(e.days) * 20, colors: [ORANGE.a, ORANGE.b, '#FFD45C', '#ffffff'] }), 1700);
+  setTimeout(() => FX.confetti({ count: e.first ? 70 : 90 + G.streakTier(e.days) * 20, colors: [ORANGE.a, ORANGE.b, '#FFE6AE', '#ffffff'] }), 1700);
   const next = nextGoal(e.days);
   const tier = G.streakTier(e.days);
   const big = !e.first; // una meta: «¡Racha en llamas!» y «N DÍAS SEGUIDOS»
   await openDialog({
-    className: `dlg--rankup dlg--streak${big ? ' is-milestone' : ''}`,
+    className: `dlg--rankup dlg--fest dlg--streak${big ? ' is-milestone' : ''}`,
     body: [h('div', { class: 'rankup streak-lit', vars: { '--rank-a': ORANGE.a, '--rank-b': ORANGE.b, '--rank-glow': ORANGE.glow } },
       big ? h('div', { class: 'rankup__rays', 'aria-hidden': 'true' }) : null,
       h('div', { class: `streak-lit__stage streak-flame streak-flame--t${tier}`, vars: { '--tier': String(tier) } }, flame({ mode: 'ignite', size: big ? 210 : 190 })),
@@ -83,7 +83,7 @@ export async function showStreakLit(e) {
 export function showStreakRevived(e) {
   FX.sfx.achievement();
   FX.buzz([30, 40, 60]);
-  FX.confetti({ count: 60, colors: [ORANGE.a, ORANGE.b, '#FFD45C', '#45C6EE'] });
+  FX.confetti({ count: 60, colors: [ORANGE.a, ORANGE.b, '#FFE6AE', '#45C6EE'] });
   toast(e.gems
     ? t('¡Tu racha volvió! Llevas {n} días. Gastaste {g} gemas: estudia hoy para que siga ardiendo.', { n: e.days, g: fmtInt(e.gems) })
     : t('¡Tu racha volvió! Llevas {n} días: estudia hoy para que siga ardiendo.', { n: e.days }), 'good', { icon: 'fuego', ms: 6000 });
@@ -129,19 +129,18 @@ export async function lostStreakDialog(lost = lostNow()) {
     return res.ok;
   } } : null;
   await openDialog({
-    className: 'dlg--streaklost',
-    title: 'Tu racha se apagó',
-    body: [
-      h('div', { class: 'streak-lost__art', 'aria-hidden': 'true' },
-        h('span', { class: 'streak-lost__pet' }, petArt(pet, 'llorando', { size: 112 })),
-        h('img', { class: 'streak-lost__fire', src: 'assets/icons/fuego-congelado-lg.webp', width: 96, height: 96, alt: '', decoding: 'async' })),
-      h('p', { class: 'dlg__text', text: lost.missed.length > 1
+    className: 'dlg--rankup dlg--fest dlg--streaklost',
+    body: [h('div', { class: 'rankup streak-lost' },
+      h('div', { class: 'rankup__stage streak-lost__art', 'aria-hidden': 'true' },
+        h('img', { class: 'streak-lost__fire', src: 'assets/icons/fuego-congelado-lg.webp', width: 170, height: 170, alt: '', decoding: 'async' }),
+        h('span', { class: 'streak-lost__pet' }, petArt(pet, 'llorando', { size: 84 }))),
+      h('h2', { class: 'rankup__name', id: 'dlgTitle', text: 'Tu racha se apagó' }),
+      h('p', { class: 'rankup__gems', text: lost.missed.length > 1
         ? t('Tenías {n} días seguidos, pero faltaron 2 días y el fuego se congeló.', { n: lost.length })
         : t('Tenías {n} días seguidos, pero ayer no estudiaste y el fuego se congeló.', { n: lost.length }) }),
-      h('p', { class: 'dlg__text', text: t('Todavía puedes revivirla: volverías a tener {n} días de racha.', { n: lost.restored }) }),
-      h('p', { class: 'acc-hint', text: t('Tienes {n} gemas.', { n: fmtInt(state.progress.gems) }) }),
-      err,
-    ],
+      h('p', { class: 'rankup__gems', text: t('Todavía puedes revivirla: volverías a tener {n} días de racha.', { n: lost.restored }) }),
+      h('p', { class: 'rankup__tagline', text: t('Tienes {n} gemas.', { n: fmtInt(state.progress.gems) }) }),
+      err)],
     actions: [
       { label: 'Empezar de nuevo', value: 'no' },
       adBtn,

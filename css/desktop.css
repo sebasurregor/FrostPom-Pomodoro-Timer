@@ -32,7 +32,7 @@
   .view { padding-top: 0; }
 
   /* Las tarjetas de escritorio: cristal oscuro de noche, claro de día, con el título en versalitas */
-  .dk-card, #durationPanel:not(.is-open), .ambient-card, .polo-today {
+  .dk-card, #durationPanel:not(.is-open), .ambient-card {
     box-sizing: border-box;
     margin: 0;
     padding: 18px 20px;
@@ -42,7 +42,7 @@
     box-shadow: var(--card-shadow);
     color: var(--text);
   }
-  .dk-title, #durationPanel .panel__title, .ambient-card__title, .polo-today__title {
+  .dk-title, #durationPanel .panel__title, .ambient-card__title {
     position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; margin: 0 0 12px;
     font-family: var(--font-display); font-weight: var(--ae-display-weight);
     font-size: 0.9375rem; line-height: 1.1; letter-spacing: 0.02em; text-transform: uppercase;
@@ -56,25 +56,14 @@
   .view--focus {
     grid-template-columns: minmax(0, 1.2fr) minmax(340px, 1fr);
     grid-template-rows: auto auto auto auto 1fr;
-    grid-template-areas:
-      "ring dur"
-      "ring snd"
-      "player polo"
-      "player pin"
-      "notes pin2";
     column-gap: 26px;
     row-gap: 18px;
     align-items: start;
     padding-top: 0;
   }
   .view--focus .focus-main, .view--focus .focus-side { display: contents; }
-  .view--focus .ring { grid-area: ring; justify-self: center; align-self: center; --size: clamp(260px, min(26vw, calc(100dvh - 420px)), 400px); }
-  .view--focus .ambient-card { grid-area: snd; width: 100%; justify-items: stretch; }
-  .view--focus .player { grid-area: player; justify-self: center; width: min(100%, 680px); align-self: start; }
-  .view--focus #durationPanel { grid-area: dur; }
-  .view--focus .polo-today { grid-area: polo; display: block; }
-  .view--focus .pin-btn { grid-area: pin; }
-  .view--focus .focus-status { display: none; } /* el clima va en «Tu polo hoy» (AW-Enfocar) */
+  .view--focus .ring { justify-self: center; align-self: center; --size: clamp(260px, min(26vw, calc(100dvh - 420px)), 400px); }
+  .view--focus .ambient-card { width: 100%; justify-items: stretch; }
   /* Los avisos de debajo del reproductor (logros, sesión guardada, hambre, lápida) */
   .view--focus > :not(.focus-main):not(.focus-side):not(h1) { grid-column: 1; }
 
@@ -92,32 +81,9 @@
   /* Se ven de 40 o 36 px, pero la zona que se toca llega a los 44 (la fila deja 8 px entre fichas) */
   .ambient-card .ambient-chip::after { content: ''; position: absolute; inset: -4px 0; border-radius: inherit; }
 
-  /* Tu polo hoy: tres datos en fila */
-  .polo-today__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
-  .polo-today__cell { display: grid; gap: 2px; min-width: 0; color: inherit; text-decoration: none; }
-  .polo-today__n { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.1; }
-  .polo-today__n b { font-weight: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #poloTodayWeather { font-family: var(--font-body); font-size: 0.9375rem; font-weight: 800; letter-spacing: 0; }
-  .polo-today__sub { font-size: 0.75rem; font-weight: 700; color: var(--card-muted, var(--on-paper-muted)); }
-  a.polo-today__cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 10px; }
 
-  /* «Siempre encima · ventana flotante»: un botón ancho de cristal */
-  .view--focus .pin-btn {
-    position: static; width: 100%; height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px;
-    border: 2px solid var(--card-line); border-radius: var(--r-pill); box-shadow: var(--card-shadow);
-    background: var(--card); color: var(--text);
-    font: inherit; font-size: 0.875rem; font-weight: 800;
-  }
-  .view--focus .pin-btn svg { width: 18px; height: 18px; }
-  .view--focus .pin-btn:hover { transform: translateY(-1px); }
-  .view--focus .pin-btn:active { transform: scale(0.98); box-shadow: none; }
-  .view--focus .pin-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
-  /* El reproductor: más ancho, con el atajo del teclado debajo en reposo */
-  .player { padding: 16px 22px 14px; }
-  .player .duration-chip { visibility: visible; }
-  .player__kbd { display: block; margin: 8px 0 0; text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--ae-ink-2-on-glass); }
-  .player:not([data-view="idle"]) .player__kbd { display: none; }
+ /* El reproductor: más ancho { padding: 16px 22px 14px; }
 
   /* Secciones que en la web solo existen como ventana (Rangos, Resumen, los sonidos de Ajustes) */
   [data-dk-win]:not(.is-open) { display: none !important; }
@@ -140,7 +106,7 @@
   #view-progreso .hero { grid-template-columns: minmax(0, 1fr); padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; display: grid; gap: 14px; }
   #view-progreso .hero__row {
     position: relative; min-height: clamp(150px, 21vh, 200px); padding: 20px 26px; border-radius: 30px; gap: 20px;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--rank-a) 30%, #FFF8E6), color-mix(in srgb, var(--rank-a) 70%, #FFE7A6));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--rank-a) 30%, #FFFFFF), color-mix(in srgb, var(--rank-a) 70%, #FFFFFF));
     color: #0D2346; box-shadow: var(--card-shadow);
   }
   #view-progreso .hero__emblem { order: 2; }
@@ -158,7 +124,7 @@
   #view-progreso .prog__block[data-sheet="Tu estudio"]:not(.is-open) .prog__card { padding: 12px 16px; }
   #view-progreso .prog__block[data-sheet="Tu estudio"]:not(.is-open) .cal__grid { row-gap: 4px; }
   #view-progreso .prog__block[data-sheet="Tu estudio"]:not(.is-open) .cal__day { aspect-ratio: auto; height: clamp(30px, 4vh, 38px); min-height: 0; }
-  #view-progreso .prog__block[data-sheet="Tu estudio"]:not(.is-open) .cal__detail { display: none; }
+  #view-progreso .prog__block[data-sheet="Tu estudio"]:not(.is-open) #calDetail { display: none; }
 
   /* Historial: cinco filas en la página; la ventana tiene la lista completa */
   [data-sheet="Historial"]:not(.is-open) .history > li:nth-child(n+6) { display: none; }
@@ -175,19 +141,17 @@
   }
   #view-ranking > .view__head { grid-area: head; margin: 0; }
   #view-ranking > .view__head .view__title { margin: 0; }
-  #boardInfoBtn { display: none; }
   #view-ranking > .board-bar { grid-area: bar; align-self: center; margin: 0; }
   #view-ranking > #boardSoon { grid-area: soon; }
   #view-ranking > .podium { grid-area: podium; }
   #view-ranking > .board { grid-area: board; margin-top: 12px; }
   #view-ranking > .board-side { grid-area: side; display: grid; gap: 14px; align-content: start; }
-  .board-me, .board-info, .board-info[hidden] {
+  .board-me {
     display: block; margin: 0; padding: 18px 20px; border-radius: var(--dk-card-r);
     background: var(--card); border: 2px solid var(--card-line); box-shadow: var(--card-shadow); color: var(--text);
   }
   .board-me[hidden] { display: none; }
-  #boardInfo[hidden] { display: block !important; }
-  .board-me__title, .board-info__title {
+  .board-me__title {
     position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; margin: 0 0 12px;
     font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 0.9375rem; letter-spacing: 0.02em; text-transform: uppercase;
   }
@@ -197,8 +161,6 @@
   .board-me__text { display: grid; gap: 2px; min-width: 0; }
   .board-me__pos { font-family: var(--font-display); font-weight: var(--ae-display-weight); font-size: 1.6rem; letter-spacing: -0.03em; text-transform: uppercase; line-height: 1.05; }
   .board-me__min { font-size: 0.8125rem; font-weight: 700; color: var(--card-muted, var(--on-paper-muted)); }
-  .board-info .notice { margin: 0; padding: 0; background: none !important; color: inherit; border: 0; box-shadow: none !important; font-size: 0.875rem; line-height: 1.45; }
-  .board-info .board-ok { margin: 0 0 8px; }
 
   /* El podio: tres columnas (2.º · 1.º · 3.º) con el compañero encima de cada bloque */
   #view-ranking .podium { max-width: none; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "s2 s1 s3"; align-items: end; gap: 14px; padding-top: 70px; }
@@ -229,7 +191,7 @@
   [dir="rtl"] #view-ranking .podium__spot .row__more { right: auto; left: 6px; }
   #view-ranking .board .row { min-height: 50px; }
   #view-ranking .podium__spot { color: #0D2346; box-shadow: var(--card-shadow); }
-  #view-ranking .podium__spot--1 { background: linear-gradient(180deg, #FFF1C9, var(--ae-amber)); }
+  #view-ranking .podium__spot--1 { background: linear-gradient(180deg, #FFE6AE, var(--ae-amber)); }
   #view-ranking .podium__spot--2 { background: linear-gradient(180deg, #EAF3FF, var(--ae-glacier)); }
   #view-ranking .podium__spot--3 { background: linear-gradient(180deg, #FFEBD8, var(--ae-peach)); }
   #view-ranking .podium__spot .podium__block { height: auto; padding: 0; background: none; border-radius: 0; color: inherit; }
@@ -326,14 +288,12 @@
      Pantallas completas: el fondo a todo el ancho y el contenido en una columna de 393 px
      (Personalizar, AW-AN-personalizar; las celebraciones ya van así)
      ===================================================================== */
-  .dlg--keypad .dlg__box { max-width: 393px; }
-  .kp__title { font-size: 2.1rem; overflow-wrap: normal; }
 
   /* =====================================================================
      Ventanas centradas: las hojas del teléfono (Duración, Tu estudio, Historial, Rangos,
      Compañeros, Temporadas, Temas, Logros, sonidos) y la bandeja de comida
      ===================================================================== */
-  [data-sheet].is-open, .food-tray:not([hidden]) {
+  [data-sheet].is-open {
     position: fixed !important;
     z-index: 60;
     left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important;
@@ -359,12 +319,10 @@
   [data-sheet].is-open .prog__title { color: var(--text); text-shadow: none; background: none; padding: 0; font-size: 1.5rem; text-transform: uppercase; }
   [data-sheet].is-open .panel__title { font-size: 1.5rem; }
   html.sheet-open .hud, html.sheet-open .tabs { z-index: 1; }
-  .reduce-motion [data-sheet].is-open, .reduce-motion .food-tray:not([hidden]) { animation: none; }
-  @media (prefers-reduced-motion: reduce) { [data-sheet].is-open, .food-tray:not([hidden]) { animation: none; } }
+  .reduce-motion [data-sheet].is-open { animation: none; }
+  @media (prefers-reduced-motion: reduce) { [data-sheet].is-open { animation: none; } }
   html.perf-lite [data-sheet].is-open { box-shadow: 0 0 0 100vmax rgba(5, 12, 30, 0.6); }
 
-  /* La bandeja de comida (AW-Bandeja) */
-  .food-tray:not([hidden]) { width: min(480px, calc(100vw - 64px)) !important; }
 }
 
 @keyframes dk-win-in {
@@ -392,14 +350,10 @@
   .views { padding-top: 12px; }
   .view--focus { row-gap: 12px; }
   .view--focus .ring { --size: clamp(220px, min(24vw, calc(100dvh - 430px)), 360px); }
-  .dk-card, #durationPanel:not(.is-open), .ambient-card, .polo-today { padding: 14px 16px; }
-  .dk-title, #durationPanel .panel__title, .ambient-card__title, .polo-today__title { margin-bottom: 8px; }
+  .dk-card, #durationPanel:not(.is-open), .ambient-card { padding: 14px 16px; }
+  .dk-title, #durationPanel .panel__title, .ambient-card__title { margin-bottom: 8px; }
   #durationPanel .preset { min-height: 52px; }
   #durationPanel .customize-btn { min-height: 44px; margin-top: 8px; }
-  .player { padding: 12px 18px 10px; }
-  .player__kbd { margin-top: 4px; }
-  .view--focus .pin-btn { height: 44px; }
-  .polo-today__n { font-size: 1.25rem; }
   #view-ajustes .panel { padding: 10px 14px; }
   #view-ajustes .settings-grid > .col > * { margin-bottom: 10px; }
   #view-ajustes { font-size: 0.9rem; }
@@ -419,8 +373,7 @@
 @media (min-width: 900px) and (max-height: 760px) {
   .views { padding-top: 8px; }
   .view--focus { row-gap: 9px; }
-  .dk-card, #durationPanel:not(.is-open), .ambient-card, .polo-today { padding: 10px 16px; }
-  .dk-title, #durationPanel .panel__title, .ambient-card__title, .polo-today__title { margin-bottom: 6px; }
+  .dk-card, #durationPanel:not(.is-open), .ambient-card { padding: 10px 16px; }
+  .dk-title, #durationPanel .panel__title, .ambient-card__title { margin-bottom: 6px; }
   #durationPanel .preset { min-height: 46px; padding-block: 4px; }
-  .player { padding: 10px 18px 8px; }
 }

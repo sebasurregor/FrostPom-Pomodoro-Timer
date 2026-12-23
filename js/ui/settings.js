@@ -10,6 +10,7 @@ import { config } from '../config.js';
 import { pic } from './pics.js';
 import * as FX from './effects.js';
 import { widgetTour } from './welcome.js';
+import { askNotificationsCard } from './notify-ask.js';
 import { $, $$, h } from './dom.js';
 import { toast } from './feedback.js';
 import { onBoardToggle } from './board-ui.js';
@@ -116,6 +117,8 @@ async function enableNotifications() {
     renderSettings();
     return;
   }
+  // (v6.0.0) MOV-13: primero se explica para qué sirve; la ventana del navegador sale solo si toca «Activar»
+  if (Notification.permission === 'default' && !(await askNotificationsCard())) return;
   try {
     const perm = await Notification.requestPermission();
     toast(perm === 'granted' ? 'Listo: te avisaremos aunque la app esté en segundo plano.' : 'No se activaron las notificaciones.', perm === 'granted' ? 'good' : 'warn');

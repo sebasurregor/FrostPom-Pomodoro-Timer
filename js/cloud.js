@@ -40,7 +40,17 @@ export function maskEmail(email) {
 }
 
 class CloudError extends Error {
-  constructor(kind, detail) { super(kind); this.kind = kind; this.detail = detail; }
+  constructor(kind, detail, status = 0) { super(kind); this.kind = kind; this.detail = detail; this.status = status; }
+}
+
+/**
+ * ¿El servidor dijo que NO de verdad (4xx), o solo está fallando un momento? Sin internet, un 5xx, un 429
+ * o una respuesta que no se entiende (el wifi de un café que contesta su propia página) son pasajeros:
+ * con ellos nunca se cierra la sesión ni se descarta algo que falta enviar.
+ */
+export function isFinal(err) {
+  const status = Number(err && err.status) || 0;
+  return status >= 400 && status < 500 && status !== 408 && status !== 429;
 }
 
 // Traduce las respuestas de Supabase a unos pocos casos que la app sabe explicar.
@@ -110,7 +120,7 @@ async function call(path, { body, token, method = 'POST' } = {}) {
   try { data = await res.json(); } catch { /* respuesta vacía */ }
   // (v4.5.2) Cuánto tardó cada parte: en el celular se ve con chrome://inspect (docs/CAPTCHA.md)
   if (waited >= 0) console.info(`[FrostPom] ${path.split('?')[0]}: CAPTCHA ${Math.round(waited)} ms, servidor ${Math.round(ms() - t1)} ms`);
-  if (!res.ok) throw new CloudError(classify(res.status, data || {}), data);
+  if (!res.ok) throw new CloudError(classify(res.status, data || {}), data, res.status);
   return data || {};
 }
 
@@ -346,7 +356,9 @@ export async function rpc(fn, args = {}, token = '') {
   else if (code === 'PGRST202' || code === '42883' || code === 'PGRST205') kind = 'notready';
   else if (res.status === 404) kind = 'notfound';
   else if (res.status === 429 || code === '54000') kind = 'rate';
-  throw new CloudError(kind, data);
+  // PostgREST responde 500 también a los errores que lanza el esquema a propósito ('P0002': la sesión
+  // no existe o ya terminó). Esos no son pasajeros: se tratan como un "no" (4xx).
+  throw new CloudError(kind, data, /^(P0|22|23|28|42)/.test(code) ? 400 : res.status);
 }
 
 /**

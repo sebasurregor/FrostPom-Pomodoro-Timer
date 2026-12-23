@@ -236,7 +236,7 @@ def main():
         check(pg.evaluate("document.querySelector('#buddy .nametag') === null"), 'sin nombre no hay etiqueta')
         pg.click('#shopBtn')
         pg.wait_for_timeout(200)
-        pg.click('#trayNameBtn')
+        pg.click('#trayRename')
         pg.wait_for_timeout(300)
         pg.fill('#petNameInput', 'Pingüinito del Polo Sur')
         pg.click('#dlg [data-primary]')
@@ -247,16 +247,15 @@ def main():
         pg.wait_for_timeout(200)
         check('no está permitido' in pg.text_content('#dlg .form-error'), 'palabra fea: no se permite')
         pg.fill('#petNameInput', '  Señor   Copito ')
-        check(pg.text_content('#dlg .nametag--preview') == 'Señor Copito', 'muestra cómo se verá la etiqueta')
         pg.click('#dlg [data-primary]')
         pg.wait_for_timeout(300)
         check(pg.text_content('#buddy .nametag') == 'Señor Copito', 'la etiqueta aparece sobre su cabeza')
         check(pg.evaluate("getComputedStyle(document.querySelector('#buddy .nametag')).fontFamily").startswith('"Pixelify Sans"'), 'la etiqueta usa letra de píxeles')
         check(saved(pg)['pets']['pinguino']['name'] == 'Señor Copito', 'el nombre se guarda')
         check(pg.text_content('#h-tray') == 'Dale de comer a Señor Copito', 'la tienda lo llama por su nombre')
-        pg.click('#trayNameBtn')
+        pg.click('#trayRename')
         pg.wait_for_timeout(300)
-        pg.click('#dlg .dlg__actions button:has-text("Quitar nombre")')
+        pg.click('#dlg button:has-text("Quitar nombre")')
         pg.wait_for_timeout(300)
         check(pg.evaluate("document.querySelector('#buddy .nametag') === null") and 'name' not in saved(pg)['pets']['pinguino'], 'se puede quitar el nombre')
         done(ctx, errs, missing)
@@ -282,9 +281,9 @@ def main():
         pg.wait_for_timeout(300)
         hint = pg.text_content('#trayHint')
         check('If it doesn’t eat within 2 days and 19 hours' in hint, f'cuánto le queda, en inglés ({hint.strip()})')
-        pg.click('#trayNameBtn')
+        pg.click('#trayRename')
         pg.wait_for_timeout(300)
-        check(pg.text_content('#dlgTitle') == 'Name your buddy' and 'Only you can see it' in pg.text_content('#dlg'), 'el diálogo del nombre, en inglés')
+        check(pg.text_content('#dlgTitle') == 'Name your buddy' and 'Choose a kind name' in pg.text_content('#dlg'), 'el diálogo del nombre, en inglés')
         done(ctx, errs, missing)
 
         # ------------------------------------------------------------------ E
@@ -294,7 +293,7 @@ def main():
             'tiburon-martillo': {'fullness': 0, 'at': ago(10), 'dead': ago(5), 'rest': True, 'name': 'Martillo'},
         }), route='#/perfil')
         pg.wait_for_timeout(300)
-        cards = pg.evaluate("[...document.querySelectorAll('#companionGrid .companion-card')].map((c) => ({ dead: c.classList.contains('is-dead'), tag: (c.querySelector('.nametag') || {}).textContent || '', tomb: !!c.querySelector('.companion--tomb') }))")
+        cards = pg.evaluate("[...document.querySelectorAll('#companionGrid .companion-card')].map((c) => ({ dead: c.classList.contains('is-dead'), tag: (c.querySelector('.nametag') || c.querySelector('.companion-card__name') || {}).textContent || '', tomb: !!c.querySelector('.companion--tomb') }))")
         check(any(c['dead'] and c['tomb'] and c['tag'] == 'Martillo' for c in cards), 'el perfil muestra la tumba y el nombre del que murió')
         check(any(c['tag'] == 'Copito' and not c['dead'] for c in cards), 'y el nombre del pingüino')
         pg.click('#companionGrid .companion-card:not(.is-using) .btn--gold >> nth=0')
@@ -320,7 +319,7 @@ def main():
         print('G. Paisaje')
         ctx, pg, errs, missing = open_app(browser, state(None, {'pinguino': {'fullness': 80, 'at': ago(0.1)}}), width=1280)
         check(pg.evaluate("document.querySelector('.walker--fox .sprite--zorro-camina') !== null"), 'el zorro camina con su sprite de 4 cuadros')
-        check(pg.evaluate("(() => { const i = document.querySelector('.sc-roast2 image'); return i.getAttribute('href') || i.dataset.href; })()") == 'assets/sprites/zorro-malvavisco.webp', 'de noche el zorro asa malvaviscos junto a la fogata')
+        check(pg.evaluate("(() => { const i = document.querySelector('.sc-roast2 img'); return i.getAttribute('src') || i.dataset.src; })()") == 'assets/sprites/zorro-malvavisco.webp', 'de noche el zorro asa malvaviscos junto a la fogata')
         # La prueba "pone la noche" a mano. Pero la app, cada minuto, vuelve a poner la fase según la hora real
         # (updatePhase en main.js): si ese minuto cae justo aquí, la noche se quita y la prueba fallaba a veces.
         # Por eso NIGHT vuelve a poner la noche si la app la quitó. Además, el paisaje cambia de fase con una

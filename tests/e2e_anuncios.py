@@ -118,6 +118,8 @@ def device(browser, fake, native=True, ads=True, admob=True, locale='es-CO', clo
         body = re.sub(r'(ads: Object\.freeze\(\{[\s\S]*?enabled: )' + other, r'\g<1>' + want, resp.text(), count=1)
         # (v5.0.0) Producción sale con anuncios reales (testing: false); las pruebas SIEMPRE usan los de prueba
         body = re.sub(r'(ads: Object\.freeze\(\{[\s\S]*?testing: )false', r'\g<1>true', body, count=1)
+        # Estas pruebas usan el Premium de prueba (premium.active): con el cobro encendido lo decide el servidor (e2e_play)
+        body = re.sub(r'(play: Object\.freeze\(\{\s*enabled: )true', r'\g<1>false', body, count=1)
         route.fulfill(response=resp, body=body)
     ctx.route('**/js/config.js', cfg)
     if native:
