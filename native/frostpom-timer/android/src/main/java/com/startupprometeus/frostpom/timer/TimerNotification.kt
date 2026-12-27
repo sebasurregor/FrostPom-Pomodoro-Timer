@@ -10,6 +10,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.Log
@@ -22,6 +25,8 @@ import kotlin.math.max
  *    el modo, la frase, la barra que avanza sola y ⏮ ⏸ ⏭ ✓. En Android 12 o anterior, la misma
  *    notificación con la cuenta regresiva arriba. Desaparece sola al llegar a cero. Canal propio
  *    de importancia baja: no suena ni vibra cada vez que cambia.
+ *  - (v6.0.0, AND-03) «Estudio · sesión 1 de 4», tu compañero en el color del modo, la barra de
+ *    avance (se mueve cada 2 min y al tocar un botón) y Pausar · Saltar · Terminar.
  *  - Aviso del final: el mismo canal "frostpom" que ya usa la app (importancia alta).
  *  - Sin servicio en primer plano (Google Play pide justificarlos y un temporizador no califica).
  */
@@ -31,7 +36,6 @@ object TimerNotification {
     const val ID_ONGOING = 4100
     const val ID_END = 4101
     private const val ACCENT = 0xFF2D68BC.toInt()
-    private const val NAVY = 0xFF0D2346.toInt()
 
     /**
      * (v4.7.2) true: la notificación puede ser un reproductor (sesión de Android, la barra avanza sola).
@@ -42,6 +46,7 @@ object TimerNotification {
     const val MEDIA_SESSION = true
 
     private var companionCache: Pair<String, Bitmap?>? = null
+    private var tileCache: Pair<String, Bitmap>? = null
 
     private fun canNotify(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -98,17 +103,19 @@ object TimerNotification {
         if (!player) TimerMedia.release() // (v4.9.0) sin reproductor: nada en el panel de música
         val b = builder(ctx, CHANNEL_TIMER, true)
             .setSmallIcon(smallIcon(ctx))
-            .setContentTitle(t.mode(st.mode))
+            .setContentTitle(t.title(st))
             .setContentIntent(openApp(ctx))
             // (v4.9.0) En pausa se puede deslizar para quitarla; corriendo, se queda
             .setOngoing(running)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_TRANSPORT)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setColor(NAVY)
+            .setColor(FrostWidget.accent(st.mode))
             // (v5.1.0) Si la quitas (o se vence), se cierra el reproductor y no vuelve sola
             .setDeleteIntent(TimerActionReceiver.pending(ctx, TimerActionReceiver.ACTION_DISMISS))
-        TimerMedia.art(ctx)?.let { b.setLargeIcon(it) }
+        // (v6.0.0, AND-03) Tu compañero en su color y la barra de avance (el reproductor trae la suya)
+        companionTile(ctx, st)?.let { b.setLargeIcon(it) }
+        if (!player) b.setProgress(1000, (st.progressAt(now) * 1000).toInt(), false)
         if (running) {
             b.setContentText(t.phrase(st))
                 .setShowWhen(true)
@@ -124,15 +131,16 @@ object TimerNotification {
             if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(max(1000L, st.pausedAt + TimerState.PAUSED_CARD_MS - now))
         }
         // Los botones de la notificación (Android 12 o anterior, y de respaldo si la sesión se cerró)
-        b.addAction(action(ctx, R.drawable.fp_ic_prev, t.reset, TimerActionReceiver.ACTION_RESET))
+        val canFinish = st.canFinish && st.mode == TimerState.STUDY
+        // (v6.0.0) La notificación normal muestra 3 botones como mucho: Pausar, Saltar y Terminar (o
+        // «Volver a empezar» si no hay nada que guardar). El reproductor sí lleva los cuatro.
+        if (player || !canFinish) b.addAction(action(ctx, R.drawable.fp_ic_prev, t.reset, TimerActionReceiver.ACTION_RESET))
         b.addAction(
             if (running) action(ctx, R.drawable.fp_ic_pause, t.pause, TimerActionReceiver.ACTION_TOGGLE)
             else action(ctx, R.drawable.fp_ic_play, t.resume, TimerActionReceiver.ACTION_TOGGLE),
         )
         b.addAction(action(ctx, R.drawable.fp_ic_next, t.skip, TimerActionReceiver.ACTION_SKIP))
-        if (st.canFinish && st.mode == TimerState.STUDY) {
-            b.addAction(action(ctx, R.drawable.fp_ic_check, t.finish, TimerActionReceiver.ACTION_FINISH))
-        }
+        if (canFinish) b.addAction(action(ctx, R.drawable.fp_ic_check, t.finish, TimerActionReceiver.ACTION_FINISH))
         if (player) {
             val style = Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2)
             TimerMedia.token(ctx, st, now, t)?.let { style.setMediaSession(it) }
@@ -203,17 +211,30 @@ object TimerNotification {
         return if (id != 0) id else R.drawable.fp_ic_hourglass
     }
 
-    /** Tu compañero (del arte de la app: www/assets/companions/<id>.webp), 128 px. */
+    /** Tu compañero (del arte de la app: www/assets/companions/<id>.webp), en su tamaño original. */
     fun companion(ctx: Context, id: String): Bitmap? {
         companionCache?.let { if (it.first == id) return it.second }
         val bmp = try {
-            ctx.assets.open("public/assets/companions/$id.webp").use { input ->
-                BitmapFactory.decodeStream(input)?.let { Bitmap.createScaledBitmap(it, 128, 128, true) }
-            }
+            ctx.assets.open("public/assets/companions/$id.webp").use { BitmapFactory.decodeStream(it) }
         } catch (e: Exception) {
             null
         }
         companionCache = id to bmp
+        return bmp
+    }
+
+    /** (v6.0.0) Tu compañero sobre el color del modo (dorado, menta o celeste), para la notificación. */
+    fun companionTile(ctx: Context, st: TimerState): Bitmap? {
+        val key = st.companion + "|" + st.mode
+        tileCache?.let { if (it.first == key) return it.second }
+        val pic = companion(ctx, st.companion) ?: return TimerMedia.art(ctx)
+        val size = 256
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(FrostWidget.accent(st.mode))
+        val m = size * 0.08f
+        c.drawBitmap(pic, null, RectF(m, m, size - m, size - m), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        tileCache = key to bmp
         return bmp
     }
 

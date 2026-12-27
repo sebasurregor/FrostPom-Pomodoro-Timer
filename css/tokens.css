@@ -53,6 +53,8 @@
         · Utilidades
         · Rendimiento: lo que no se ve no se anima
         · Menos animaciones
+   7. desktop.css     (Fase 9) la versión web de 900 px o más: el marco, cada vista sin desplazamiento,
+                      las hojas como ventanas centradas, el acceso con el dibujo y las pantallas completas
    (css/legal.css es aparte: solo lo usan las páginas de privacidad, normas y eliminar cuenta.)
 
    Una regla vive con el componente que pinta, que es el último del selector:
@@ -85,6 +87,7 @@
   --ink: #0D2346;          /* contornos y texto sobre papel: azul marino */
   --text: var(--ink);      /* texto de las tarjetas (en modo oscuro se vuelve claro) */
   --surface: #fff;         /* fondo de recuadros y campos */
+  --focus: #1E4F96;        /* el aro del que tiene el teclado: 3:1 o más con lo que lo rodea */
   --track: #E9EEF5;        /* fondo de barras de progreso */
   --night: #1E4F96;        /* azul profundo del cielo */
   --night-deep: #0E2A55;
@@ -92,8 +95,8 @@
   --hairline: rgba(255, 255, 255, 0.18);
   --paper: #F4F9FF;        /* paneles: nieve */
   --paper-2: #E2EEFB;
-  --gold: #FFC531;         /* acción principal y XP */
-  --gold-deep: #E0A100;
+  --gold: #FFE6AE;         /* acción principal y XP */
+  --gold-deep: #E2C482;
   --mint: #2ED8A3;         /* descanso */
   --coral: #FF5E7E;        /* peligro / racha */
   --blue: #5B8CFF;         /* estudio */
@@ -128,8 +131,8 @@
   --r-pill: 999px;                            /* pastilla: los extremos del todo redondos */
   --r-round: 50%;                             /* círculo */
   --shadow-chip: 0 3px 0 var(--card-line-2);  /* escalón suave de los recuadros de adentro */
-  --gold-edge: #B07F00;                       /* borde y escalón de lo dorado */
-  --cream: #FFF6D6;                           /* fondo crema de lo listo o lo elegido */
+  --gold-edge: #E2C482;                       /* borde y escalón de lo dorado */
+  --cream: #FFE6AE;                           /* fondo crema de lo listo o lo elegido */
   --good-text: #0B7A57;                       /* texto de "todo bien" (v5.0.0: 4,9:1 sobre crema; antes #0E8A63, 4:1) */
   /* Escala de espacios (la que ya usaba la app), para los gap */
   --sp-1: 2px; --sp-2: 4px; --sp-3: 6px; --sp-4: 8px; --sp-5: 10px;
@@ -142,6 +145,7 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --text: #E7EEF9;
+  --focus: #FFE6AE;
   --surface: #1C2A47;
   --paper: #172340;
   --paper-2: #22325A;
@@ -153,6 +157,259 @@ html[data-theme="dark"] {
   --card-muted: #A7B5CD;
   --card-soft: #1C2A47;
   --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* =====================================================================
+   Aurora Editorial (v6.0.0): los tokens del rediseño
+   Los nombres que la app ya usaba (--ink, --gold, --font-display…) se conservan: aquí solo cambian de
+   valor, y al lado queda el valor de la v5.3.1. Todo lo nuevo lleva el prefijo --ae-.
+   Las clases que usan estos tokens (.ae-display, .ae-glass, .ae-liquid, .ae-lens y el Liquid Glass
+   .ae-lq, .ae-lq-thick y .ae-lq-clear) están en components.css, sección «Aurora».
+   La hora del paisaje no depende del tema: el tema oscuro solo cambia las superficies.
+   ===================================================================== */
+:root {
+  /* ---------- Letras ---------- */
+  --font-display: "Archivo", "Nunito", system-ui, sans-serif;            /* antes: "Lilita One" */
+  --font-body: "Plus Jakarta Sans", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* antes: "Nunito" */
+  --font-clock: "Lilita One", "Nunito", system-ui, sans-serif;           /* el reloj de Enfocar y sus botones: la letra de siempre */
+  --font-pixel: "Pixelify Sans", monospace;                              /* se queda: etiquetas de los compañeros */
+  --ae-display-stretch: 125%;   /* Archivo ancho: títulos y números grandes */
+  --ae-display-weight: 900;
+  --ae-display-track: -0.045em; /* títulos de 30–38 px: entre -1.4 y -1.8 px */
+  --ae-display-ui-weight: 800;  /* (v6.0.0) Archivo en etiquetas, precios y botones mientras se rediseñan */
+
+  /* ---------- Color base ---------- */
+  --ink: #0D2346;               /* igual que antes */
+  --ae-ink-2: #4A5A78;          /* texto secundario sobre claro (6,9:1 sobre blanco) */
+  --gold: #FFE6AE;              /* antes: #FFC531 */
+  --gold-deep: #E2C482;         /* antes: #E0A100 · sombra dura de los botones dorados */
+  --ae-gold-soft: #FFE6AE;      /* parte alta del degradado dorado */
+  --ae-coral: #D63B5E;          /* peligro en texto (más legible que --coral sobre blanco) */
+
+  /* Pasteles Aurora: fondos, burbujas y degradados (nunca texto) */
+  --ae-lav: #CDBAFF;
+  --ae-glacier: #B5D9FF;
+  --ae-mint: #BDE8C4;           /* --mint (#2ED8A3) sigue siendo el color del descanso */
+  --ae-peach: #FFCC9E;
+  --ae-amber: #FFE6AE;
+  --ae-paper: #F4F4F7;          /* base del fondo aurora de las pantallas de acceso */
+
+  /* ---------- Superficies de cristal ---------- */
+  --ae-glass: rgba(255, 255, 255, .74);
+  --ae-glass-edge: rgba(255, 255, 255, .85);
+  --ae-glass-blur: 20px;
+  --ae-glass-shadow: 0 8px 24px rgba(13, 35, 70, .10);
+  --ae-chip: rgba(255, 255, 255, .66);
+  --ae-disc: rgba(255, 255, 255, .86);   /* centro del reloj */
+  --ae-track: rgba(13, 35, 70, .12);     /* fondo de barras */
+  --ae-sheet: rgba(255, 255, 255, .97);
+
+  /* Liquid Glass: barra de pestañas y bandeja */
+  --ae-liquid-bg: linear-gradient(180deg, rgba(255, 255, 255, .46), rgba(255, 255, 255, .20));
+  --ae-liquid-filter: blur(18px) saturate(1.9) brightness(1.06);
+  --ae-liquid-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .95),
+    inset 0 -1px 0 rgba(255, 255, 255, .4),
+    inset 1px 0 0 rgba(255, 255, 255, .45),
+    inset -1px 0 0 rgba(255, 255, 255, .45),
+    0 0 0 .5px rgba(13, 35, 70, .10),
+    0 16px 34px rgba(13, 35, 70, .20);
+  /* La pestaña activa, en el amarillo pastel */
+  --ae-lens-bg: var(--gold);
+  --ae-lens-shadow: 0 4px 12px rgba(5, 12, 30, .22);
+
+  /* ---------- Forma ---------- */
+  --ae-r-chip: 14px;
+  --ae-r-hud: 22px;
+  --ae-r-card: 24px;
+  --ae-r-sheet: 32px;
+  --ae-r-pill: 999px;
+  --ae-target: 44px;            /* mínimo para todo lo que se toca */
+  --ae-cta-h: 62px;
+  --ae-cta-shadow: 0 12px 26px rgba(13, 35, 70, .22);
+  --ae-gold-drop: 0 4px 0 var(--gold-deep);
+
+  /* ---------- Movimiento (la app hoy no tiene tokens de movimiento) ---------- */
+  --ae-dur-press: 150ms;
+  --ae-dur-fast: 180ms;
+  --ae-dur-ui: 300ms;           /* coincide con dlg-in, toast-in y sheet-in */
+  --ae-dur-sheet: 520ms;
+  --ae-dur-pop: 700ms;
+  --ae-dur-celebrate: 1100ms;
+  --ae-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ae-ease-spring: cubic-bezier(.34, 1.45, .64, 1);
+
+  /* ---------- Paisaje por hora del día (independiente del tema) ---------- */
+  --ae-sky-amanecer: #8FAFE3, #F3C3B4, #FCE4D2;   --ae-sun-amanecer: #FFE1B8;
+  --ae-sky-dia: #7FB2EC, #BFDBF6, #EAF4FD;        --ae-sun-dia: #FFF4CF;
+  --ae-sky-atardecer: #5C64AE, #D98E92, #F6C39E;  --ae-sun-atardecer: #FFC28A;
+  --ae-sky-noche: #0A1230, #17295C, #2E4A82;      --ae-sun-noche: #F6F1DA;
+  /* montañas lejos / medio / cerca */
+  --ae-mtn-dia: #B9CCEB, #93C0ED, #749EDA;
+  --ae-mtn-amanecer: #C3C9EA, #9DBAE6, #7E9FD8;
+  --ae-mtn-atardecer: #B7A6CF, #9A9ACB, #7B86C2;
+  --ae-mtn-noche: #34497C, #283F72, #1F3466;
+  --ae-aurora: #7CF0C0, #B48CFF;                  /* franjas borrosas de la noche */
+}
+
+/* Tema oscuro (solo la interfaz; el cielo sigue la hora) */
+html[data-theme="dark"] {
+  --ae-ink-2: #A9B6CC;
+  --ae-glass: rgba(20, 32, 55, .74);
+  --ae-glass-edge: rgba(255, 255, 255, .12);
+  --ae-chip: rgba(20, 32, 55, .6);
+  --ae-disc: rgba(20, 32, 55, .86);
+  --ae-track: rgba(255, 255, 255, .16);
+  --ae-sheet: rgba(20, 32, 55, .97);
+  --ae-liquid-bg: linear-gradient(180deg, rgba(58, 78, 122, .55), rgba(18, 28, 52, .45));
+  --ae-liquid-filter: blur(18px) saturate(1.8) brightness(1.05);
+  --ae-liquid-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .35),
+    inset 0 -1px 0 rgba(255, 255, 255, .10),
+    inset 0 0 0 .5px rgba(255, 255, 255, .22),
+    0 16px 34px rgba(0, 0, 0, .35);
+}
+
+/* Liquid Glass v2 (estilo iOS 26): regular, grueso y claro */
+:root {
+  --ae-lq-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.64));
+  --ae-lq-filter: blur(16px) saturate(1.9) brightness(1.06);
+  --ae-lq-shadow:
+    inset 0 1.5px 0 #FFFFFF,
+    inset 0 -1px 0 rgba(255,255,255,.6),
+    inset 1px 0 0 rgba(255,255,255,.55),
+    inset -1px 0 0 rgba(255,255,255,.55),
+    inset 0 -12px 20px -14px rgba(255,255,255,.9),
+    0 0 0 .5px rgba(13,35,70,.14),
+    0 12px 28px rgba(13,35,70,.16);
+  --ae-lq-thick-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.6), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg, rgba(255,255,255,.88), rgba(248,251,255,.80));
+  --ae-lq-thick-filter: blur(26px) saturate(1.8);
+  --ae-lq-thick-shadow:
+    inset 0 1.5px 0 #FFFFFF,
+    inset 0 -1px 0 rgba(255,255,255,.7),
+    inset 0 0 0 1px rgba(255,255,255,.5),
+    0 0 0 .5px rgba(13,35,70,.12),
+    0 24px 50px rgba(13,35,70,.28);
+  --ae-lq-clear-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.75), rgba(255,255,255,0) 62%),
+    rgba(255,255,255,.26);
+  --ae-lq-clear-shadow:
+    inset 0 1px 0 #FFFFFF,
+    inset 0 0 0 1px rgba(255,255,255,.55),
+    inset 0 -6px 10px -6px rgba(255,255,255,.85),
+    0 2px 6px rgba(13,35,70,.10);
+  --ae-ink-2-on-glass: #2F3B54;   /* texto secundario pequeño encima del cristal (rango, «Clásico», «hoy», avisos) */
+  --ae-on-glass: var(--ink);       /* (v6.0.0) texto principal encima del cristal */
+  --ae-streak-hot: #B35A00;        /* (v6.0.0) número de la racha cuando hoy ya cuenta (4,8:1) */
+}
+html[data-theme="dark"] {
+  --ae-lq-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.14), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg, rgba(40,56,92,.72), rgba(16,26,48,.62));
+  --ae-lq-filter: blur(16px) saturate(1.7) brightness(1.02);
+  --ae-lq-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -1px 0 rgba(255,255,255,.10),
+    inset 0 0 0 .5px rgba(255,255,255,.22),
+    inset 0 -12px 20px -14px rgba(160,190,255,.35),
+    0 12px 28px rgba(0,0,0,.35);
+  --ae-lq-thick-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.10), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg, rgba(26,38,66,.92), rgba(16,24,44,.86));
+  --ae-lq-thick-filter: blur(26px) saturate(1.7);
+  --ae-lq-thick-shadow:
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 0 0 .5px rgba(255,255,255,.18),
+    0 24px 50px rgba(0,0,0,.40);
+  --ae-lq-clear-bg:
+    radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.22), rgba(255,255,255,0) 62%),
+    rgba(255,255,255,.07);
+  --ae-lq-clear-shadow:
+    inset 0 1px 0 rgba(255,255,255,.36),
+    inset 0 0 0 1px rgba(255,255,255,.14),
+    inset 0 -6px 10px -6px rgba(170,200,255,.30),
+    0 2px 6px rgba(0,0,0,.25);
+  --ae-ink-2-on-glass: #A9B6CC;   /* texto secundario pequeño encima del cristal (rango, «Clásico», «hoy», avisos) */
+  --ae-on-glass: #EAF1FB;
+  --ae-streak-hot: #FFAA4D;
+}
+
+/* (v6.0.0) Fase 5: las tarjetas pasan a cristal escarchado (Aurora Editorial). Los nombres de siempre
+   (--card, --card-line…) cambian de valor: así cambian a la vez paneles, tarjetas, listas y recuadros.
+   Sin desenfoque (rendimiento, 22 de diciembre): con el paisaje moviéndose detrás, cada tarjeta se volvía a
+   desenfocar en cada cuadro. Ahora son casi sólidas; el cristal borroso queda en las cápsulas y el menú.
+   Tema claro: blanco al 93 % con un filo de luz. Tema oscuro: «la interfaz de noche» (FONDOS-NOCHE.md):
+   cristal oscuro, líneas blancas al 14 % y sombras negras. */
+:root {
+  --card: rgba(255, 255, 255, 0.82);
+  --card-line: rgba(255, 255, 255, 0.9);
+  --card-line-2: rgba(13, 35, 70, 0.08);
+  --card-soft: #EEF2F8;
+  --card-muted: #4A5A78;
+  --card-shadow: 0 8px 24px rgba(13, 35, 70, 0.10);
+  --shadow-chip: none;
+  --r-card: 24px;
+  --r-md: 18px;
+  --on-paper-muted: #4A5A78;
+}
+html[data-theme="dark"] {
+  --card: rgba(20, 32, 55, 0.82);
+  --card-line: rgba(255, 255, 255, 0.12);
+  --card-line-2: rgba(255, 255, 255, 0.14);
+  --card-soft: rgba(255, 255, 255, 0.07);
+  --card-muted: #A9B8D2;
+  --on-paper-muted: #A9B8D2;
+  --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* (v6.0.0) Fase 8b: los fondos de noche ártica (FONDOS-NOCHE.md). Los usan el acceso, la carga, las
+   celebraciones y las pantallas con mucho texto en tema oscuro (scenery.css y components.css) */
+:root {
+  --night-sky: linear-gradient(180deg, #050B1F 0%, #0A1534 46%, #0E1D43 100%);
+  /* C′: el mismo degradado con brillos de aurora muy suaves */
+  --night-soft:
+    radial-gradient(60% 40% at 10% 4%, rgba(80, 150, 255, 0.30), transparent 70%),
+    radial-gradient(55% 38% at 95% 12%, rgba(155, 107, 255, 0.34), transparent 70%),
+    radial-gradient(70% 40% at 70% 100%, rgba(80, 220, 160, 0.26), transparent 70%),
+    linear-gradient(180deg, #050B1F 0%, #0A1534 50%, #0E1D43 100%);
+  --night-veil: linear-gradient(180deg, rgba(3, 7, 20, 0.42) 0%, rgba(3, 7, 20, 0.16) 28%, rgba(3, 7, 20, 0.20) 62%, rgba(3, 7, 20, 0.50) 100%);
+  /* Las 16 estrellas quietas y los 14 copos del tablero NA-progreso */
+  --night-stars:
+    radial-gradient(circle at 45.4% 19.5%, rgba(255, 255, 255, 0.57) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 46.7% 17.8%, rgba(255, 255, 255, 0.46) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 19.7% 17.9%, rgba(255, 255, 255, 0.47) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 78.1% 4.1%, rgba(255, 255, 255, 0.36) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 10.7% 27.7%, rgba(255, 255, 255, 0.49) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 6.0% 33.4%, rgba(255, 255, 255, 0.59) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 64.8% 21.3%, rgba(255, 255, 255, 0.31) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 3.4% 18.4%, rgba(255, 255, 255, 0.27) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 20.3% 9.0%, rgba(255, 255, 255, 0.26) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 46.5% 15.5%, rgba(255, 255, 255, 0.54) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 51.8% 22.1%, rgba(255, 255, 255, 0.42) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 65.6% 16.1%, rgba(255, 255, 255, 0.35) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 97.8% 33.9%, rgba(255, 255, 255, 0.54) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 69.9% 11.4%, rgba(255, 255, 255, 0.33) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 29.7% 3.3%, rgba(255, 255, 255, 0.52) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 40.4% 28.9%, rgba(255, 255, 255, 0.39) 0 1px, transparent 1.6px);
+  --night-flakes:
+    radial-gradient(1.6px 1.6px at 245px 632px, rgba(255, 255, 255, 0.53) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(0.8px 0.8px at 291px 786px, rgba(255, 255, 255, 0.39) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(1.7px 1.7px at 371px 553px, rgba(255, 255, 255, 0.28) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(1.3px 1.3px at 184px 210px, rgba(255, 255, 255, 0.42) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(1.1px 1.1px at 5px 185px, rgba(255, 255, 255, 0.52) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(1.6px 1.6px at 301px 136px, rgba(255, 255, 255, 0.29) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(0.8px 0.8px at 243px 108px, rgba(255, 255, 255, 0.51) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(1.8px 1.8px at 82px 184px, rgba(255, 255, 255, 0.51) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(1.3px 1.3px at 114px 819px, rgba(255, 255, 255, 0.45) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(1.5px 1.5px at 80px 802px, rgba(255, 255, 255, 0.54) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(1.2px 1.2px at 351px 255px, rgba(255, 255, 255, 0.30) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(1.1px 1.1px at 57px 55px, rgba(255, 255, 255, 0.43) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(1.1px 1.1px at 1px 578px, rgba(255, 255, 255, 0.34) 55%, transparent) 0 0 / 393px 852px,
+    radial-gradient(1.1px 1.1px at 322px 410px, rgba(255, 255, 255, 0.39) 55%, transparent) 0 0 / 393px 852px;
 }
 
 /* =====================================================================

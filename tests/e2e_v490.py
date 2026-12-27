@@ -21,6 +21,7 @@ from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit, skip_welcome, entry_providers, entry_oauth
 from _sheets import patch as sheets_patch
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
@@ -147,9 +148,9 @@ def close_dialogs(pg, n=8):
         if 'Ponle' in title(pg) or 'Put a face' in title(pg):
             pg.click("#dlg button:has-text('Ahora no'), #dlg button:has-text('Not now')")
         elif title(pg) in ('FrostPom Premium',):
-            pg.click('#dlg .dlg__actions button:first-child')
+            (pg.click('#dlg .dlg__actions button:first-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))
         else:
-            pg.click('#dlg .dlg__actions button:last-child')
+            (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))
         pg.wait_for_timeout(300); pg.clock.run_for(400)
 
 
@@ -160,19 +161,20 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake, locale='en-US', providers=())
     boot(pg)
-    check(title(pg).startswith('Hi! Create your study account'), 'A: la bienvenida en inglés')
+    check(title(pg).startswith('Create your account'), 'A: la bienvenida en inglés')
     attrs = pg.evaluate("['accPass1','accPass2'].map((id) => { const i = document.getElementById(id); return [i.getAttribute('autocapitalize'), i.getAttribute('autocorrect'), i.getAttribute('spellcheck')].join(','); })")
     check(all(a == 'none,off,false' for a in attrs), 'A: los campos de contraseña no corrigen, no ponen mayúsculas ni sugerencias (también al mostrarlas)')
     check(not pg.query_selector('#dlg .oauth'), 'A: sin proveedores encendidos no hay botones de «Continue with…»')
     pg.fill('#accUser', 'lonus')
     pg.fill('#accPass1', 'k2345678.a*T'); pg.fill('#accPass2', 'k2345678.a*T ')
+    onb_next(pg); settle(pg, 800)
+    err = pg.inner_text('#dlg .form-error')
+    check('only differ by a space' in err and pg.is_visible('#onbStep1'), f'A: si solo cambia un espacio, lo dice exactamente (y en inglés), en el paso 1: «{err}»')
+    pg.fill('#accPass2', 'k2345678.a*T')
+    onb_next(pg)
     set_birth(pg, '1997-07')
     pg.fill('#accEmail', 'temp.email@email. com')
-    pg.click("#dlg button:has-text('Create account')"); settle(pg, 800)
-    err = pg.inner_text('#dlg .form-error')
-    check('only differ by a space' in err, f'A: si solo cambia un espacio, lo dice exactamente (y en inglés): «{err}»')
-    pg.fill('#accPass2', 'k2345678.a*T')
-    pg.click("#dlg button:has-text('Create account')"); settle(pg, 1500)
+    onb_submit(pg, 'Create account'); settle(pg, 1500)
     close_dialogs(pg)
     st = state(pg)
     check(st['account'] and st['account']['email'] == 'temp.email@email.com' and st['account'].get('online') is True,
@@ -184,32 +186,29 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake)
     boot(pg)
-    btns = pg.evaluate("[...document.querySelectorAll('#dlg .oauth__btn')].map((b) => b.dataset.provider)")
-    check(btns == ['google', 'azure', 'discord'], f'B: la bienvenida muestra Google, Microsoft y Discord (Facebook apagado): {btns}')
-    check(pg.inner_text('#oauth-azure') == 'Continuar con Microsoft', 'B: el de Azure se llama «Microsoft»')
+    check(skip_welcome(pg), 'B: (v6.0.0) la primera vez sale la bienvenida animada, con «Saltar»')
+    btns = entry_providers(pg)
+    check(btns == ['google', 'azure', 'discord'], f'B: la entrada muestra Google, Microsoft y Discord como botones principales (Facebook apagado): {btns}')
+    check('Continuar con Microsoft' in pg.inner_text('#entry-azure'), 'B: el de Azure se llama «Microsoft»')
     pg.wait_for_timeout(800); pg.screenshot(path=f'{SHOTS}/oauth-bienvenida.png')
-    check(pg.evaluate("(() => { const o = document.querySelector('#dlg .oauth'); const u = document.getElementById('accUser'); return !!(o && u && (o.compareDocumentPosition(u) & Node.DOCUMENT_POSITION_FOLLOWING)); })()"),
-          'B: los botones van arriba del formulario (no hay que bajar para verlos)')
-    pg.click('#oauth-google'); settle(pg, 500)
-    check(title(pg) == '¿Cuándo naciste?' and not fake.fn_calls('oauth_authorize'), 'B: sin el mes y el año, primero los pregunta (la edad va antes de salir a Google)')
+    check(pg.evaluate("(() => { const g = document.getElementById('entry-google'); const c = document.getElementById('entryCreate'); return !!(g && c && (g.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)); })()") and not pg.is_visible('#accUser'),
+          'B: los botones van arriba; el formulario de crear cuenta no se ve hasta tocar «Crear cuenta con un nombre»')
+    pg.click('#entry-google'); settle(pg, 500)
+    check(title(pg) == '¿Cuándo naciste?' and not fake.fn_calls('oauth_authorize'), 'B: primero pregunta el mes y el año (la edad va antes de salir a Google)')
     pg.select_option('#oaFirstBirthM', '05'); pg.select_option('#oaFirstBirthY', '2016')
-    pg.click("#dlg button:has-text('Seguir')"); settle(pg, 800)
-    check('desde los 13 años' in pg.inner_text('#dlg .form-error') and title(pg).startswith('¡Hola! Crea tu cuenta') and not fake.fn_calls('oauth_authorize'),
-          'B: menor de 13: no se puede con Google, lo dice y vuelve al registro (sin salir de la app)')
-    set_birth(pg, '2015-01')
-    pg.click('#oauth-google'); pg.wait_for_timeout(300)
-    check('desde los 13 años' in pg.inner_text('#dlg .form-error') and not fake.fn_calls('oauth_authorize'), 'B: si ya puso una edad menor de 13 en el formulario, lo dice ahí mismo')
-    pg.select_option('#accBirthY', '')
-    pg.click('#oauth-google'); settle(pg, 500)
+    pg.click("#dlg button:has-text('Continuar')"); settle(pg, 800)
+    check('desde los 13 años' in pg.inner_text('#dlg .form-error') and pg.is_visible('#entryCreate') and not fake.fn_calls('oauth_authorize'),
+          'B: menor de 13: no se puede con Google, lo dice y vuelve a la entrada (sin salir de la app)')
+    pg.click('#entry-google'); settle(pg, 500)
     pg.select_option('#oaFirstBirthM', '04'); pg.select_option('#oaFirstBirthY', '2003')
-    pg.click("#dlg button:has-text('Seguir')")
+    pg.click("#dlg button:has-text('Continuar')")
     after_redirect(pg)
     auth = fake.fn_calls('oauth_authorize')
     check(auth and auth[-1][1]['provider'] == 'google' and auth[-1][1]['method'] == 's256' and auth[-1][1]['redirect_to'].startswith(URL.rstrip('/')),
           'B: fue a Supabase → Google con PKCE (S256) y vuelve a la misma página')
     check('code=' not in pg.url, 'B: al volver se limpia el ?code= de la dirección')
-    check(title(pg) == 'Termina de crear tu cuenta' and 'Entraste con Google' in body(pg) and '@gmail.com' in body(pg) and 'ana.google@' not in body(pg),
-          f'B: «Termina de crear tu cuenta» dice con qué entró y su correo a medias ({title(pg)})')
+    check(title(pg) == 'Elige tu nombre' and 'Conectaste tu cuenta de Google' in body(pg) and 'ana.google@' not in body(pg),
+          f'B: «Elige tu nombre» dice con qué entró, sin mostrar el correo completo ({title(pg)})')
     suggested = pg.input_value('#oaName')
     check(re.match(r'^[^\W\d_]+\d{2}$', suggested) is not None, f'B: propone un nombre al azar que no revela quién es: {suggested}')
     check(not pg.query_selector('#oaBirthM'), 'B: no vuelve a pedir la edad (ya la dio)')
@@ -260,9 +259,9 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake)
     boot(pg)
-    pg.fill('#accUser', 'ana_estudia'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', 'ana_estudia'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     set_birth(pg, '2001-02'); pg.fill('#accEmail', 'ana@outlook.com')
-    pg.click("#dlg button:has-text('Crear cuenta')"); settle(pg, 1500)
+    onb_submit(pg); settle(pg, 1500)
     close_dialogs(pg)
     pg.evaluate("(async () => { const c = await import('./js/ui/context.js'); c.mutate((s) => { s.progress.xp = 4321; s.progress.gems = 777; }); })()")
     settle(pg, 8000)
@@ -271,7 +270,8 @@ with sync_playwright() as p:
     ctx.close()
     ctx, pg, errs = device(browser, fake)
     boot(pg)
-    pg.click('#toSignIn'); settle(pg, 500)
+    skip_welcome(pg)
+    skip_welcome(pg); pg.click('#toSignIn'); settle(pg, 500)
     check(title(pg) == 'Inicia sesión' and pg.query_selector('#dlg #oauth-azure'), 'D: «Inicia sesión» también ofrece Microsoft')
     pg.click('#oauth-azure')
     after_redirect(pg)
@@ -290,11 +290,13 @@ with sync_playwright() as p:
     fake.oauth_deny = True
     ctx, pg, errs = device(browser, fake)
     boot(pg)
-    set_birth(pg, '2000-01')
-    pg.click('#oauth-discord')
+    skip_welcome(pg)
+    pg.click('#entry-discord'); settle(pg, 500)
+    pg.select_option('#oaFirstBirthM', '01'); pg.select_option('#oaFirstBirthY', '2000')
+    pg.click("#dlg button:has-text('Continuar')")
     after_redirect(pg)
     pg.wait_for_timeout(300)
-    check('No diste permiso' in pg.inner_text('#dlg .form-error') and title(pg).startswith('¡Hola! Crea tu cuenta'), 'E: si no da permiso, lo dice dentro de la bienvenida (a la que vuelve)')
+    check('No diste permiso' in pg.inner_text('#dlg .form-error') and pg.is_visible('#entryCreate'), 'E: si no da permiso, lo dice dentro de la entrada (a la que vuelve)')
     check(not state(pg) or not state(pg).get('account'), 'E: no se crea ninguna cuenta')
     ctx.close()
 
@@ -302,8 +304,7 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake, native=True)
     boot(pg)
-    set_birth(pg, '2002-09')
-    pg.click('#oauth-discord'); pg.wait_for_timeout(500)
+    entry_oauth(pg, 'discord', '2002-09'); pg.wait_for_timeout(500)
     opened = [c for c in pg.evaluate('window.__cap.calls') if c[0] == 'Browser' and c[1] == 'open']
     check(opened, 'G: abre la página de Discord en el navegador del teléfono (Custom Tab)')
     q = parse_qs(urlparse(opened[-1][2]['url']).query) if opened else {}
@@ -313,7 +314,7 @@ with sync_playwright() as p:
     pg.evaluate("(u) => window.__cap.listeners['App.appUrlOpen']({ url: u })", f'com.startupprometeus.frostpom://login-callback?code={code}')
     settle(pg, 1500)
     closed = [c for c in pg.evaluate('window.__cap.calls') if c[0] == 'Browser' and c[1] == 'close']
-    check(closed and title(pg) == 'Termina de crear tu cuenta', 'G: al volver cierra la pestaña y pide terminar la cuenta (sin recargar)')
+    check(closed and title(pg) == 'Elige tu nombre', 'G: al volver cierra la pestaña y pide terminar la cuenta (sin recargar)')
     pg.click("#dlg button:has-text('Crear mi cuenta')"); settle(pg, 2500)
     close_dialogs(pg)
     st = state(pg)

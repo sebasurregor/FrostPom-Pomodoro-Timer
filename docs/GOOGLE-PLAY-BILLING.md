@@ -42,6 +42,7 @@
 | Período de gracia (falló el pago y Google reintenta) | Premium, con un aviso (una vez al día) para revisar el medio de pago. |
 | En espera (*account hold*) | Sin Premium, con un aviso y el botón "Abrir Google Play". Arreglado el pago, Premium vuelve solo. |
 | Vencida o reembolsada | Sin Premium. **Nunca se quita lo ganado** (gemas, mascotas, temas comprados con gemas). |
+| Se reembolsó un **paquete de gemas** (v6.0.0) | Se descuentan las gemas de ese paquete, una sola vez, y el saldo nunca queda por debajo de cero. Lo hace el servidor (`billing_apply`, tabla `private.gem_refunds`) cuando llega el aviso de RevenueCat, que con Google Play puede tardar hasta 24 horas. Tus demás gemas siguen. |
 
 ### Quién puede suscribirse
 

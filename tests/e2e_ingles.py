@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from _classic import classic, classic_text
+from _onb import onb_form, onb_next, onb_submit
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 OUT = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix='frostpom-en-')
 IGNORE = {'Español', 'FrostPom necesita JavaScript para funcionar.', 'Medellín, Colombia'}  # (v5.0.0) nombre propio de la ciudad
@@ -37,8 +38,8 @@ with sync_playwright() as p:
     pg = ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(URL); pg.wait_for_timeout(900)
     grab(pg, 'onboarding'); pg.screenshot(path=OUT+'/onboarding.png')
-    pg.fill('#accUser','pingu_test'); pg.fill('#accPass1','Pingu2026'); pg.fill('#accPass2','Pingu2026'); pg.fill('#accEmail','pingu@example.com')
-    pg.click("#dlg button:has-text('Create account')"); pg.wait_for_timeout(1500)
+    onb_form(pg); pg.fill('#accUser','pingu_test'); pg.fill('#accPass1','Pingu2026'); pg.fill('#accPass2','Pingu2026'); onb_next(pg); pg.fill('#accEmail','pingu@example.com')
+    onb_submit(pg, 'Create account'); pg.wait_for_timeout(1500)
     grab(pg, 'photo'); pg.screenshot(path=OUT+'/photo.png')
     pg.click("#dlg button:has-text('Not now')"); pg.wait_for_timeout(800)
     for route in ['enfocar','progreso','ranking','perfil','ajustes']:
@@ -60,11 +61,12 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     pg.click('#hudCrown'); pg.wait_for_timeout(700); grab(pg,'premium-active'); pg.screenshot(path=OUT+'/premium-active.png')
     btns = pg.eval_on_selector_all('#dlg .dlg__actions button', 'b => b.map(x => x.textContent.trim())')
-    assert 'Awesome' in btns, btns
-    pg.click("#dlg button:has-text('Choose pet')"); pg.wait_for_timeout(700); grab(pg,'gift'); pg.screenshot(path=OUT+'/gift.png')
+    assert 'Choose my gift pet' in btns, btns
+    pg.click("#dlg button:has-text('Choose my gift pet')"); pg.wait_for_timeout(700); grab(pg,'gift'); pg.screenshot(path=OUT+'/gift.png')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     pg.goto(URL+'#/perfil'); pg.wait_for_timeout(600)
     pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.wait_for_timeout(300); grab(pg,'perfil-open')
+    pg.evaluate("import('./js/ui/sheets.js').then(m => { if (matchMedia('(min-width: 900px)').matches) m.openSheet(document.querySelector('[data-sheet=\"Logros\"]')); })"); pg.wait_for_timeout(300)  # (Fase 9) en la web, Logros es una ventana
     b2 = pg.query_selector('.badge'); 
     if b2: b2.click(); pg.wait_for_timeout(300); grab(pg,'badge')
     # login + forgot

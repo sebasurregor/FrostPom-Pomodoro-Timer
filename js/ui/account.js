@@ -9,31 +9,47 @@ import * as CLOUD from '../cloud.js';
 import { checkUsername, isValidNick, makeNickname } from '../identity.js';
 import * as FX from './effects.js';
 import { $, h, fmtInt } from './dom.js';
-import { toast, openDialog, confirmDialog, dlg } from './feedback.js';
+import { toast, openDialog, confirmDialog, dlg, gateArt, gateHello, gateNotice, placeGateActions } from './feedback.js';
 import { penguin } from './companions.js';
 import { countryPicker, avatarPic } from './widgets.js';
 import { chooseAndLoad, photoCropper } from './photo.js';
 import { pic } from './pics.js';
+import { icon } from './icons.js';
 import { skipPaywallToday, hasPlaySubscription, hasLifetime } from './premium.js';
-import { oauthButtons, startOAuth, failText as oauthFailText, providerLabel, setOAuthNotice, takeOAuthNotice } from './oauth-ui.js';
+import { welcomeTour, welcomeSeen } from './welcome.js';
+import { oauthButtons, providers, startOAuth, failText as oauthFailText, providerLabel, setOAuthNotice, takeOAuthNotice, connectOrbit } from './oauth-ui.js';
 import * as BOARD from '../board.js';
 import { birthField, applyRename, adoptEmailSession, deleteBoardOnAccountDelete, errorText as boardErrorText } from './board-ui.js';
 import * as SYNC from '../sync.js';
 import { createOnline, afterOnlineCreated, signInFlow, deleteOnlineAccount, changeOnlinePassword, isOnline, signOutOnline, justSignedOut, reloadApp, oauthEnter, oauthUnlock, verifyEmailFlow } from './cloud-ui.js';
 import { state, store, mutate, migrated } from './context.js';
-import { t, tr } from '../i18n.js';
+import { t, tr, isSpanish, isolateLtr } from '../i18n.js';
 import { guardianField, GUARDIAN_MISSING } from './guardian.js';
+import { companion } from './companions.js';
+import { currentPetId } from '../pet.js';
+import { codeStep, passwordStep, readyStep } from './recover.js';
+
+/** (v6.0.0) La cápsula con tu animal, tu nombre y tu rango («pingu_estudia · Oro II»). */
+function whoChip() {
+  const r = G.rankForXp(state.progress.xp);
+  return h('p', { class: 'gate-chip' },
+    h('span', { class: 'gate-chip__face' }, avatarPic(state.profile.avatar, 26)),
+    h('span', { class: 'gate-chip__name', text: state.account.username }),
+    h('span', { class: 'gate-chip__rank' }, ' · ', r.name));
+}
 
 // ---------- Sesión desbloqueada (solo mientras la pestaña esté abierta) ----------
 export const isUnlocked = () => store.tab.get('unlocked') === '1';
-export const markUnlocked = () => store.tab.set('unlocked', '1');
+export const markUnlocked = () => { store.tab.set('unlocked', '1'); noteLastLogin(); };
 /**
  * Cerrar sesión. Con cuenta en línea, el progreso queda en la cuenta y se vuelve a "Inicia sesión"
  * (cloud-ui.js). Con una cuenta solo de este dispositivo, la app se bloquea y pide la contraseña
  * al abrirla; desde ahí también se puede usar otra cuenta.
  */
-export function logout() {
+export async function logout() {
   if (isOnline()) { signOutOnline(); return; }
+  // (v6.0.0) AV-cerrar-sesion: se pregunta antes, diciendo qué pasa con el progreso
+  if (!await confirmDialog('¿Cerrar sesión?', 'Tu progreso queda guardado en este dispositivo. Podrás volver a entrar con tu contraseña.', 'Cerrar sesión', 'btn--light')) return;
   forgetDevice(); // cerrar sesión también apaga "mantener sesión iniciada"
   store.tab.remove('unlocked');
   location.reload();
@@ -108,7 +124,7 @@ export function keepSignedInField(id) {
   const field = h('label', { class: 'switch switch--compact', for: id }, box,
     h('span', { class: 'switch__ui', 'aria-hidden': 'true' }),
     h('span', { class: 'switch__text' }, h('b', { text: 'Mantener mi sesión iniciada' }),
-      null));
+      h('small', { text: 'En este dispositivo' })));
   return { box, field };
 }
 
@@ -160,7 +176,7 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
   const nameHint = h('p', { class: 'acc-hint', 'aria-live': 'polite', text: NAME_HINT });
   const pass1 = h('input', { type: 'password', class: 'acc-input', id: 'accPass1', maxlength: '64', autocomplete: 'new-password' });
   const pass2 = h('input', { type: 'password', class: 'acc-input', id: 'accPass2', maxlength: '64', autocomplete: 'new-password' });
-  const email = h('input', { type: 'email', class: 'acc-input', id: 'accEmail', maxlength: '254', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email', placeholder: 'tucorreo@ejemplo.com' });
+  const email = h('input', { type: 'email', class: 'acc-input', id: 'accEmail', 'aria-describedby': SYNC.enabled() ? 'accEmailHint' : null, maxlength: '254', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email', placeholder: 'tucorreo@ejemplo.com' });
   const showEmail = withEmail && CLOUD.isConfigured();
   // Mes y año: para el ranking global (v3.9) y para saber si puede tener cuenta en línea (v4.0)
   const birth = withBirth && CLOUD.isConfigured() && (BOARD.enabled() || SYNC.enabled()) ? birthField('accBirth', '', { hint: false }) : null; // sin nota: la pantalla queda más corta
@@ -195,37 +211,68 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
     birth ? birth.nodes : null,
     guardian ? guardian.node : null,
     showEmail && SYNC.enabled() ? [
-      h('label', { class: 'pin-label', for: 'accEmail', text: 'Correo' }), email,
+      h('label', { class: 'pin-label', for: 'accEmail', text: 'Correo' }),
+      h('p', { class: 'acc-hint', id: 'accEmailHint', text: 'Escribe tu correo: con él y tu contraseña entras desde cualquier equipo.' }), email,
     ] : showEmail ? [
       h('label', { class: 'pin-label', for: 'accEmail', text: 'Correo (opcional)' }), email,
       h('p', { class: 'acc-hint', text: 'Solo para enviarte un código si olvidas la contraseña.' }),
     ] : null,
     err,
   ];
+  // (v6.0.0) AV-crear-cuenta en 2 pasos: el paso 1 (nombre y contraseña) y el paso 2 (fecha, correo)
+  const nodes1 = nodes.slice(0, 4).concat(withPassword ? [nodes[4]] : []);
+  const nodes2 = [birth ? birth.nodes : null, guardian ? guardian.node : null, nodes[nodes.length - 2]];
+  /** (Aurora, AV-crear-cuenta-errores) El error sale en rojo debajo de su propio campo, que también se marca. */
+  const under = new Map([[name, nameHint], [pass1, null], [email, null]]);
+  function fail(input, msg) {
+    for (const i of [name, pass1, pass2, email]) i.classList.toggle('is-bad', i === input);
+    nameHint.hidden = input === name;
+    const box = input.closest('.pass-wrap') || input;
+    (under.get(input) || box).after(err);
+    err.textContent = msg;
+    input.focus();
+  }
+  function clearFail() {
+    for (const i of [name, pass1, pass2, email]) i.classList.remove('is-bad');
+    nameHint.hidden = false;
+    err.textContent = '';
+  }
+  for (const i of [name, pass1, pass2, email]) i.addEventListener('input', () => { if (i.classList.contains('is-bad')) clearFail(); });
+  /** (v6.0.0) El paso 1 del registro: nombre y contraseña (lo mismo que revisa validate al final). */
+  function validateStep1() {
+    const r = check();
+    if (!r.ok) { fail(name, r.reason); return false; }
+    if (withPassword) {
+      const problem = newPasswordError(pass1.value, pass2.value, r.value);
+      if (problem) { fail(pass1, problem); return false; }
+    }
+    clearFail();
+    return true;
+  }
   /** Con el ranking global: ¿el nombre está libre? (si no hay internet, se sigue y se revisa al unirse) */
   async function nameFree(username, born) {
     if (!BOARD.enabled() || (born && !BOARD.oldEnough(born))) return true;
     if (state.account && state.account.username === username) return true;
     const free = await BOARD.nameAvailable(username);
-    if (free === false) { err.textContent = tr('Ese nombre ya lo usa otra persona en FrostPom. Prueba con otro.'); name.focus(); return false; }
+    if (free === false) { fail(name, tr('Ese nombre ya lo usa otra persona en FrostPom. Prueba con otro.')); return false; }
     return true;
   }
   async function validate() {
     const r = check();
-    if (!r.ok) { err.textContent = r.reason; name.focus(); return null; }
+    if (!r.ok) { fail(name, r.reason); return null; }
     if (!withPassword) { err.textContent = ''; return { username: r.value }; }
     const problem = newPasswordError(pass1.value, pass2.value, r.value);
-    if (problem) { err.textContent = problem; pass1.focus(); return null; }
+    if (problem) { fail(pass1, problem); return null; }
     let mail = '';
     if (showEmail && email.value.trim()) {
       mail = CLOUD.cleanEmail(email.value);
-      if (!mail) { err.textContent = tr('Revisa el correo: parece que está mal escrito.'); email.focus(); return null; }
+      if (!mail) { fail(email, tr('Revisa el correo: parece que está mal escrito.')); return null; }
     }
     const born = birth ? birth.value() : '';
     if (birth && !born) { err.textContent = tr('Elige el mes y el año en que naciste.'); birth.focus(); return null; }
     // Cuenta en línea (v4.0): para mayores de 13, el correo es obligatorio (con él entran desde otro equipo)
     const online = showEmail && SYNC.enabled() && !!born && BOARD.oldEnough(born);
-    if (online && !mail) { err.textContent = tr('Escribe tu correo: con él y tu contraseña entras desde cualquier equipo.'); email.focus(); return null; }
+    if (online && !mail) { fail(email, tr('Escribe tu correo: con él y tu contraseña entras desde cualquier equipo.')); return null; }
     if (online && guardian && !guardian.ok(born)) { err.textContent = tr(GUARDIAN_MISSING); guardian.focus(); return null; }
     if (birth) {
       err.textContent = tr('Comprobando…');
@@ -239,7 +286,7 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
       else if (c.kind === 'offline') cloud = { cloudPending: true }; // se termina cuando haya internet
       // (v5.3.0) "Confirm email" encendido: llegó un código al correo. La cuenta se guarda cuando lo escriba
       else if (c.kind === 'confirm') cloud = { verifyEmail: mail };
-      else { err.textContent = CLOUD.errorText(c); if (c.kind === 'exists') email.focus(); return null; }
+      else { err.textContent = CLOUD.errorText(c); return null; }
     }
     try {
       const rec = await SEC.hashPassword(pass1.value);
@@ -254,7 +301,7 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
   const guardianOk = (born) => !guardian || guardian.ok(born);
   const focusGuardian = () => guardian && guardian.focus();
   return {
-    nodes, validate, focus: () => name.focus(), setError, session: () => session, birthValue, guardianOk, focusGuardian, focusBirth: () => birth && birth.focus(),
+    nodes, nodes1, nodes2, err, showError: () => { const bad = [name, pass1, pass2, email].find((i) => i.classList.contains('is-bad')); if (bad) bad.focus(); }, validateStep1, validate, focus: () => name.focus(), setError, session: () => session, birthValue, guardianOk, focusGuardian, focusBirth: () => birth && birth.focus(),
     // (v5.3.0) Para confirmar el correo después del formulario (confirmEmailStep)
     password: () => pass1.value,
     setSession: (s) => { session = s; },
@@ -266,10 +313,11 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
  * un código al correo: aquí se pide. true = listo (rec ya es una cuenta en línea con su sesión en f);
  * false = tocó volver (por ejemplo, para corregir el correo): el formulario se abre otra vez, con
  * todo lo que ya había escrito. Sin código, la cuenta no se guarda en este equipo.
+ * onSignIn: tocó «Inicia sesión» porque ya tenía cuenta con ese correo.
  */
-async function confirmEmailStep(f, rec) {
+async function confirmEmailStep(f, rec, onSignIn = null) {
   if (!rec || !rec.verifyEmail) return true;
-  const session = await verifyEmailFlow(rec.verifyEmail, f.password());
+  const session = await verifyEmailFlow(rec.verifyEmail, f.password(), { isNew: true, onSignIn });
   if (!session) { f.setError(''); return false; }
   f.setSession(session);
   delete rec.verifyEmail;
@@ -283,26 +331,29 @@ export async function loginGate() {
   if (await enterRemembered()) return;
   if (state.account.oauth) return oauthGate();
   const keep = keepSignedInField('loginKeep');
-  const user = h('input', { type: 'text', class: 'acc-input', id: 'loginUser', autocomplete: 'username', autocapitalize: 'off', value: state.account.username });
+  const user = h('input', { type: 'text', class: 'acc-input gate-hidden-user', id: 'loginUser', autocomplete: 'username', autocapitalize: 'off', value: state.account.username, tabindex: '-1', 'aria-hidden': 'true' });
   const pass = h('input', { type: 'password', class: 'acc-input', id: 'loginPass', autocomplete: 'current-password', maxlength: '64' });
   const err = h('p', { class: 'form-error', role: 'alert' });
   const res = await openDialog({
-    className: 'dlg--onb dlg--gate',
+    className: 'dlg--onb dlg--gate gate--center',
     dismissable: false,
     title: '¡Hola de nuevo!',
+    // (v6.0.0) AV-hola-de-nuevo: el dibujo arriba al centro, tu cápsula y solo la contraseña a la vista
+    art: gateHello('¡Te extrañé!', currentPetId(state) || 'pinguino'),
     body: [
-      h('div', { class: 'onb__mascot' }, penguin('saludo', { size: 96 })),
+      whoChip(),
       h('form', { class: 'pin-form', onsubmit: (e) => { e.preventDefault(); $('[data-primary]', dlg).click(); } },
-        h('label', { class: 'pin-label', for: 'loginUser', text: 'Nombre de usuario' }), user,
-        h('label', { class: 'pin-label', for: 'loginPass', text: 'Contraseña' }), pass, err,
+        h('label', { class: 'pin-label sr-only', for: 'loginUser', text: 'Nombre de usuario' }), user,
+        h('label', { class: 'pin-label', for: 'loginPass', text: 'Tu contraseña' }), pass, err,
         keep.field,
         h('button', { type: 'submit', hidden: true, tabindex: '-1' })),
-      CLOUD.isConfigured()
-        ? h('p', { class: 'dlg__note' }, h('button', { type: 'button', class: 'link-btn', id: 'forgotBtn', onclick: () => dlg.close('forgot') }, '¿Olvidaste la contraseña?'))
-        : h('p', { class: 'dlg__note', text: '¿Olvidaste la contraseña? Puedes usar otra cuenta.' }),
     ],
+    footer: h('p', { class: 'gate-links' },
+      CLOUD.isConfigured()
+        ? h('button', { type: 'button', class: 'link-btn', id: 'forgotBtn', onclick: () => dlg.close('forgot') }, '¿Olvidaste tu contraseña?')
+        : h('span', { class: 'gate-links__note', text: '¿Olvidaste la contraseña? Puedes usar otra cuenta.' }),
+      h('button', { type: 'button', class: 'link-btn gate-links__soft', onclick: () => dlg.close('other') }, 'Usar otra cuenta')),
     actions: [
-      { label: 'Usar otra cuenta', value: 'other' },
       {
         label: 'Entrar', value: 'ok', variant: 'btn--gold', primary: true,
         validate: async () => {
@@ -311,6 +362,7 @@ export async function loginGate() {
           if (v.ok) return true;
           pass.value = '';
           err.textContent = v.message;
+          pass.classList.add('is-bad');
           return false;
         },
       },
@@ -369,17 +421,19 @@ async function oauthGate() {
   const keep = keepSignedInField('loginKeep');
   const err = h('p', { class: 'form-error', role: 'alert' });
   const res = await openDialog({
-    className: 'dlg--onb dlg--gate',
+    className: 'dlg--onb dlg--gate gate--center',
     dismissable: false,
     title: '¡Hola de nuevo!',
+    art: gateArt('blue', connectOrbit(provider)),
     body: [
-      h('div', { class: 'onb__mascot' }, penguin('saludo', { size: 96 })),
-      h('p', { class: 'dlg__text', text: t('{user}, entra con tu cuenta de {name} para seguir.', { user: state.account.username, name }) }),
-      err,
-      keep.field,
+      whoChip(),
+      h('div', { class: 'pin-form' },
+        h('p', { class: 'dlg__text', text: t('{user}, entra con tu cuenta de {name} para seguir.', { user: state.account.username, name }) }),
+        err,
+        keep.field),
     ],
+    footer: h('p', { class: 'gate-links' }, h('button', { type: 'button', class: 'link-btn gate-links__soft', onclick: () => dlg.close('other') }, 'Usar otra cuenta')),
     actions: [
-      { label: 'Usar otra cuenta', value: 'other' },
       { label: t('Continuar con {name}', { name }), value: 'go', variant: 'btn--gold', primary: true },
     ],
   });
@@ -529,7 +583,7 @@ export async function changePasswordFlow() {
   let rec = null;
   const res = await openDialog({
     title: 'Cambiar contraseña',
-    body: [h('label', { class: 'pin-label', text: 'Contraseña actual' }), cur, h('label', { class: 'pin-label', text: 'Nueva contraseña' }), p1, h('label', { class: 'pin-label', text: 'Repítela' }), p2, err],
+    body: [h('p', { class: 'dlg__text', text: t('Elige una contraseña nueva para {name}.', { name: state.account.username }) }), h('label', { class: 'pin-label', text: 'Contraseña actual' }), cur, h('label', { class: 'pin-label', text: 'Contraseña nueva' }), p1, h('label', { class: 'pin-label', text: 'Repítela' }), p2, err],
     actions: [{ label: 'Cancelar', value: 'cancel' }, {
       label: 'Guardar', value: 'ok', variant: 'btn--gold', primary: true,
       validate: async () => {
@@ -612,12 +666,104 @@ export async function deleteAccountFlow() {
  * personalizarlo, sube una foto (o, más adelante, equipa un compañero que haya ganado).
  * La duración de las sesiones se elige después, en Enfocar.
  */
+/**
+ * (v6.0.0) Aurora: cómo entró la última vez en este equipo ('google', 'microsoft', 'discord' o
+ * 'password'), para la etiqueta «Último uso» de la entrada. Se anota al entrar (markUnlocked).
+ */
+const LAST_KEY = 'last_login';
+export const lastLogin = () => store.pref.get(LAST_KEY) || '';
+export function noteLastLogin() {
+  const a = state.account;
+  if (a && a.username) store.pref.set(LAST_KEY, a.oauth || 'password');
+}
+
+/**
+ * (v6.0.0) La entrada (NA-bienvenida): arriba el dibujo del ártico con la fogata y, a la altura del
+ * pulgar, Google, Microsoft y Discord como botones principales; «Crear cuenta con un nombre» es un
+ * botón aparte, más tranquilo, que abre el formulario. Abajo, los términos y la privacidad.
+ * Devuelve { kind: 'oauth', id } | { kind: 'create' } | { kind: 'signin' }.
+ */
+async function entryScreen() {
+  const last = lastLogin();
+  const err = h('p', { class: 'form-error', role: 'alert' });
+  let pick = null;
+  const badge = () => h('span', { class: 'entry__badge', text: 'Último uso' });
+  const list = providers();
+  const btns = list.map((p) => {
+    const logo = h('img', { class: 'entry__logo', src: `assets/oauth/${p.id}.svg`, alt: '', width: '22', height: '22', 'aria-hidden': 'true' });
+    logo.addEventListener('error', () => logo.remove());
+    return h('button', {
+      type: 'button', class: `entry__btn entry__btn--${p.id}`, id: `entry-${p.id}`, 'data-provider': p.id,
+      onclick: (e) => { pick = { kind: 'oauth', id: p.id }; e.currentTarget.closest('dialog').close('pick'); },
+    }, logo, h('span', { text: t('Continuar con {name}', { name: p.label }) }), last === p.id ? badge() : null);
+  });
+  const link = (page, label) => h('a', { class: 'link-btn', href: page, target: '_blank', rel: 'noopener', 'data-page': page }, label);
+  const r = await openDialog({
+    className: 'dlg--onb dlg--gate gate--entry',
+    dismissable: false,
+    body: [
+      h('div', { class: 'entry', role: 'group', 'aria-label': tr('Formas de entrar') },
+        h('h2', { class: 'entry__title', id: 'dlgTitle', text: 'Estudia con tu manada' }),
+        h('p', { class: 'entry__sub', text: 'Pomodoros tranquilos junto a la fogata, con tus amigos del polo.' }),
+        ...btns,
+        h('button', { type: 'button', class: 'entry__btn entry__btn--create', id: 'entryCreate', onclick: (e) => { pick = { kind: 'create' }; e.currentTarget.closest('dialog').close('pick'); } },
+          h('span', {}, tr('o crea tu cuenta con un nombre'), ' · ', h('b', { text: 'Empezar' })), last === 'password' ? badge() : null),
+        err,
+        h('p', { class: 'signin-switch' }, h('button', { type: 'button', class: 'link-btn', id: 'toSignIn', onclick: (e) => { pick = { kind: 'signin' }; e.currentTarget.closest('dialog').close('pick'); } }, '¿Ya tienes cuenta? Inicia sesión'))),
+    ],
+    footer: [h('p', { class: 'entry__legal' }, link('privacidad.html', 'Privacidad'), h('span', { 'aria-hidden': 'true', text: ' · ' }), link('terminos.html', 'Términos'))],
+    onOpen: (dlg) => {
+      document.documentElement.classList.add('gate-entry');
+      dlg.addEventListener('close', () => document.documentElement.classList.remove('gate-entry'), { once: true });
+      const n = takeOAuthNotice();
+      if (n) err.textContent = n;
+      const first = dlg.querySelector('.entry__btn');
+      if (first) first.focus({ preventScroll: true });
+    },
+  });
+  return r === 'pick' && pick ? pick : { kind: 'create' };
+}
+
+/** Crear la cuenta con Google, Microsoft o Discord (la edad va ANTES de salir: es desde los 13). */
+async function joinWithOAuth(pick, country, keep) {
+  skipPaywallToday();
+  const born = pick.born || (await askBirthFirst(pick.id));
+  if (!born) return onboarding();
+  if (!BOARD.oldEnough(born)) {
+    setOAuthNotice(tr('Entrar con otra cuenta es desde los 13 años. Crea tu cuenta con un nombre y una contraseña: se queda en este equipo.'));
+    return onboarding();
+  }
+  const o = await startOAuth(pick.id, { intent: 'join', birth: born, country, keep });
+  if (o.ok && (await oauthEnter(o.session, o.pending))) return;
+  setOAuthNotice(oauthFailText(o)); // se dice dentro de la entrada
+  return onboarding();
+}
+
 export async function onboarding() {
   // Acaba de cerrar sesión en una cuenta en línea: primero "Inicia sesión" (con la flecha se crea una cuenta)
   const left = SYNC.enabled() ? justSignedOut() : null;
   if (left !== null) {
     skipPaywallToday();
     if (await signInFlow(left, { signedOut: true })) return;
+  }
+  // (v6.0.0) Aurora: la bienvenida animada (solo la primera vez) y la entrada con Google, Microsoft o
+  // Discord. «Crear cuenta con un nombre» abre el formulario de 2 pasos.
+  const entry = SYNC.enabled() && !migrated && providers().length > 0;
+  if (entry && !welcomeSeen() && !lastLogin()) { // el recorrido es solo para un equipo donde nadie ha entrado
+    if ((await welcomeTour()) === 'signin') {
+      skipPaywallToday();
+      if (await signInFlow()) return;
+      return onboarding();
+    }
+  }
+  if (entry) {
+    const e = await entryScreen();
+    if (e.kind === 'signin') {
+      skipPaywallToday();
+      if (await signInFlow()) return;
+      return onboarding();
+    }
+    if (e.kind === 'oauth') return joinWithOAuth({ id: e.id, born: '' }, state.profile.country || '', true);
   }
   // Si viene de la versión anterior conserva su animal; si es nuevo, uno al azar.
   const avatar = state.profile.nick && state.profile.avatar ? state.profile.avatar : makeNickname().avatar;
@@ -635,75 +781,213 @@ export async function onboarding() {
     oauthPick = { id, born };
     dlg.close('oauth');
   }
+  // (v6.0.0) AV-crear-cuenta y AV-crear-cuenta-2: el formulario en 2 pasos dentro de la misma ventana
+  // (nada de la validación cambia: «Crear cuenta» revisa todo otra vez al final).
+  const step1 = h('div', { class: 'pin-form gate-card onb-step', id: 'onbStep1' }, h('div', { class: 'onb__acc' }, ...acc.nodes1));
+  const step2 = h('div', { class: 'pin-form gate-card onb-step', id: 'onbStep2', hidden: true },
+    h('div', { class: 'onb__acc' }, ...acc.nodes2),
+    h('label', { class: 'onb__label', text: 'País o región' }),
+    countryPicker(country, (v) => { country = v; }));
+  // (AV-crear-cuenta-2) La segunda tarjeta: la sesión, lo que aceptas y el botón
+  const step2b = h('div', { class: 'pin-form gate-card onb-step', hidden: true }, keep.field, h('div', { id: 'onbHelp' }, consentLine()));
+  step1.append(acc.err);
+  const nextHint = h('p', { class: 'onb-next', id: 'onbNextHint', text: 'Sigue: fecha de nacimiento, correo y país' });
+  let step = 1;
+  const HEAD = {
+    1: { kicker: migrated ? '' : '¡Hola!', title: migrated ? '¡Tu app subió de nivel!' : 'Crea tu cuenta', sub: migrated ? '' : 'de estudio en FrostPom', art: () => gateArt('mint', companion('zorro-artico', { size: 118 })) },
+    2: { kicker: 'Paso 2 · tus datos', title: 'Casi listo', sub: '', art: () => gateArt('lavender', penguin('amor', { size: 120 })) },
+  };
+  // «Continuar» es también la palabra del reloj en pausa («Resume» en inglés): en los demás idiomas se usa la de «Seguir»
+  const nextLabel = () => (isSpanish ? 'Continuar' : tr('Seguir'));
+  function showStep(n, box) {
+    step = n;
+    step1.hidden = n !== 1;
+    step2.hidden = n !== 2;
+    step2b.hidden = n !== 2;
+    const quick = box.querySelector('.oauth');
+    if (quick) quick.hidden = n !== 1;
+    const swap = box.querySelector('.signin-switch');
+    if (swap) swap.hidden = n !== 1;
+    gateNotice('');
+    placeGateActions(); // el botón (Continuar o Crear cuenta) se muda a la tarjeta del paso que se ve
+    nextHint.hidden = n !== 1;
+    if (!acc.err.textContent) (n === 1 ? step1 : step2).append(acc.err);
+    const head = HEAD[n];
+    const k = box.querySelector('.gate-head__kicker');
+    if (k) { k.textContent = tr(head.kicker); k.hidden = !head.kicker; }
+    const ti = box.querySelector('#dlgTitle');
+    if (ti) ti.textContent = tr(head.title);
+    const sub = box.querySelector('.gate-head__sub');
+    if (sub) { sub.textContent = tr(head.sub); sub.hidden = !head.sub; }
+    const art = box.querySelector('.gate-art');
+    if (art) art.replaceChildren(head.art());
+    // Sin la entrada (sin cuenta en línea), la flecha solo existe en el paso 2, para volver al 1
+    const back = box.querySelector('#dlgBack');
+    if (back && !entry) back.hidden = n === 1;
+    const pill = box.querySelector('.gate-steps');
+    if (pill) { pill.dataset.step = String(n); pill.querySelector('b').textContent = isolateLtr(`${n} / 2`); }
+    const btn = box.querySelector('.dlg__actions [data-primary]');
+    if (btn && btn.firstChild) btn.firstChild.textContent = n === 1 ? nextLabel() : tr('Crear cuenta');
+  }
   const form = {
-    className: 'dlg--onb dlg--gate',
+    className: 'dlg--onb dlg--gate gate--create',
     dismissable: false,
-    title: migrated ? '¡Tu app subió de nivel!' : '¡Hola! Crea tu cuenta de estudio',
+    back: 'entry', // (en el paso 2 la flecha vuelve al paso 1; sin entrada, en el paso 1 se esconde)
+    kicker: HEAD[1].kicker,
+    title: HEAD[1].title,
+    sub: HEAD[1].sub,
+    art: HEAD[1].art(),
     body: [
-      h('div', { class: 'onb__mascot' }, penguin('saludo', { size: 104, label: 'Un pingüino te saluda' })),
       migrated ? h('p', { class: 'dlg__text', text: t('Trajimos tu progreso de la versión anterior: ya eres {rank} con {xp} XP.', { rank: r.name, xp: fmtInt(state.progress.xp) }) }) : null,
-      // (v4.9.0) Lo más rápido arriba: crear la cuenta con Google, Microsoft o Discord
-      SYNC.enabled() ? oauthButtons(pickOAuth, { after: 'o crea tu cuenta con un nombre y una contraseña' }) : null,
-      h('div', { class: 'onb__acc' }, ...acc.nodes),
-      h('p', { class: 'onb__label', text: 'Tu nacionalidad (opcional)' }),
-      countryPicker(country, (v) => { country = v; }),
-      keep.field,
+      SYNC.enabled() ? oauthButtons(pickOAuth, { lead: 'Continúa con', after: 'o con un nombre y una contraseña' }) : null,
+      step1,
+      step2,
+      step2b,
+    ],
+    footer: [
       // Cuentas en línea (v4.0): quien ya tiene cuenta entra con su correo desde aquí
       SYNC.enabled() && !migrated
         ? h('p', { class: 'signin-switch' }, h('button', { type: 'button', class: 'link-btn', id: 'toSignIn', onclick: () => dlg.close('signin') }, '¿Ya tienes cuenta? Inicia sesión'))
         : null,
-      consentLine(),
+      nextHint,
     ],
-    actions: [{ label: 'Crear cuenta', value: 'ok', variant: 'btn--gold btn--xl', primary: true, validate: async () => { accRec = await acc.validate(); return !!accRec; } }],
-    onOpen: () => {
+    actions: [{
+      label: nextLabel(), value: 'ok', variant: 'btn--gold btn--xl', primary: true,
+      validate: async (btn) => {
+        const box = btn.closest('.dlg__box');
+        if (step === 1) {
+          if (acc.validateStep1()) { showStep(2, box); const f = step2.querySelector('select, input'); if (f) f.focus(); }
+          return false;
+        }
+        accRec = await acc.validate();
+        // Si lo que falla es del paso 1 (por ejemplo, el nombre ya lo usa otra persona), se vuelve a él
+        if (!accRec && step1.contains(acc.err)) { showStep(1, box); acc.showError(); }
+        return !!accRec;
+      },
+    }],
+    onOpen: (d) => {
+      const box = d.querySelector('.dlg__box');
+      // «1 / 2» arriba a la derecha y la flecha del paso 2 vuelve al paso 1 (no a la entrada)
+      const top = box.querySelector('.gate-top');
+      if (top) top.append(h('span', { class: 'gate-steps', dataset: { step: '1' }, 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('b', { text: isolateLtr('1 / 2') })));
+      d.addEventListener('click', (ev) => {
+        if (step === 2 && ev.target.closest('#dlgBack')) { ev.stopPropagation(); ev.preventDefault(); showStep(1, box); acc.focus(); }
+      }, true);
+      showStep(step, box);
       const n = takeOAuthNotice(); // (v4.9.0) por qué no se pudo entrar con Google…
-      if (n) acc.setError(n); else acc.focus();
+      if (n) gateNotice(n);
+      acc.focus();
     },
   };
   let res;
+  let knownMail = ''; // (v6.0.0) ya tenía cuenta con este correo: se entra con él ya escrito
   for (;;) { // (v5.3.0) si vuelve del código del correo, la misma bienvenida (con lo escrito) se abre otra vez
     res = await openDialog(form);
-    if (res !== 'ok' || !accRec || (await confirmEmailStep(acc, accRec))) break;
+    if (res !== 'ok' || !accRec) break;
+    const typed = accRec.email || '';
+    if (await confirmEmailStep(acc, accRec, () => { res = 'signin'; knownMail = typed; })) break;
     accRec = null;
+    if (res === 'signin') break;
   }
+  if (res === 'entry') return onboarding();
   if (res === 'signin') {
     skipPaywallToday();
-    if (await signInFlow()) return; // entró con su cuenta y trajo su progreso
+    if (await signInFlow(knownMail)) return; // entró con su cuenta y trajo su progreso
     return onboarding(); // tocó la flecha para volver
   }
-  if (res === 'oauth' && oauthPick) {
-    skipPaywallToday();
-    // La edad va ANTES de salir a Google (las cuentas en línea son desde los 13 años)
-    const born = oauthPick.born || (await askBirthFirst(oauthPick.id));
-    if (!born) return onboarding();
-    if (!BOARD.oldEnough(born)) {
-      setOAuthNotice(tr('Entrar con otra cuenta es desde los 13 años. Crea tu cuenta con un nombre y una contraseña: se queda en este equipo.'));
-      return onboarding();
-    }
-    const o = await startOAuth(oauthPick.id, { intent: 'join', birth: born, country, keep: keep.box.checked });
-    if (o.ok && (await oauthEnter(o.session, o.pending))) return;
-    setOAuthNotice(oauthFailText(o)); // se dice dentro de la bienvenida
-    return onboarding();
-  }
+  if (res === 'oauth' && oauthPick) return joinWithOAuth(oauthPick, country, keep.box.checked);
   if (res !== 'ok' || !accRec) return onboarding();
   skipPaywallToday();
-  // La cuenta se guarda YA: si la app se cierra en el paso de la foto, no se pierde nada.
-  mutate((s) => {
-    s.profile.nick = accRec.username;
-    s.account = accRec;
-    s.profile.avatar = avatar;
-    s.profile.onboarded = true;
-    s.profile.country = country;
-  });
-  markUnlocked();
-  if (keep.box.checked) await rememberDevice();
-  if (accRec.online) afterOnlineCreated(acc.session()); // cuenta en línea: guarda la sesión y sube el progreso
-  else if (accRec.email && !accRec.cloudPending) linkEmailQuietly(accRec.email);
+  if (CLOUD.isConfigured() && accRec.birth && !BOARD.oldEnough(accRec.birth) && (await localAccountNote()) === 'back') { accRec = null; return onboarding(); }
+  // (v6.0.0) AN-exito: mientras se termina de guardar, la carga con Zorrito; después, «¡Cuenta creada!»
+  const finishing = (async () => {
+    // La cuenta se guarda YA: si la app se cierra en el paso de la foto, no se pierde nada.
+    mutate((s) => {
+      s.profile.nick = accRec.username;
+      s.account = accRec;
+      s.profile.avatar = avatar;
+      s.profile.onboarded = true;
+      s.profile.country = country;
+    });
+    markUnlocked();
+    if (keep.box.checked) await rememberDevice();
+    if (accRec.online) afterOnlineCreated(acc.session()); // cuenta en línea: guarda la sesión y sube el progreso
+    else if (accRec.email && !accRec.cloudPending) linkEmailQuietly(accRec.email);
+  })();
+  await accountCreated(accRec.username, finishing);
   const photo = await photoStep(accRec.username, avatar);
   if (photo) {
     mutate((s) => { s.profile.photo = photo; });
     toast('¡Foto de perfil lista!', 'good', { icon: pic('foto', 24) });
   }
+}
+
+/**
+ * (v6.0.0) AN-exito: «Creando tu cuenta… · Guardando tu progreso… · Preparando a Zorrito…» mientras
+ * termina `work` (lo que de verdad falta guardar), y después el check dorado, «¡Cuenta creada!» y
+ * «Empezar». Los mensajes cambian cada 1,15 s; si el trabajo termina antes, se ve al menos el primero.
+ */
+async function accountCreated(username, work) {
+  const steps = ['Creando tu cuenta', 'Guardando tu progreso', 'Preparando a tu compañero'];
+  const line = h('p', { class: 'exito__line', 'aria-live': 'polite' }, h('span', { class: 'exito__text', text: steps[0] }), h('span', { class: 'exito__dots', 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('i', {})));
+  const bar = h('span', { class: 'exito__bar', 'aria-hidden': 'true' }, h('i', {}));
+  const loading = h('div', { class: 'exito__loading' },
+    h('span', { class: 'exito__ring', 'aria-hidden': 'true' }, h('span', { class: 'exito__arc' }), h('span', { class: 'exito__pet' }, companion('zorro-artico', { size: 96 }))),
+    line, bar);
+  const done = h('div', { class: 'exito__done', hidden: true },
+    h('span', { class: 'exito__check', 'aria-hidden': 'true' }, svgCheck()),
+    h('h2', { class: 'rankup__name exito__title', id: 'dlgTitle', text: '¡Cuenta creada!' }),
+    h('p', { class: 'rankup__tagline', text: t('Bienvenido a FrostPom, {name}', { name: username }) }),
+    h('span', { class: 'exito__pets', 'aria-hidden': 'true' }, companion('zorro-artico', { size: 64 })));
+  await openDialog({
+    className: 'dlg--rankup dlg--exito',
+    dismissable: false,
+    body: [h('div', { class: 'exito' }, loading, done)],
+    actions: [{ label: 'Empezar', value: 'ok', variant: 'btn--gold btn--xl', primary: true }],
+    onOpen: async (d) => {
+      const btn = d.querySelector('[data-primary]');
+      btn.hidden = true;
+      const calm = FX.motionOff();
+      let n = 0;
+      const tick = setInterval(() => {
+        n = Math.min(steps.length - 1, n + 1);
+        line.firstChild.textContent = tr(steps[n]);
+      }, 1150);
+      await Promise.all([work.catch(() => {}), new Promise((res) => setTimeout(res, calm ? 300 : 1200))]);
+      clearInterval(tick);
+      loading.hidden = true;
+      done.hidden = false;
+      FX.sfx.achievement();
+      FX.buzz([30, 40, 70]);
+      btn.hidden = false;
+      btn.focus();
+    },
+  });
+}
+
+const svgCheck = () => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 64 64');
+  s.setAttribute('focusable', 'false');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', 'M18 33l10 10 19-21');
+  p.setAttribute('class', 'exito__tick');
+  s.append(p);
+  return s;
+};
+
+/** (Aurora, AV-cuenta-local) Menos de 13 años: la cuenta vive solo en este dispositivo, y se dice antes de empezar. */
+function localAccountNote() {
+  return openDialog({
+    className: 'dlg--onb dlg--gate gate--center',
+    dismissable: false,
+    title: 'Tu cuenta se queda aquí',
+    sub: 'Como tienes menos de 13 años, tu progreso se guarda solo en este dispositivo.',
+    art: gateHello('¡Hola!'),
+    body: [h('div', { class: 'pin-form gate-card' }, h('p', { class: 'acc-hint', text: 'Si cambias de teléfono o borras la app, el progreso no se puede recuperar.' }))],
+    footer: h('p', { class: 'signin-switch' }, h('button', { type: 'button', class: 'link-btn', onclick: () => dlg.close('back') }, 'Volver')),
+    actions: [{ label: 'Empezar a estudiar', value: 'ok', variant: 'btn--gold', primary: true }],
+  });
 }
 
 /** (v4.9.0) Antes de crear la cuenta con Google…: el mes y el año (la misma pregunta neutra del registro). */
@@ -714,15 +998,17 @@ async function askBirthFirst(provider) {
   const err = h('p', { class: 'form-error', role: 'alert' });
   let born = '';
   const res = await openDialog({
-    className: 'dlg--onb dlg--gate',
+    className: 'dlg--onb dlg--gate gate--center',
     dismissable: false,
     back: 'back',
     title: '¿Cuándo naciste?',
+    sub: t('Lo pedimos una sola vez para cuidar tu cuenta antes de conectar con {name}.', { name: providerLabel(provider) }),
+    art: gateHello('Una vez'),
+    footer: h('p', { class: 'signin-switch' }, h('button', { type: 'button', class: 'link-btn', onclick: () => dlg.close('back') }, 'Volver')),
     body: [
-      h('p', { class: 'dlg__text', text: t('Antes de seguir con {name}, cuéntanos el mes y el año en que naciste.', { name: providerLabel(provider) }) }),
-      birth.nodes, guardian.node, err,
+      h('div', { class: 'pin-form gate-card' }, birth.nodes, guardian.node, err),
     ],
-    actions: [{ label: 'Seguir', value: 'ok', variant: 'btn--gold', primary: true, validate: () => {
+    actions: [{ label: t('Continuar con {name}', { name: providerLabel(provider) }), value: 'ok', variant: 'btn--gold', primary: true, validate: () => {
       born = birth.value();
       if (!born) { err.textContent = tr('Elige el mes y el año en que naciste.'); return false; }
       if (!guardian.ok(born)) { err.textContent = tr(GUARDIAN_MISSING); guardian.focus(); return false; }
@@ -732,40 +1018,58 @@ async function askBirthFirst(provider) {
   return res === 'ok' ? born : '';
 }
 
-/** Paso 2 del registro: foto de perfil opcional. Devuelve la foto (data URL) o null. */
+/** Paso 2 del registro: foto de perfil opcional. Devuelve la foto (data URL) o null.
+ *  (v6.0.0) AV-foto: el círculo grande con la cámara, «Mi foto» / «Mi compañero» y «Guardar y empezar». */
 function photoStep(username, avatar) {
   let crop = null;
-  const stage = h('div', { class: 'onb-photo__stage' }, h('span', { class: 'avatar avatar--hero' }, avatarPic(avatar, 128)));
+  const face = () => h('span', { class: 'avatar avatar--hero' }, avatarPic(avatar, 168));
+  const stage = h('div', { class: 'onb-photo__stage' }, face());
   const err = h('p', { class: 'form-error', role: 'alert' });
-  const pickBtn = h('button', { type: 'button', class: 'btn btn--paper', id: 'onbPhotoBtn', onclick: async () => {
+  const hint = h('p', { class: 'dlg__note onb-photo__hint', text: 'Si prefieres no subir una foto, te acompañará este animal. Puedes cambiarla cuando quieras en tu perfil.' });
+  const choose = async () => {
     err.textContent = '';
     const got = await chooseAndLoad();
     if (!got) return;
     if (got.error) { err.textContent = got.error; return; }
     if (crop) crop.close();
     crop = photoCropper(got.bmp, { id: 'onbZoom' });
-    stage.replaceChildren(crop.el);
-    hint.textContent = tr('Arrastra la foto para encuadrarla y usa el zoom si hace falta.');
-    pickBtn.replaceChildren(pic('foto', 22), tr('Elegir otra foto'));
+    stage.replaceChildren(crop.el, cam);
+    hint.textContent = tr('Arrastra para encuadrar y usa el zoom. Puedes cambiarla cuando quieras en Perfil.');
+    pickBtn.replaceChildren(icon('camera', 18), tr('Elegir otra foto'));
+    setMode('photo');
     crop.focus();
-  } }, pic('foto', 22), 'Elegir una foto');
-  const hint = h('p', { class: 'dlg__text onb-photo__hint', text: 'Si prefieres no subir una foto, te acompañará este animal. Puedes cambiarla cuando quieras en tu perfil.' });
+  };
+  const cam = h('button', { type: 'button', class: 'onb-photo__cam', 'aria-label': tr('Elegir una foto'), title: tr('Elegir una foto'), onclick: choose }, icon('camera', 22));
+  stage.append(cam);
+  const pickBtn = h('button', { type: 'button', class: 'btn btn--paper onb-photo__opt', id: 'onbPhotoBtn', 'aria-pressed': 'false', onclick: choose }, icon('camera', 18), 'Mi foto');
+  const compBtn = h('button', { type: 'button', class: 'btn btn--paper onb-photo__opt', id: 'onbPhotoComp', 'aria-pressed': 'true', onclick: () => {
+    if (crop) { crop.close(); crop = null; }
+    stage.replaceChildren(face(), cam);
+    pickBtn.replaceChildren(icon('camera', 18), tr('Mi foto'));
+    err.textContent = '';
+    setMode('comp');
+  } }, h('span', { class: 'onb-photo__mini' }, avatarPic(avatar, 22)), 'Mi compañero');
+  function setMode(m) {
+    pickBtn.setAttribute('aria-pressed', String(m === 'photo'));
+    compBtn.setAttribute('aria-pressed', String(m === 'comp'));
+  }
   let result = null;
   return openDialog({
-    className: 'dlg--onb dlg--onb-photo dlg--gate',
-    title: t('¡Bienvenido, {name}! Ponle cara a tu perfil', { name: username }),
+    className: 'dlg--onb dlg--onb-photo dlg--gate gate--photo',
+    kicker: t('¡Bienvenido, {name}!', { name: username }),
+    title: 'Ponle cara a tu perfil',
+    topAction: { label: tr('Ahora no'), value: 'skip' },
     body: [
-      stage, hint,
-      h('div', { class: 'btn-row onb-photo__pick' }, pickBtn),
+      stage,
+      h('div', { class: 'onb-photo__pick', role: 'group', 'aria-label': tr('Cómo te ven en tu perfil') }, pickBtn, compBtn),
       err,
-      h('p', { class: 'dlg__note', text: 'La foto se queda solo en este dispositivo.' }),
     ],
+    footer: h('div', { class: 'onb-photo__foot' }, hint, h('p', { class: 'dlg__note onb-photo__hint', text: 'La foto se queda solo en este dispositivo.' })),
     actions: [
-      { label: 'Ahora no', value: 'skip' },
       {
-        label: 'Guardar foto', value: 'ok', variant: 'btn--gold', primary: true,
+        label: 'Guardar y empezar', value: 'ok', variant: 'btn--gold', primary: true,
         validate: () => {
-          if (!crop) { err.textContent = tr('Primero elige una foto, o toca «Ahora no».'); pickBtn.focus(); return false; }
+          if (!crop) { result = null; return true; } // con tu compañero: se empieza sin foto
           result = crop.toDataURL();
           if (!result) err.textContent = tr('No pudimos guardar esa foto. Prueba con otra.');
           return !!result;
@@ -811,17 +1115,17 @@ export async function emailFlow() {
   const err = h('p', { class: 'form-error', role: 'alert' });
   let saved = '';
   const res = await openDialog({
-    title: cur ? 'Cambiar correo de recuperación' : 'Agregar correo de recuperación',
+    title: 'Correo de recuperación',
     body: [
-      h('p', { class: 'dlg__text', text: 'Si olvidas la contraseña, te enviaremos un código a este correo.' }),
-      h('label', { class: 'pin-label', for: 'mailNew', text: 'Correo' }), mail,
+      h('p', { class: 'dlg__text', text: 'Lo usamos solo para que recuperes tu cuenta si olvidas la contraseña. Te mandaremos un código para confirmarlo.' }),
+      h('label', { class: 'pin-label', for: 'mailNew', text: 'Tu correo' }), mail,
       h('label', { class: 'pin-label', for: 'mailPass', text: 'Tu contraseña actual' }), pass,
       err,
     ],
     actions: [
       { label: 'Cancelar', value: 'cancel' },
       {
-        label: 'Guardar correo', value: 'ok', variant: 'btn--gold', primary: true,
+        label: 'Guardar', value: 'ok', variant: 'btn--gold', primary: true,
         validate: async () => {
           const e = CLOUD.cleanEmail(mail.value);
           if (!e) { err.textContent = tr('Revisa el correo: parece que está mal escrito.'); mail.focus(); return false; }
@@ -867,10 +1171,11 @@ async function forgotPasswordFlow() {
   const mail = h('input', { type: 'email', class: 'acc-input', id: 'fpMail', maxlength: '254', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email' });
   const err1 = h('p', { class: 'form-error', role: 'alert' });
   const step1 = await openDialog({
-    className: 'dlg--onb dlg--gate',
-    title: 'Recuperar contraseña',
+    className: 'dlg--onb dlg--gate gate--center',
+    title: 'Recupera tu contraseña',
+    sub: t('Escribe el correo de tu cuenta ({mail}) y te enviaremos un código.', { mail: CLOUD.maskEmail(acc.email) }),
+    art: gateHello('Te ayudo'),
     body: [
-      h('p', { class: 'dlg__text', text: t('Escribe el correo de tu cuenta ({mail}) y te enviaremos un código.', { mail: CLOUD.maskEmail(acc.email) }) }),
       h('form', { class: 'pin-form', onsubmit: (e) => { e.preventDefault(); $('[data-primary]', dlg).click(); } },
         h('label', { class: 'pin-label', for: 'fpMail', text: 'Correo' }), mail, err1,
         h('button', { type: 'submit', hidden: true, tabindex: '-1' })),
@@ -897,74 +1202,35 @@ async function forgotPasswordFlow() {
   if (step1 !== 'ok') return false;
   if (!acc.emailLinked) mutate((s) => { s.account.emailLinked = true; });
 
-  // Paso 2: código + contraseña nueva
-  const code = h('input', { type: 'text', class: 'acc-input acc-input--code', id: 'fpCode', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10', spellcheck: 'false', placeholder: '123456' });
-  const p1 = h('input', { type: 'password', class: 'acc-input', id: 'fpPass1', maxlength: '64', autocomplete: 'new-password' });
-  const p2 = h('input', { type: 'password', class: 'acc-input', id: 'fpPass2', maxlength: '64', autocomplete: 'new-password' });
-  const err2 = h('p', { class: 'form-error', role: 'alert' });
-  const keep = keepSignedInField('fpKeep');
-  let wait = 60;
-  const resend = h('button', { type: 'button', class: 'link-btn', disabled: true, onclick: async () => {
-    if (wait > 0) return;
-    err2.textContent = tr('Enviando…');
-    try { await CLOUD.sendRecoveryCode(acc.email); err2.textContent = tr('Te enviamos un código nuevo.'); startTimer(); } catch (x) { err2.textContent = CLOUD.errorText(x); }
-  } }, 'Reenviar código');
-  let timer = 0;
-  function startTimer() {
-    wait = 60; resend.disabled = true;
-    clearInterval(timer);
-    timer = setInterval(() => {
-      wait -= 1;
-      resend.textContent = wait > 0 ? t('Reenviar código ({n} s)', { n: wait }) : tr('Reenviar código');
-      if (wait <= 0) { resend.disabled = false; clearInterval(timer); }
-    }, 1000);
-  }
-  startTimer();
-  let rec = null;
-  const step2 = await openDialog({
-    className: 'dlg--onb dlg--gate',
-    dismissable: false,
-    title: 'Revisa tu correo',
-    body: [
-      h('p', { class: 'dlg__text', text: t('Enviamos un código a {mail}. Si no aparece, mira en spam.', { mail: CLOUD.maskEmail(acc.email) }) }),
-      h('form', { class: 'pin-form', onsubmit: (e) => { e.preventDefault(); $('[data-primary]', dlg).click(); } },
-        h('label', { class: 'pin-label', for: 'fpCode', text: 'Código' }), code,
-        h('label', { class: 'pin-label', for: 'fpPass1', text: 'Contraseña nueva' }), p1,
-        h('p', { class: 'acc-hint', text: 'Mínimo 8 caracteres, con letras y números.' }),
-        h('label', { class: 'pin-label', for: 'fpPass2', text: 'Repite la contraseña' }), p2,
-        err2, keep.field,
-        h('button', { type: 'submit', hidden: true, tabindex: '-1' })),
-      h('p', { class: 'dlg__note' }, resend),
-    ],
-    actions: [
-      { label: 'Cancelar', value: 'back' },
-      {
-        label: 'Guardar contraseña', value: 'ok', variant: 'btn--gold', primary: true,
-        validate: async () => {
-          const problem = newPasswordError(p1.value, p2.value, acc.username);
-          if (problem) { err2.textContent = problem; p1.focus(); return false; }
-          err2.textContent = tr('Comprobando…');
-          try {
-            const ses = await CLOUD.verifyRecoveryCode(acc.email, code.value, { keep: BOARD.enabled() || isOnline() });
-            if (isOnline() && ses && typeof ses === 'object') {
-              // Cuenta en línea: la contraseña nueva también sirve para entrar desde otros equipos
-              await CLOUD.updatePassword(ses.access, p1.value);
-              await BOARD.adoptSession(ses);
-            } else adoptEmailSession(ses); // con el ranking global: tu lugar queda en la cuenta con correo
-          } catch (x) { err2.textContent = CLOUD.errorText(x); code.focus(); return false; }
-          try { rec = await SEC.hashPassword(p1.value); return true; } catch (x) { err2.textContent = x.message; return false; }
-        },
-      },
-    ],
-    onOpen: () => code.focus(),
+  // Paso 2: el código. Paso 3: la contraseña nueva. (js/ui/recover.js)
+  const step2 = await codeStep({
+    email: acc.email, id: 'fpCode',
+    info: '¿No llega? Revisa las carpetas de spam o promociones. El código vence a los pocos minutos.',
+    send: () => CLOUD.sendRecoveryCode(acc.email),
+    verify: (code) => CLOUD.verifyRecoveryCode(acc.email, code, { keep: BOARD.enabled() || isOnline() }),
   });
-  clearInterval(timer);
-  if (step2 !== 'ok' || !rec) return false;
+  if (!step2) return false;
+  const ses = step2.value;
+  const keep = keepSignedInField('fpKeep');
+  let rec = null;
+  const pass = await passwordStep({
+    who: acc.username, id: 'fpPass', extra: keep.field,
+    check: (a, b) => newPasswordError(a, b, acc.username),
+    save: async (value) => {
+      if (isOnline() && ses && typeof ses === 'object') {
+        // Cuenta en línea: la contraseña nueva también sirve para entrar desde otros equipos
+        await CLOUD.updatePassword(ses.access, value);
+        await BOARD.adoptSession(ses);
+      } else adoptEmailSession(ses); // con el ranking global: tu lugar queda en la cuenta con correo
+      rec = await SEC.hashPassword(value);
+    },
+  });
+  if (!pass || !rec) return false;
   mutate((s) => { s.account = { ...keepEmail(s.account), username: s.account.username, ...rec }; });
   store.saveGuard({ fails: 0, lockedUntil: 0 });
   store.clearRemember();
   markUnlocked();
   if (keep.box.checked) await rememberDevice();
-  toast('¡Listo! Tu contraseña nueva ya funciona.', 'good');
+  await readyStep({ online: isOnline() });
   return true;
 }

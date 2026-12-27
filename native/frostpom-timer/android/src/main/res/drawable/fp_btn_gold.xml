@@ -3,7 +3,7 @@
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#26000000">
     <item>
         <shape android:shape="oval">
-            <solid android:color="#FFFFC531" />
+            <solid android:color="#FFFFE6AE" />
         </shape>
     </item>
 </ripple>

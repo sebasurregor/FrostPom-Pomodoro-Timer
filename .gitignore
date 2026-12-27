@@ -2,6 +2,10 @@ node_modules/
 __pycache__/
 # Pruebas visuales (v4.3.3): lo que cambió en la última corrida (las fotos aprobadas sí se suben)
 tests/visual/out/
+# La web empaquetada para publicar (npm run publicar)
+dist/
+# Registro que deja Chrome al hacer pruebas
+debug.log
 # App de Android (v4.1)
 www/
 *.jks
@@ -19,3 +23,12 @@ native/frostpom-timer/android/.gradle/
 .agents/
 .mcp.json
 skills-lock.json
+
+# Rediseño Aurora Editorial (v6.0.0): el paquete de diseño se queda solo en este computador.
+# No se sube a GitHub (GitHub Pages lo publicaría) ni entra en la app de Android (tools/app-www.mjs).
+docs/rediseno-aurora/
+# Capturas del rediseño (tests/capturas_aurora.py): antes y después
+capturas/
+
+# Pruebas de Codex (QA de vistas): reportes, capturas y scripts. Se quedan solo en este computador.
+qa-codex/

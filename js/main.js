@@ -16,7 +16,8 @@ import { toast, dlg } from './ui/feedback.js';
 import { state, store, session, prefs, configure, reloadFromStore, mutate, today } from './ui/context.js';
 import { play } from './ui/celebrations.js';
 import { checkStreak } from './ui/streak.js';
-import { bindAds, bootAds } from './ui/ads-ui.js';
+import { bindAds, bootAds, openingAd } from './ui/ads-ui.js';
+import { bindChest } from './ui/chest.js';
 import { bindGems, bootGems } from './ui/gems-ui.js'; // (v4.8.0) "¿Necesitas más gemas?" y los paquetes de gemas
 import { renderHUD, renderPole, updatePhase, bindHUD } from './ui/hud.js';
 import { startChatter } from './ui/scenery.js';
@@ -36,9 +37,12 @@ import { resumeOAuth } from './ui/oauth-ui.js';
 import { t, translateDom, isSpanish } from './i18n.js';
 import { applyTheme } from './ui/theme.js';
 import { mountGateSnow } from './ui/gate-snow.js';
+import { mountGateNight } from './ui/night.js';
 import { initSheets, renderSheetTiles } from './ui/sheets.js';
 import { initPip } from './ui/pip.js';
 import { bootBoard } from './ui/board-ui.js';
+import { openVault } from './board.js';
+import { secureBox } from './native.js';
 import { bootCloud } from './ui/cloud-ui.js';
 import { bootLive } from './ui/live.js';
 import { initNative, isNative } from './ui/native-ui.js';
@@ -87,10 +91,14 @@ function route(fromUser) {
   currentRoute = r;
   for (const v of $$('.view')) v.hidden = v.dataset.view !== r;
   const tabRoute = r === 'ajustes' ? 'perfil' : r; // Ajustes vive dentro de Perfil
-  for (const t of $$('.tab')) {
-    if (t.dataset.route === tabRoute) t.setAttribute('aria-current', 'page');
-    else t.removeAttribute('aria-current');
-  }
+  const nav = $('.tabs');
+  $$('.tab').forEach((t, i) => {
+    if (t.dataset.route !== tabRoute) { t.removeAttribute('aria-current'); return; }
+    t.setAttribute('aria-current', 'page');
+    nav.style.setProperty('--tab', String(i)); // la lente viaja hasta aquí
+  });
+  // Al abrir la app la lente aparece en su sitio; desde el primer cambio, viaja
+  if (fromUser) nav.classList.add('is-live');
   document.body.dataset.route = r;
   VIEWS[r]();
   renderSheetTiles();
@@ -258,9 +266,31 @@ async function greet() {
   if (!store.persistent) toast('Este navegador no permite guardar datos: tu progreso se perderá al cerrar.', 'warn', { ms: 7000 });
 }
 
+/** (QA-010) Términos, Privacidad, Normas y Eliminar cuenta tienen versión en español y en inglés (#english).
+ * Con la app en cualquier idioma que no sea español, los enlaces abren directo la versión en inglés. */
+const legalHref = (page) => (isSpanish ? page : `${page.split('#')[0]}#english`);
+function legalInLanguage() {
+  if (isSpanish) return;
+  document.querySelectorAll('a[data-page]').forEach((a) => a.setAttribute('href', legalHref(a.dataset.page)));
+  // Los enlaces que se crean después (en las ventanas): se ajustan al tocarlos, antes de abrirse
+  document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('a[data-page]') : null;
+    if (a) a.setAttribute('href', legalHref(a.dataset.page));
+  }, true);
+}
+
+/** Corre algo cuando la página terminó de cargar y hay un respiro (como mucho, 4 s después). */
+function afterLoad(fn) {
+  const soon = () => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
+  if (document.readyState === 'complete') soon();
+  else window.addEventListener('load', soon, { once: true });
+}
+
 function boot() {
   initPerf(); // (v5.1.0) modo liviano en celulares modestos (antes de armar el paisaje y la nieve)
   translateDom(); // textos fijos del HTML en el idioma elegido (antes de pintar)
+  legalInLanguage(); // (QA-010) las páginas legales se abren en su versión en inglés si la app no está en español
+  mountGateNight(); // (Fase 8b) la aurora viva y las estrellas de la entrada, debajo de la nieve
   mountGateSnow(); // nevada suave de la pantalla de entrada
   watchTyping(); // en el celular, el paisaje se queda quieto mientras escribes
   initSheets(); // (v4.3) en el celular, varias secciones se abren como ventana
@@ -271,12 +301,13 @@ function boot() {
   updatePhase();
   setInterval(() => { updatePhase(); checkNewDay(); checkSeason(); checkPet(); }, 60 * 1000);
   startChatter(() => session.running && session.state.mode === 'study');
-  for (const bind of [bindPremium, bindSound, bindReminders, bindFocus, bindProgress, bindActivity, bindProfile, bindRanking, bindSettings, bindFeeding, bindAds, bindGems, bindGlobal]) bind();
+  for (const bind of [bindPremium, bindSound, bindReminders, bindFocus, bindProgress, bindActivity, bindProfile, bindRanking, bindSettings, bindFeeding, bindAds, bindChest, bindGems, bindGlobal]) bind();
   initPip(); // (v4.4.1) "Siempre encima" (solo donde el navegador lo permite)
   renderAll();
   route(false);
   setInterval(tick, 250);
   setInterval(checkReminder, 20 * 1000);
+  const openedBusy = session.running || session.isDue();
   if (session.isDue()) onDue();
   checkNewDay();
   // Cuentas en línea (v4.0) primero: si hay progreso más nuevo en la nube, se trae antes del ranking.
@@ -285,8 +316,11 @@ function boot() {
   // (v4.9.0) El reloj en vivo y la revisión de Premium arrancan en paralelo: antes el ranking, Premium
   // y los anuncios esperaban a que el reloj terminara de hablar con el servidor (varias idas y vueltas
   // seguidas; con internet del celular eran segundos).
+  // (v6.0.0) En Android, a veces sale antes un anuncio corto encima de la pantalla de carga (js/ads.js).
+  // La entrada y sus ventanas esperan a que se cierre. Casi siempre es null y no se espera nada.
+  const ad = openingAd(openedBusy, () => !session.running);
   let premiumReady = null;
-  Promise.resolve(greet()).then(bootCloud).then(() => {
+  Promise.resolve(ad ? ad.catch(() => {}).then(greet) : greet()).then(bootCloud).then(() => {
     bootLive().catch(() => {});
     premiumReady = bootPlayPremium().catch(() => {});
     return renameIfBlocked().catch(() => {});
@@ -302,8 +336,21 @@ function boot() {
   });
   syncStorePremium(); // con cobro real: Premium sigue a la suscripción de Microsoft Store
   hintReducedMotion();
-  registerServiceWorker();
-  document.documentElement.classList.add('is-ready');
+  // La copia para usar sin conexión (5 MB) se guarda cuando la app ya está quieta: así no le quita internet
+  // ni procesador a los primeros toques
+  afterLoad(registerServiceWorker);
+  // La pantalla de carga ya cumplió: se va del todo (si no, su barra seguía animándose escondida)
+  const open = () => {
+    document.documentElement.classList.add('is-ready');
+    setTimeout(() => $('#bootLoad')?.remove(), 400);
+  };
+  if (ad) {
+    $('#bootLoad').style.pointerEvents = 'auto'; // lo de abajo todavía no se ve: que no se toque a ciegas
+    ad.catch(() => {}).then(open);
+  } else open();
 }
 
+// (v6.0.0) En Android, la sesión de la cuenta está cifrada con el Keystore: se abre antes de arrancar
+// (en la web no se espera nada). Si algo falla, la app arranca igual.
+if (isNative()) await secureBox('session').then(openVault).catch(() => false);
 boot();

@@ -70,7 +70,27 @@ export function renderShopBtn() {
   const label = st.dead ? t('Tienda: {pet} se murió de hambre. Revívelo con gemas', { pet: petLabel() }) : tr('Tienda: dale de comer a tu compañero');
   $('#shopBtn').setAttribute('aria-label', label);
   $('#shopBtn').title = label;
+  renderPetNotice(st);
   if (trayOpen()) renderTray();
+}
+
+/** (Aurora, COM-03 y COM-04) El aviso debajo del reproductor: tiene hambre, o se quedó sin comida. */
+function renderPetNotice(st) {
+  const box = $('#petNotice');
+  const show = st.dead || st.fullness < 25;
+  box.hidden = !show;
+  if (!show) return;
+  const pet = capital(petLabel());
+  const key = `${st.dead}|${P.currentPetId(state)}`;
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    $('#petNoticeArt').replaceChildren(st.dead
+      ? h('img', { src: 'assets/sprites/tumba.webp', width: '36', height: '36', alt: '', decoding: 'async' })
+      : h('img', { src: P.FOODS[0].img, width: '36', height: '36', alt: '', decoding: 'async' }));
+  }
+  $('#petNoticeTitle').textContent = st.dead ? t('{pet} se quedó sin comida', { pet }) : t('{pet} tiene hambre · {n} %', { pet, n: Math.round(st.fullness) });
+  $('#petNoticeSub').textContent = tr(st.dead ? 'Tócalo para revivirlo con gemas' : 'Dale algo de la bandeja');
+  $('#petNoticeBtn').textContent = tr(st.dead ? 'Revivir' : 'Bandeja');
 }
 
 /** (v4.3) Tus compañeros desbloqueados, para cambiar de compañero desde la tienda. */
@@ -122,6 +142,12 @@ export function renderTray() {
   const isFull = full >= P.FULL_AT;
   const label = petLabel(petId);
   renderPetPicker(petId);
+  tray().classList.toggle('is-dead', !!st.dead);
+  $('#trayFace').replaceChildren(st.dead
+    ? h('img', { src: 'assets/sprites/tumba.webp', width: '120', height: '120', alt: '', decoding: 'async' })
+    : companion(petId, { size: 60 }));
+  $('#trayName').textContent = P.petName(state, petId) || P.PETS[petId].name;
+  $('#trayRename').textContent = tr(P.petName(state, petId) ? 'Cambiar nombre' : 'Ponerle nombre');
   $('#h-tray').textContent = st.dead ? t('Revive a {pet}', { pet: label }) : t('Dale de comer a {pet}', { pet: label });
   $('#trayNameBtn').setAttribute('aria-label', P.petName(state, petId) ? tr('Cambiar el nombre de tu compañero') : tr('Ponle nombre a tu compañero'));
   $('#trayPct').textContent = `${pct} %`;
@@ -133,6 +159,9 @@ export function renderTray() {
   // Se murió: la tumba y el botón para revivirlo (la comida no se muestra)
   $('#trayRevive').hidden = !st.dead;
   $('#trayFoods').hidden = st.dead;
+  $('#trayRename').hidden = st.dead;
+  $('#trayLater').hidden = !st.dead;
+  $('#trayActions').hidden = st.dead && state.progress.gems >= P.REVIVE_COST;
   renderTrayAds(st); // (v4.5.3) "+10 gemas" y "revivir con anuncios" (solo en Android, 13+)
   if (st.dead) {
     const missing = P.REVIVE_COST - state.progress.gems;
@@ -142,6 +171,8 @@ export function renderTray() {
     $('#reviveNote').textContent = missing > 0
       ? t('Te faltan {n} gemas. Las ganas estudiando y con las misiones.', { n: missing })
       : t('Vuelve con la barriguita a la mitad ({n} %).', { n: P.REVIVE_FULLNESS });
+    $('#trayHave').replaceChildren(`${tr('Tienes')} `, pic('gema', 16), ` ${fmtInt(state.progress.gems)}`,
+      ...(missing > 0 ? [' · ', h('span', { class: 'tray-revive__missing', text: t('te faltan {n} gemas', { n: missing }) })] : []));
     $('#trayFoods').replaceChildren();
     return;
   }
@@ -163,7 +194,8 @@ export function renderTray() {
       },
       fav ? h('span', { class: 'tray-food__fav', 'aria-hidden': 'true', text: '★' }) : null,
       h('img', { class: 'tray-food__img', src: f.img, alt: '', width: '52', height: '52', draggable: 'false', decoding: 'async' }),
-      h('span', { class: 'tray-food__price', 'aria-hidden': 'true' }, String(f.cost), pic('gema', 14))));
+      h('span', { class: 'tray-food__name', 'aria-hidden': 'true', text: f.name }),
+      h('span', { class: 'tray-food__price', 'aria-hidden': 'true' }, pic('gema', 14), String(f.cost))));
   }));
 }
 
@@ -308,24 +340,21 @@ export async function nameFlow() {
     autocomplete: 'off', spellcheck: 'false', value: P.petName(state, petId), placeholder: tr('Por ejemplo: Copito'),
   });
   const err = h('p', { class: 'form-error', role: 'alert' });
-  const preview = h('span', { class: 'nametag nametag--preview', 'aria-hidden': 'true' });
-  const showPreview = () => {
-    const c = P.checkPetName(input.value);
-    preview.textContent = c.ok && c.value ? c.value : input.value.trim() || '…';
-  };
-  input.addEventListener('input', () => { err.textContent = ''; showPreview(); });
-  showPreview();
+  input.addEventListener('input', () => { err.textContent = ''; });
   let value = '';
   const res = await openDialog({
+    className: 'dlg--name',
     title: 'Ponle nombre a tu compañero',
     body: [
-      h('p', { class: 'dlg__text', text: t('Aparece en una etiqueta encima de {pet}. Solo lo ves tú.', { pet: petLabel(petId) }) }),
-      h('div', { class: 'name-preview' }, preview),
-      h('div', { class: 'field' }, h('label', { for: id, text: 'Nombre (máximo 16 caracteres)' }), input, err),
+      h('div', { class: 'name-face' },
+        h('span', { class: 'name-face__art', 'aria-hidden': 'true' }, companion(petId, { size: 52 })),
+        h('span', { class: 'name-face__text', text: t('{pet} · tu compañero activo', { pet: tr(C.COMPANION_BY_ID[petId].name) }) })),
+      h('div', { class: 'field' }, h('label', { for: id, text: 'Nombre' }), input,
+        h('p', { class: 'acc-hint', text: 'Elige un nombre amable; se ve en el reloj y en la bandeja. Máximo 16 caracteres.' }), err),
+      P.petName(state, petId) ? h('button', { type: 'button', class: 'link-btn name-clear', onclick: () => $('#dlg').close('clear') }, 'Quitar nombre') : null,
     ],
     actions: [
       { label: 'Cancelar', value: 'cancel' },
-      ...(P.petName(state, petId) ? [{ label: 'Quitar nombre', value: 'clear' }] : []),
       { label: 'Guardar', value: 'ok', variant: 'btn--gold', primary: true, validate: () => {
         const c = P.checkPetName(input.value);
         if (!c.ok) { err.textContent = c.reason; input.focus(); return false; }
@@ -347,6 +376,9 @@ export function bindFeeding() {
   $('#shopBtn').addEventListener('click', toggleTray);
   $('#trayClose').addEventListener('click', () => { closeTray(); $('#shopBtn').focus(); });
   $('#trayNameBtn').addEventListener('click', nameFlow);
+  $('#trayRename').addEventListener('click', nameFlow);
+  $('#trayLater').addEventListener('click', () => { closeTray(); $('#shopBtn').focus(); });
+  $('#petNoticeBtn').addEventListener('click', openTray);
   document.addEventListener('frostpom:sheet-open', () => { if (trayOpen()) closeTray(); });
   // (v4.3) Al ir a otra pantalla la tienda se cierra (si no, al volver tapaba los botones de abajo)
   window.addEventListener('hashchange', () => { cancelDrag(); sweepGhosts(); if (trayOpen()) closeTray(); });

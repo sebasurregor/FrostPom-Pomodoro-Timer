@@ -22,26 +22,33 @@ import { t, tr, locale } from '../i18n.js';
 import * as BILL from '../billing.js';
 import * as PLAY from '../play-billing.js';
 import * as BOARD from '../board.js';
+import * as N from '../native.js';
+import { icon } from './icons.js';
 import { isOnline, sessionOk, connectFlow, reconnectFlow } from './cloud-ui.js';
 import { remindersFollowPremium } from './native-ui.js';
 
 const crown = () => pic('corona', 84);
 const hero = (mood) => h('div', { class: 'premium__hero' }, h('span', { class: 'premium__crown' }, crown()), penguin(mood, { size: 96 }));
 
+/** AV-eres-premium: el oso polar delante de la corona. */
+const iamArt = () => h('div', { class: 'iam-art', 'aria-hidden': 'true' }, pic('corona', 64), companion('oso-polar', { size: 120 }));
+
 const BENEFITS = [
-  ['cofre', t('Regalo de bienvenida: {n} gemas', { n: fmtInt(E.PREMIUM_GEMS) }), ''],
+  ['gema', t('Regalo de bienvenida: {n} gemas', { n: fmtInt(E.PREMIUM_GEMS) }), ''],
   ['oso', 'Una mascota de edición limitada', ''],
-  ['despertador', 'Recordatorios de tu horario de enfoque', ''],
+  ['reloj', 'Recordatorios de tu horario de enfoque', ''],
   ['cronometro', 'Duración del temporizador totalmente libre', ''],
-  ['paleta', 'Todos los temas, sonidos y tonos', ''],
+  ['musica', 'Todos los temas, sonidos y tonos', ''],
   // (v5.0.0) Quitado "Más animaciones adorables en el temporizador": todavía no existen (no se puede
   // prometer algo que no trae). Y "Sin anuncios" decía de más: los anuncios para ganar gemas siguen
   // disponibles con Premium, aunque solo si tú los pides. Lo que Premium quita es el de pantalla completa.
-  ['prohibido', 'Sin anuncios de pantalla completa', ''],
+  ['anuncio', 'Sin anuncios de pantalla completa', ''],
 ];
 
-const benefits = () => h('ul', { class: 'premium__list' }, BENEFITS.map(([icon, title, sub]) => h('li', {},
-  h('span', { class: 'premium__icon', 'aria-hidden': 'true' }, pic(icon, 30)), // (v5.1.0) íconos, ya no emojis
+// 'oso' = el compañero de verdad; lo demás, los dibujos de la app
+const perkArt = (ico) => (ico === 'oso' ? companion('oso-polar', { size: 28 }) : pic(ico, 24));
+const benefits = () => h('ul', { class: 'premium__list' }, BENEFITS.map(([ico, title, sub]) => h('li', { 'data-perk': ico },
+  h('span', { class: 'premium__icon', 'aria-hidden': 'true' }, perkArt(ico)),
   h('span', {}, h('b', { text: title }), sub ? h('small', { text: sub }) : null))));
 
 export async function premiumDialog() {
@@ -55,19 +62,20 @@ export async function premiumDialog() {
   const price = offer ? offer.price : (config.premium && config.premium.priceLabel) || '';
   const storeUrl = (config.premium && config.premium.storeUrl) || '';
   if (isPremium()) {
+    const gift = state.premium.giftPending;
     const r = await openDialog({
-      className: 'dlg--premium',
+      className: 'dlg--premium dlg--sheet dlg--iam',
       title: 'Eres Premium',
       body: [
-        hero('amor'),
-        h('p', { class: 'dlg__text', text: charging ? 'Tu suscripción está activa. Gracias por apoyar FrostPom.' : 'Tienes todas las funciones Premium activas en modo prueba (sin cobro).' }),
-        state.premium.giftPending ? h('p', { class: 'dlg__text', text: 'Todavía no eliges tu mascota de regalo.' }) : null,
+        iamArt(),
+        h('p', { class: 'dlg__text', text: charging ? 'Tu suscripción está activa. Gracias por apoyar FrostPom.'
+          : t('Tu prueba está activa. Ya tienes las {n} gemas, la duración libre y todos los temas.', { n: fmtInt(E.PREMIUM_GEMS) }) }),
+        benefits(),
       ],
       actions: [
-        charging ? { label: 'Administrar suscripción', value: 'manage' } : { label: 'Desactivar prueba', value: 'off' },
-        state.premium.giftPending ? { label: [pic('cofre', 24), 'Elegir mascota'], value: 'gift', variant: 'btn--crown' } : null,
-        { label: 'Genial', value: 'ok', variant: 'btn--gold', primary: true },
-      ].filter(Boolean),
+        gift ? { label: 'Elegir mi mascota de regalo', value: 'gift', variant: 'btn--gold', primary: true } : { label: 'Genial', value: 'ok', variant: 'btn--gold', primary: true },
+        charging ? { label: 'Administrar suscripción', value: 'manage', variant: 'btn--link' } : { label: 'Desactivar prueba', value: 'off', variant: 'btn--link' },
+      ],
     });
     if (r === 'gift') return giftCompanionDialog();
     // Las suscripciones de Microsoft Store se cancelan en la cuenta de Microsoft
@@ -78,23 +86,41 @@ export async function premiumDialog() {
     }
     return;
   }
+  // (v6.0.0) AV-premium-web: la banda dorada, las seis cosas que trae, el precio dicho claro y dos botones.
+  // La comparación completa con el plan gratis queda plegada, para quien la quiera.
+  const L = { free: C.durationLimits(false), paid: C.durationLimits(true) };
+  const buyLabelWeb = !canBuy ? 'Abrir Microsoft Store' : charging ? (price ? t('Suscribirme, {price}', { price }) : 'Suscribirme') : 'Probar Premium gratis';
+  const yes = () => icon('check', 18, 'ico--yes');
+  const no = () => h('span', { class: 'cmp__no', 'aria-label': tr('No'), text: '—' });
+  const row = (label, a, b) => h('tr', {}, h('th', { scope: 'row', text: label }), h('td', {}, a), h('td', {}, b));
+  const table = h('table', { class: 'cmp' },
+    h('caption', { class: 'sr-only', text: 'Comparación de los planes' }),
+    h('thead', {}, h('tr', {}, h('td', {}), h('th', { scope: 'col', text: 'Gratis' }), h('th', { scope: 'col', text: 'Premium' }))),
+    h('tbody', {},
+      row(tr('Temporizador, modos y Mi ritmo'), yes(), yes()),
+      row(tr('Duración de Mi ritmo'), t('{a} a {b} min', { a: L.free.study[0], b: L.free.study[1] }), t('{a} a {b} min', { a: L.paid.study[0], b: L.paid.study[1] })),
+      row(tr('Compañeros, racha, misiones y ranking'), yes(), yes()),
+      row(tr('Temas, sonidos y tonos'), tr('Los gratis'), tr('Todos')),
+      row(tr('Recordatorios de tu horario de enfoque'), no(), yes()),
+      row(tr('Anuncios de pantalla completa (Android)'), tr('Sí'), tr('No')),
+      row(tr('Regalo de bienvenida'), no(), t('{n} gemas y una mascota', { n: fmtInt(E.PREMIUM_GEMS) }))));
+  const note = charging
+    ? [price || tr('Suscripción'), tr(canBuy ? 'Cancela cuando quieras desde tu cuenta de Microsoft.' : 'Para suscribirte, instala FrostPom desde Microsoft Store.')]
+    : [tr('Gratis por ahora'), `${tr('Modo prueba: no se cobra nada.')}${price ? ` ${t('Cuando se active el cobro, costará {price}, y te avisaremos antes.', { price: tr(price) })}` : ''}`];
   const r = await openDialog({
-    className: 'dlg--premium',
+    className: 'dlg--premium dlg--sheet dlg--offer',
     title: 'FrostPom Premium',
     body: [
-      hero('saludo'),
+      hero('amor'),
       benefits(),
-      charging
-        ? h('p', { class: 'premium__price', text: price ? t('{price}. Cancela cuando quieras.', { price }) : 'Suscripción mensual. Cancela cuando quieras.' })
-        : h('p', { class: 'premium__price', text: 'Gratis por ahora' }),
-      h('p', { class: 'dlg__note', text: charging ? (canBuy ? 'El cobro lo hace Microsoft Store. Cancela cuando quieras desde tu cuenta de Microsoft.' : 'Para suscribirte, instala FrostPom desde Microsoft Store.') : tr('Modo prueba: no se cobra nada.') + (price ? t(' Cuando se active el cobro, costará {price}, y te avisaremos antes.', { price }) : '') }),
+      h('div', { class: 'offer-note' }, h('b', { text: note[0] }), h('span', { text: note[1] })),
+      h('details', { class: 'offer-more' }, h('summary', { text: 'Comparar con el plan gratis' }), table),
     ],
     actions: [
       { label: 'Ahora no', value: 'later' },
-      !canBuy
-        ? (storeUrl ? { label: 'Abrir Microsoft Store', value: 'store', variant: 'btn--gold', primary: true } : null)
-        : { label: charging ? (price ? t('Suscribirme, {price}', { price }) : 'Suscribirme') : 'Probar Premium gratis', value: 'buy', variant: 'btn--gold', primary: true },
+      canBuy || storeUrl ? { label: buyLabelWeb, value: canBuy ? 'buy' : 'store', variant: 'btn--gold', primary: true } : null,
     ].filter(Boolean),
+    onOpen: () => { const btn = dlg.querySelector('[data-primary]'); if (btn) btn.focus({ preventScroll: true }); },
   });
   if (r === 'store' && storeUrl) window.open(storeUrl, '_blank', 'noopener');
   if (r === 'buy' && charging) {
@@ -112,7 +138,7 @@ export async function premiumDialog() {
     // La primera vez llega el regalo (lo celebra celebrations.js); las siguientes, solo un aviso.
     if (!res.events.some((e) => e.type === 'premiumGift')) {
       FX.sfx.achievement();
-      FX.confetti({ count: 90, colors: ['#FFC531', '#FFE680', '#ffffff', '#93c0ed'] });
+      FX.confetti({ count: 90, colors: ['#FFE6AE', '#FFE6AE', '#ffffff', '#93c0ed'] });
       toast('¡Premium activado en modo prueba! Sin cobro.', 'good', { icon: pic('corona', 30) });
     }
   }
@@ -131,10 +157,10 @@ export async function giftCompanionDialog() {
       err.textContent = '';
       cards.forEach((b) => b.setAttribute('aria-checked', String(b === ev.currentTarget)));
     },
-  }, h('span', { class: 'gift-pet__art' }, companion(c.id, { size: 76, title: c.name })), h('span', { class: 'gift-pet__name', text: c.name })));
+  }, h('span', { class: 'gift-pet__art' }, companion(c.id, { size: 64, title: c.name })), h('span', { class: 'gift-pet__name', text: c.name })));
   const res = await openDialog({
     className: 'dlg--gift',
-    title: 'Elige tu mascota de regalo',
+    title: '¡Un compañero de regalo!',
     body: [
       h('p', { class: 'dlg__text', text: 'Elige una: el regalo es uno solo.' }),
       h('div', { class: 'gift-pets', role: 'radiogroup', 'aria-label': 'Mascotas de edición limitada' }, cards),
@@ -142,7 +168,7 @@ export async function giftCompanionDialog() {
     ],
     actions: [
       { label: 'Luego', value: 'later' },
-      { label: 'Quedármela', value: 'ok', variant: 'btn--gold', primary: true, validate: () => { if (!pick) err.textContent = tr('Toca una mascota para elegirla.'); return !!pick; } },
+      { label: 'Elegir a este compañero', value: 'ok', variant: 'btn--gold', primary: true, validate: () => { if (!pick) err.textContent = tr('Toca una mascota para elegirla.'); return !!pick; } },
     ],
     onOpen: () => cards[0].focus(),
   });
@@ -273,9 +299,46 @@ function termsText(plan) {
 }
 function buyLabel(plan) {
   if (plan.id === 'lifetime') return t('Comprar de por vida, {price}', { price: plan.priceString });
-  if (plan.trial && plan.trial.days) return t('Empezar {n} días gratis', { n: plan.trial.days });
-  if (plan.trial) return tr('Empezar mi prueba gratis');
+  if (plan.trial) return tr('Empezar prueba gratis');
   return t('Suscribirme, {price}', { price: plan.priceString });
+}
+
+/**
+ * (v6.0.0) Las fechas de la prueba: cuándo llega el aviso (2 días antes) y cuándo se cobra.
+ * Con prueba en meses, el cobro es el mismo día del mes siguiente.
+ */
+export function trialDates(trial, from = new Date()) {
+  const charge = new Date(from);
+  if (trial.days) charge.setDate(charge.getDate() + trial.days);
+  else charge.setMonth(charge.getMonth() + (trial.months || 1));
+  const days = Math.round((charge - from) / 864e5);
+  const remind = new Date(charge);
+  remind.setDate(remind.getDate() - Math.min(2, Math.max(1, days - 1)));
+  return { charge, remind, days, remindDay: Math.round((remind - from) / 864e5) };
+}
+const shortDate = (d) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(d);
+
+/** La prueba como línea de tiempo: hoy todo Premium, el día del aviso y el día del primer cobro. */
+function paintTimeline(list, plan) {
+  list.hidden = !plan.trial;
+  if (!plan.trial) { list.replaceChildren(); return; }
+  const d = trialDates(plan.trial);
+  const row = (ico, when, what, cls) => h('li', { class: `trial-line__step ${cls}` }, h('span', { class: 'trial-line__dot' }, icon(ico, 18)),
+    h('span', {}, h('b', { text: when }), h('span', { text: what })));
+  list.replaceChildren(
+    row('unlock', tr('Hoy'), tr('Tienes todo Premium, gratis.'), 'is-now'),
+    row('bell', t('Día {n} · {date}', { n: d.remindDay, date: shortDate(d.remind) }), tr('Te avisamos que la prueba está por terminar.'), ''),
+    row('credit-card', t('Día {n} · {date}', { n: d.days, date: shortDate(d.charge) }), t('Primer cobro: {price}. Cancela antes y no pagas nada.', { price: `${plan.priceString} ${perName(plan)}` }), ''));
+}
+
+/** Programa el aviso de la prueba (en Android, con el permiso de notificaciones). */
+function scheduleTrialNotice(plan) {
+  const d = trialDates(plan.trial);
+  N.scheduleTrialReminder({
+    at: d.remind.getTime(),
+    title: tr('Tu prueba de Premium termina pronto'),
+    body: t('El {date} se cobra {price}. Si no quieres seguir, cancélala en Google Play → Suscripciones.', { date: shortDate(d.charge), price: `${plan.priceString} ${perName(plan)}` }),
+  }).catch(() => {});
 }
 
 /** Abre la página de Google Play (en la app de Android abre la Play Store). */
@@ -300,7 +363,7 @@ async function playDialog({ only = '' } = {}) {
   clearTimeout(slow);
   if (!o.ok) {
     const again = await openDialog({
-      className: 'dlg--premium',
+      className: 'dlg--premium dlg--sheet',
       title: 'FrostPom Premium',
       body: [hero('saludo'), benefits(), h('p', { class: 'dlg__note', text: o.reason === 'offline'
         ? 'Sin conexión: no pudimos traer el precio de Google Play. Revisa tu internet e inténtalo de nuevo.'
@@ -310,32 +373,36 @@ async function playDialog({ only = '' } = {}) {
     if (again === 'retry') return playDialog();
     return;
   }
-  const plans = [o.annual && { id: 'annual', ...o.annual }, o.monthly && { id: 'monthly', ...o.monthly }, o.lifetime && { id: 'lifetime', ...o.lifetime }]
+  const all = [o.annual && { id: 'annual', ...o.annual }, o.monthly && { id: 'monthly', ...o.monthly }, o.lifetime && { id: 'lifetime', ...o.lifetime }]
     .filter(Boolean).filter((p) => !only || p.id === only);
-  if (!plans.length) { toast('Google Play no tiene ese plan disponible ahora. Inténtalo más tarde.', 'info'); return; }
+  if (!all.length) { toast('Google Play no tiene ese plan disponible ahora. Inténtalo más tarde.', 'info'); return; }
+  // (v6.0.0) AV-planes-android: anual y mensual arriba y el de por vida en su propia tarjeta debajo
+  const plans = all;
   let pick = plans[0];
   let result = null;
   const terms = h('p', { class: 'dlg__note premium__terms', id: 'playTerms' });
   const err = h('p', { class: 'form-error', role: 'alert' });
+  const timeline = h('ol', { class: 'trial-line', id: 'trialLine', 'aria-label': tr('Cómo funciona la prueba') });
   const paint = () => {
     terms.textContent = termsText(pick);
     const btn = dlg.querySelector('[data-primary="true"]');
-    if (btn) btn.textContent = buyLabel(pick);
+    if (btn && btn.firstChild) btn.firstChild.textContent = buyLabel(pick);
+    cards.forEach((c) => c.setAttribute('aria-checked', String(c.dataset.plan === pick.id)));
+    paintTimeline(timeline, pick);
   };
+  const choose = (p) => { pick = p; err.textContent = ''; paint(); };
   const cards = plans.map((p) => h('button', {
-    type: 'button', role: 'radio', class: 'plan', 'data-plan': p.id, 'aria-checked': String(p === pick),
-    onclick: () => {
-      pick = p;
-      err.textContent = '';
-      cards.forEach((c) => c.setAttribute('aria-checked', String(c.dataset.plan === p.id)));
-      paint();
-    },
+    type: 'button', role: 'radio', class: `plan${p.id === 'annual' ? ' plan--best' : ''}`, 'data-plan': p.id, id: p.id === 'lifetime' ? 'playForever' : null, 'aria-checked': String(p === pick),
+    onclick: () => choose(p),
   },
   h('span', { class: 'plan__name', text: p.id === 'annual' ? 'Anual' : p.id === 'lifetime' ? 'De por vida' : 'Mensual' }),
-  h('span', { class: 'plan__price', text: p.id === 'annual' ? t('{price} al año', { price: p.priceString }) : p.id === 'lifetime' ? t('{price}, un solo pago', { price: p.priceString }) : t('{price} al mes', { price: p.priceString }) }),
-  p.id === 'lifetime' ? h('span', { class: 'plan__badge plan__badge--forever', text: 'Para siempre' }) : null,
+  // (v6.0.0) Lo que se cobra es lo más grande; el equivalente al mes va pequeño debajo
+  h('b', { class: 'plan__price', text: p.id === 'annual' ? t('{price}/año', { price: p.priceString }) : p.id === 'lifetime' ? t('{price}, un solo pago', { price: p.priceString }) : t('{price}/mes', { price: p.priceString }) }),
   p.id === 'annual' && p.perMonth && plans.length > 1 ? h('small', { class: 'plan__sub', text: t('Equivale a {price} al mes', { price: p.perMonth }) }) : null,
-  p.id === 'annual' && o.savings ? h('span', { class: 'plan__badge', text: t('Ahorra {n} %', { n: o.savings }) }) : null));
+  p.trial ? h('small', { class: 'plan__trial', text: trialName(p.trial) }) : null,
+  p.id === 'lifetime' ? h('small', { class: 'plan__sub', text: 'Para siempre' }) : null,
+  // Una sola etiqueta: el ahorro del anual, calculado con los precios reales de Google Play
+  p.id === 'annual' && o.savings && plans.some((x) => x.id === 'monthly') ? h('span', { class: 'plan__badge', text: t('Ahorra {n} %', { n: o.savings }) }) : null));
   const restoreBtn = h('button', {
     type: 'button', class: 'link-btn', id: 'playRestore',
     onclick: async () => {
@@ -349,23 +416,24 @@ async function playDialog({ only = '' } = {}) {
     },
   }, 'Restaurar compras');
   const held = paidEntry() && paidEntry().status === 'on_hold';
+  const link = (page, label) => h('a', { class: 'link-btn', href: page, target: '_blank', rel: 'noopener', 'data-page': page }, label);
   const r = await openDialog({
-    className: 'dlg--premium',
+    className: 'dlg--premium dlg--sheet dlg--paywall',
     title: 'FrostPom Premium',
     body: [
-      hero('saludo'),
+      h('button', { type: 'button', class: 'paywall__close', id: 'paywallClose', 'aria-label': 'Cerrar', onclick: () => dlg.close('later') }, icon('x', 22)),
       benefits(),
       held ? h('p', { class: 'dlg__text premium__warn', text: 'Tu suscripción está en espera: Google Play no pudo cobrarla. Arregla tu medio de pago en Google Play y Premium vuelve solo.' }) : null,
       h('div', { class: 'plans', role: 'radiogroup', 'aria-label': 'Planes de Premium' }, cards),
+      timeline,
       terms,
       err,
-      h('p', { class: 'premium__links' }, restoreBtn),
+      h('p', { class: 'premium__links' }, restoreBtn, h('span', { 'aria-hidden': 'true', text: ' · ' }), link('terminos.html', 'Términos de uso'), h('span', { 'aria-hidden': 'true', text: ' · ' }), link('privacidad.html', 'Privacidad')),
     ],
     actions: [
-      { label: 'Ahora no', value: 'later' },
       held ? { label: 'Abrir Google Play', value: 'manage' } : null,
       {
-        label: buyLabel(pick), value: 'buy', variant: 'btn--gold', primary: true,
+        label: buyLabel(pick), value: 'buy', variant: 'btn--gold btn--xl', primary: true,
         validate: async () => {
           err.textContent = tr('Abriendo Google Play…');
           const res = await PLAY.buy(uid, pick.pkg, pick.product); // (v4.9.1) o el producto directo de Google
@@ -375,8 +443,12 @@ async function playDialog({ only = '' } = {}) {
         },
       },
     ].filter(Boolean),
+    // (QA-007) El enlace del pago único va dentro de la barra fija de abajo, debajo del botón de comprar:
+    // así nunca queda tapado por ella (antes, en celulares bajitos, la barra lo cubría a medias).
     onOpen: paint,
   });
+  // (v6.0.0) Empezó una prueba gratis: el aviso 2 días antes del primer cobro, de verdad
+  if (r === 'buy' && result && pick.trial) scheduleTrialNotice(pick);
   if (r === 'manage') openPlay(PLAY.manageLink(paidEntry()));
   if ((r === 'buy' || r === 'restored') && result) await afterPaid({ restored: r === 'restored', upgraded: !!only });
 }
@@ -393,7 +465,7 @@ async function afterPaid({ restored = false, quiet = false, upgraded = false } =
   const gift = mutate((st) => E.premiumGift(st)); // la primera vez: 1000 gemas y la mascota (celebrations.js)
   if (!gift.ok && !quiet) {
     FX.sfx.achievement();
-    FX.confetti({ count: 90, colors: ['#FFC531', '#FFE680', '#ffffff', '#93c0ed'] });
+    FX.confetti({ count: 90, colors: ['#FFE6AE', '#FFE6AE', '#ffffff', '#93c0ed'] });
     toast(restored ? '¡Listo! Recuperamos tu Premium.' : '¡Bienvenido a Premium! Gracias por apoyar FrostPom.', 'good', { icon: pic('corona', 30) });
   }
   // El servidor revisa la compra con RevenueCat (para tus otros aparatos y para que no dependa de este)
@@ -407,10 +479,10 @@ async function playManageDialog(e) {
   // (v4.9.0) Con una suscripción, se ofrece pasarse a de por vida (y con de por vida no hay nada que administrar)
   const canUpgrade = !!(e && e.premium && !forever);
   const r = await openDialog({
-    className: 'dlg--premium',
+    className: 'dlg--premium dlg--sheet dlg--iam dlg--manage',
     title: 'Eres Premium',
     body: [
-      hero('amor'),
+      iamArt(),
       h('p', { class: `dlg__text${warn ? ' premium__warn' : ''}`, text: playStatusText(e) }),
       state.premium.giftPending ? h('p', { class: 'dlg__text', text: 'Todavía no eliges tu mascota de regalo.' }) : null,
     ],
@@ -431,7 +503,7 @@ async function playBlockedDialog(block) {
   const act = block.kind === 'connect' ? { label: 'Conectar mi cuenta', value: 'connect', variant: 'btn--gold', primary: true }
     : block.kind === 'relink' ? { label: 'Volver a entrar', value: 'relink', variant: 'btn--gold', primary: true } : null;
   const r = await openDialog({
-    className: 'dlg--premium',
+    className: 'dlg--premium dlg--sheet',
     title: 'FrostPom Premium',
     body: [hero('saludo'), benefits(), h('p', { class: 'dlg__note', id: 'playBlocked', text: block.text })],
     actions: [act ? { label: 'Ahora no', value: 'later' } : { label: 'Entendido', value: 'ok', variant: 'btn--gold', primary: true }, act].filter(Boolean),
@@ -514,7 +586,7 @@ export async function bootPlayPremium() {
 async function demoEnded() {
   store.pref.set('play_demo_end', '1');
   const r = await openDialog({
-    className: 'dlg--premium',
+    className: 'dlg--premium dlg--sheet',
     title: 'La prueba gratis de Premium terminó',
     body: [
       hero('saludo'),

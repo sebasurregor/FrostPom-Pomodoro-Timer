@@ -9,6 +9,8 @@ import * as C from '../catalog.js';
 import { config } from '../config.js';
 import { pic } from './pics.js';
 import * as FX from './effects.js';
+import { widgetTour } from './welcome.js';
+import { askNotificationsCard } from './notify-ask.js';
 import { $, $$, h } from './dom.js';
 import { toast } from './feedback.js';
 import { onBoardToggle } from './board-ui.js';
@@ -32,7 +34,8 @@ export function renderSettings() {
   if (!reg.options.length) reg.append(...C.REGIONS.map((r) => h('option', { value: r.id, text: r.name })));
   reg.value = state.settings.timeZone || '';
   $('#accStatus').textContent = state.account ? t('Tu usuario es {name}.', { name: state.account.username }) : tr('Aún no tienes cuenta. Créala para proteger tu progreso con contraseña.');
-  $('#setTheme').value = state.settings.theme || 'auto';
+  const theme = state.settings.theme || 'auto';
+  $$('#setTheme .ae-seg__btn').forEach((b) => { const on = b.dataset.themeOpt === theme; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
   $('#accPassLabel').textContent = tr(state.account ? 'Cambiar contraseña' : 'Crear cuenta');
   // (v4.9.0) Con Google, Microsoft o Discord no hay contraseña de FrostPom que cambiar
   $('#accPassBtn').hidden = !!(state.account && state.account.oauth);
@@ -47,11 +50,12 @@ export function renderSettings() {
   $('#setRemember').checked = isRemembered();
   const s = state.settings;
   for (const [id, key] of TOGGLES) $(id).checked = s[key];
-  $(s.autoBreak ? '#afterStudyAuto' : '#afterStudyWait').checked = true;
+  $('#setAutoNext').checked = !!s.autoBreak;
   $('#capValue').textContent = U.formatMinutes(s.dailyCapMin);
   $('#setAwake').disabled = !('wakeLock' in navigator);
   // (v4.9.0) Estilo de la notificación del pomodoro: solo existe en la app de Android
   $('#playerRow').hidden = !isAndroid();
+  $('#widgetTourBtn').hidden = !isAndroid(); // (v6.0.0) el tutorial del widget (AN-widget)
   $('#setPlayer').checked = notifPlayer();
 
   const nb = $('#notifBtn');
@@ -113,6 +117,8 @@ async function enableNotifications() {
     renderSettings();
     return;
   }
+  // (v6.0.0) MOV-13: primero se explica para qué sirve; la ventana del navegador sale solo si toca «Activar»
+  if (Notification.permission === 'default' && !(await askNotificationsCard())) return;
   try {
     const perm = await Notification.requestPermission();
     toast(perm === 'granted' ? 'Listo: te avisaremos aunque la app esté en segundo plano.' : 'No se activaron las notificaciones.', perm === 'granted' ? 'good' : 'warn');
@@ -122,7 +128,23 @@ async function enableNotifications() {
   renderSettings();
 }
 
+/** (Fase 9) Las dos páginas de Ajustes en el escritorio: Tu cuenta y Reloj y sonido (el CSS esconde la otra). */
+function bindSettingsTabs() {
+  const view = $('#view-ajustes');
+  const tabs = [$('#setTabCuenta'), $('#setTabReloj')].filter(Boolean);
+  const show = (btn) => {
+    tabs.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    view.dataset.setTab = btn === tabs[1] ? 'reloj' : 'cuenta';
+  };
+  tabs.forEach((b) => b.addEventListener('click', () => show(b)));
+  if (tabs[0]) show(tabs[0]);
+}
+
 export function bindSettings() {
+  bindSettingsTabs();
+  $('#widgetTourBtn').addEventListener('click', () => widgetTour());
+  // (v6.0.0) Un «tic» al mover cualquier interruptor (las vibraciones solo donde pasa algo)
+  document.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('.switch input[type="checkbox"]')) FX.haptic('tick'); });
   for (const [id, key, after] of TOGGLES) {
     $(id).addEventListener('change', (e) => {
       mutate((s) => { s.settings[key] = e.target.checked; });
@@ -136,12 +158,11 @@ export function bindSettings() {
     mutate((s) => { s.settings.timeZone = e.target.value; });
     updatePhase();
   });
-  $$('input[name="afterStudy"]').forEach((r) => r.addEventListener('change', (e) => {
-    if (!e.target.checked) return;
-    const auto = e.target.value === 'auto';
+  $('#setAutoNext').addEventListener('change', (e) => {
+    const auto = e.target.checked;
     mutate((s) => { s.settings.autoBreak = auto; s.settings.autoContinue = auto; }); // (v4.3) un solo ajuste para los dos
     toast(auto ? 'Al terminar el estudio o el descanso, lo siguiente empezará solo.' : 'Al terminar el estudio o el descanso, el reloj te esperará.', 'good');
-  }));
+  });
   $('#setRemember').addEventListener('change', async (e) => {
     if (e.target.checked) {
       if (await rememberDevice()) toast('Listo: no te pediremos la contraseña en este dispositivo.', 'good');
@@ -154,7 +175,20 @@ export function bindSettings() {
   $('#accPassBtn').addEventListener('click', changePasswordFlow);
   $('#accLogoutBtn').addEventListener('click', logout);
   $('#accDeleteBtn').addEventListener('click', deleteAccountFlow);
-  $('#setTheme').addEventListener('change', (e) => mutate((s) => { s.settings.theme = e.target.value; }));
+  // (v6.0.0) Apariencia: tres botones (Automática, Clara, Oscura); las flechas se mueven entre ellos
+  const themeBtns = $$('#setTheme .ae-seg__btn');
+  themeBtns.forEach((b, i) => {
+    b.addEventListener('click', () => mutate((s) => { s.settings.theme = b.dataset.themeOpt; }));
+    b.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const rtl = document.dir === 'rtl' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') ? -1 : 1;
+      const next = themeBtns[(i + d * rtl + themeBtns.length) % themeBtns.length];
+      next.focus();
+      next.click();
+    });
+  });
   // (v5.2.0) Los 15 idiomas, cada uno escrito en su idioma (lang/dir para que se lea bien)
   $('#setLang').replaceChildren(...LANGS.map((l) => { const o = document.createElement('option'); o.value = l.id; o.textContent = l.name; o.lang = l.id; if (l.dir) o.dir = l.dir; return o; }));
   $('#setLang').value = lang;

@@ -2,7 +2,7 @@
  * FrostPom — utilidades compartidas.
  * Módulo ES: lo usan el navegador y las pruebas de Node por igual (en Node, siempre en español).
  */
-import { lang, locale, tr, trRaw } from './i18n.js';
+import { lang, locale, tr, trRaw, isolateLtr } from './i18n.js';
 
 export const pad2 = (n) => String(n).padStart(2, '0');
 export const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -130,10 +130,10 @@ export function formatClock(totalSec) {
 }
 export function formatMinutes(min) {
   min = Math.max(0, Math.round(min));
-  if (min < 60) return `${min} min`;
+  if (min < 60) return isolateLtr(`${min} min`);
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return isolateLtr(m ? `${h} h ${m} min` : `${h} h`);
 }
 export function plural(n, one, many) {
   const word = trRaw(n === 1 ? one : many);

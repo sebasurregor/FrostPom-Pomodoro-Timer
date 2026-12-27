@@ -6,12 +6,15 @@
  *  - Racha apagada: 1 anuncio por cada día que faltó (js/ui/streak.js usa streakAd()).
  *  - Al empezar el descanso: pantalla completa cada 4 pomodoros o 90 min de estudio (lo que
  *    llegue primero), nunca con Premium (js/ui/focus.js usa afterStudy()).
+ *  - (v6.0.0) Al abrir la app: un anuncio corto encima de la pantalla de carga (18+, sin Premium,
+ *    nunca con un bloque en marcha; js/main.js lo espera con openingAd()).
  *  - Ajustes → Acerca de: "Opciones de privacidad de los anuncios", solo donde Google lo pide.
  *
  * Si los anuncios están apagados (config.ads.enabled) o la cuenta no puede verlos, nada de esto
  * aparece. Reglas y decisiones del autor: js/ad-rules.js y docs/ANUNCIOS.md.
  */
 import * as ADS from '../ads.js';
+import { chestAppeared, renderChest } from './chest.js';
 import * as E from '../engine.js';
 import * as P from '../pet.js';
 import * as NATIVE from '../native.js';
@@ -30,11 +33,27 @@ export async function bootAds(ms = 4000) {
   return ok;
 }
 
+/**
+ * (v6.0.0) El anuncio corto al abrir la app. Devuelve null si en esta apertura no toca (la app abre
+ * sin esperar nada) o una promesa que termina cuando se cerró, falló o se acabó la espera.
+ * busy: hay un bloque en marcha o que acaba de terminar (no se interrumpe). calm: se pregunta otra vez
+ * justo antes de mostrarlo (quizá empezaste el bloque desde la notificación).
+ */
+export function openingAd(busy, calm) {
+  if (!state.profile.onboarded) return null;
+  return ADS.openingAdDue(state.account, { premium: isPremium(), busy }) ? ADS.showOpeningAd(state.account, { calm }) : null;
+}
+
 /** Lo que dice "No se pudo ver el anuncio" según el motivo. */
 function failText(reason) {
   if (reason === 'cancel') return tr('Cerraste el anuncio antes de terminar: esta vez no hay premio.');
   return tr('No hay un anuncio disponible ahora. Inténtalo en un rato.');
 }
+
+/** (v6.0.0) Para el cofre (chest.js): el mismo texto cuando el anuncio no se pudo ver. */
+export const adFailText = (reason) => failText(reason);
+/** (v6.0.0) Para el cofre: el mismo anuncio con recompensa, con el botón ocupado mientras tanto. */
+export const rewardedAd = (btn) => rewarded(btn);
 
 let busy = false;
 /** Muestra un anuncio con recompensa con el botón ocupado mientras tanto. */
@@ -169,6 +188,8 @@ export function onFocusStart(plannedSec) {
 export async function afterStudy(rec) {
   if (!ADS.ready()) return false;
   ADS.noteStudy(rec.actualSec);
+  // (v6.0.0) De vez en cuando aparece un cofre que se abre con un anuncio (chest.js)
+  if (ADS.maybeChest()) chestAppeared();
   if (!ADS.interstitialDue(isPremium()) || document.visibilityState !== 'visible') return false;
   return ADS.showInterstitial();
 }
@@ -177,6 +198,7 @@ export async function afterStudy(rec) {
 // Ajustes y arranque
 // ---------------------------------------------------------------------
 export function renderAds() {
+  renderChest(); // (v6.0.0) el cofre aparece solo si hay anuncios
   const row = $('#adPrivacyRow');
   if (row) row.hidden = !ADS.privacyOptions();
   renderDiag();

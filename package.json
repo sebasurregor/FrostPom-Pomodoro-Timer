@@ -1,6 +1,6 @@
 {
   "name": "frostpom",
-  "version": "5.3.1",
+  "version": "6.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,9 @@
     "android:crear": "npm run android:www && npx cap add android && node tools/app-android.mjs && npx cap sync android && node tools/revisar-android.mjs",
     "android:actualizar": "npm run android:www && node tools/app-android.mjs && npx cap sync android && node tools/revisar-android.mjs",
     "android:abrir": "npx cap open android",
-    "edge:pegar": "node tools/edge-pegar.mjs"
+    "edge:pegar": "node tools/edge-pegar.mjs",
+    "publicar": "node tools/publicar.mjs",
+    "publicar:ver": "node tools/servir-publicado.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "8.4.0",
@@ -26,6 +28,11 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.0",
-    "axe-core": "4.10.2"
+    "axe-core": "4.10.2",
+    "esbuild": "0.28.2"
+  },
+  "overrides": {
+    "plist": "^6.0.2",
+    "tar": "^8.1.12"
   }
 }

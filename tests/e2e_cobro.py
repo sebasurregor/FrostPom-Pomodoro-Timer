@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from _classic import classic, classic_text
+from _onb import onb_form, onb_next, onb_submit
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000/"
 failures = []
@@ -71,8 +72,8 @@ with sync_playwright() as p:
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.goto(URL); pg.wait_for_timeout(800)
-    pg.fill("#accUser", "pingu_cobro"); pg.fill("#accPass1", "Pingu2026"); pg.fill("#accPass2", "Pingu2026")
-    pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(1500)
+    onb_form(pg); pg.fill("#accUser", "pingu_cobro"); pg.fill("#accPass1", "Pingu2026"); pg.fill("#accPass2", "Pingu2026"); onb_next(pg)
+    onb_submit(pg); pg.wait_for_timeout(1500)
     pg.click("#dlg button:has-text('Ahora no')"); pg.wait_for_timeout(600)
 
     pg.click("#hudCrown"); pg.wait_for_timeout(700)
@@ -89,7 +90,7 @@ with sync_playwright() as p:
     st = state(pg)
     check(st["premium"]["active"] and pg.evaluate("window.__payments") == 1, "al pagar se activa Premium")
     check(st["progress"]["gems"] == gems + 1000, "llega el regalo de 1000 gemas")
-    check("Tu regalo" in pg.inner_text("#dlg"), "aparece la ceremonia del regalo")
+    check("Tu regalo" in pg.text_content("#dlg"), "aparece la ceremonia del regalo")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(400)
     if pg.evaluate("document.getElementById('dlg').open"):
         pg.click("#dlg button:has-text('Luego')"); pg.wait_for_timeout(400)
@@ -118,8 +119,8 @@ with sync_playwright() as p:
     ctx2.route("**/js/config.js", enable_charges)
     pg2 = ctx2.new_page()
     pg2.goto(URL); pg2.wait_for_timeout(800)
-    pg2.fill("#accUser", "pingu_web"); pg2.fill("#accPass1", "Pingu2026"); pg2.fill("#accPass2", "Pingu2026")
-    pg2.click("#dlg button:has-text('Crear cuenta')"); pg2.wait_for_timeout(1500)
+    onb_form(pg2); pg2.fill("#accUser", "pingu_web"); pg2.fill("#accPass1", "Pingu2026"); pg2.fill("#accPass2", "Pingu2026"); onb_next(pg2)
+    onb_submit(pg2); pg2.wait_for_timeout(1500)
     pg2.click("#dlg button:has-text('Ahora no')"); pg2.wait_for_timeout(600)
     pg2.click("#hudCrown"); pg2.wait_for_timeout(700)
     t2 = pg2.inner_text("#dlg")

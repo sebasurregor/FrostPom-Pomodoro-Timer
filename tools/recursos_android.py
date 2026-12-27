@@ -15,6 +15,7 @@ SRC_FULL = os.path.join(ROOT, 'logos', 'actual-lleno.png')         # cuadrado ll
 SRC_ROUND = os.path.join(ROOT, 'logos', 'actual-redondeado.png')    # con esquinas redondeadas (transparentes)
 OUT = os.path.join(ROOT, 'android-recursos', 'res')
 BG = '#2d68bc'   # el mismo azul del manifiesto (background_color)
+SPLASH_BG, SPLASH_DISC = '#050B1F', '#0A1534'   # (v6.0.0) la pantalla de inicio, en azul noche
 
 DENS = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 SPLASH = {
@@ -118,9 +119,17 @@ def tomato_silhouette(size):
 
 
 def splash(w, h, icon):
-    """Pantalla de inicio: el azul de FrostPom con el ícono redondeado al centro."""
-    img = Image.new('RGBA', (w, h), BG)
-    side = int(min(w, h) * 0.42)
+    """Pantalla de inicio (tablero AN-splash-nativo, AND-08): azul noche, un disco de 192 y el ícono
+    redondeado de 128, medidos sobre un lado corto de 393."""
+    img = Image.new('RGBA', (w, h), SPLASH_BG)
+    k = min(w, h) / 393
+    disc, z = round(192 * k), 4
+    big = Image.new('L', (disc * z, disc * z), 0)
+    ImageDraw.Draw(big).ellipse((0, 0, disc * z - 1, disc * z - 1), fill=255)
+    layer = Image.new('RGBA', (disc, disc), SPLASH_DISC)
+    layer.putalpha(big.resize((disc, disc), Image.LANCZOS))
+    img.alpha_composite(layer, ((w - disc) // 2, (h - disc) // 2))
+    side = round(128 * k)
     ic = fit(icon, side)
     img.alpha_composite(ic, ((w - side) // 2, (h - side) // 2))
     return img.convert('RGB')

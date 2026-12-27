@@ -1139,7 +1139,7 @@ test('estilos (v4.4.0): cada CSS de index.html existe, va en orden y queda guard
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
   const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
-  assert.deepEqual(links, ['tokens', 'base', 'layout', 'components', 'scenery', 'utilities'].map((n) => `css/${n}.css`),
+  assert.deepEqual(links, ['tokens', 'base', 'layout', 'components', 'scenery', 'utilities', 'desktop', 'editorial'].map((n) => `css/${n}.css`),
     'el orden importa: si dos reglas pesan lo mismo, gana la del archivo que va después');
   for (const href of links) {
     assert.ok(existsSync(new URL(`../${href}`, import.meta.url)), `existe ${href}`);
@@ -1586,6 +1586,34 @@ test('anuncios (v4.5.3): gemas: +10 por anuncio, hasta 5 al día', () => {
   assert.equal(AR.today(c, day).pomos, 0);
 });
 
+test('anuncios (v6.0.0): el corto al abrir la app es solo para 18+ y con calma', () => {
+  const day = '2026-12-23';
+  const H = 3_600_000;
+  const t0 = Date.UTC(2026, 11, 23, 15);
+  // Quién: 18 o más, con la fecha en el teléfono. Nadie de edad desconocida (política de Familias)
+  const now = new Date(2026, 11, 23);
+  assert.equal(AR.openAudience(AR.audience({ birth: '2000-05' }, now)), true);
+  for (const a of [null, {}, { birth: '2015-03' }, { birth: '2012-10' }, { birth: '2009-01' }, { online: true }]) {
+    assert.equal(AR.openAudience(AR.audience(a, now)), false, JSON.stringify(a));
+  }
+  // Las dos primeras aperturas, sin anuncio
+  let o = AR.noteOpen(null, day); assert.equal(AR.openAdDue(o, day, t0), false);
+  o = AR.noteOpen(o, day); assert.equal(AR.openAdDue(o, day, t0), false);
+  o = AR.noteOpen(o, day); assert.equal(AR.openAdDue(o, day, t0), true);
+  // Uno cada 4 horas y máximo 3 al día
+  o = AR.openAdShown(o, day, t0);
+  assert.equal(AR.openAdDue(o, day, t0 + 3.9 * H), false);
+  assert.equal(AR.openAdDue(o, day, t0 + 4 * H), true);
+  o = AR.openAdShown(AR.openAdShown(o, day, t0 + 4 * H), day, t0 + 8 * H);
+  assert.equal(AR.openAdDue(o, day, t0 + 13 * H), false);
+  assert.equal(AR.openAdDue(o, '2026-12-24', t0 + 13 * H), true);
+  // Datos raros o el reloj del teléfono atrasado no rompen nada
+  assert.deepEqual(AR.openLog('x', day), { opens: 0, at: 0, day, n: 0 });
+  assert.equal(AR.openAdDue({ opens: 9, at: t0 + 999 * H, day, n: 0 }, day, t0), true);
+  // Sin tu unidad en config.js no sale (y nunca el de prueba de Google en la app publicada)
+  assert.match(readFileSync(new URL('../js/ads.js', import.meta.url), 'utf8'), /const openOn = \(\) => enabled\(\) && \(!!cfg\(\)\.testing \|\| !!cfg\(\)\.appOpenId\);/);
+});
+
 test('anuncios (v4.5.3): gemas por anuncio y revivir a la mascota viendo anuncios (sin gemas)', () => {
   const st = S.defaultState();
   st.progress.gems = 5;
@@ -1713,6 +1741,10 @@ test('modo liviano (v5.1.0): celulares modestos y cuadros lentos', async () => {
   assert.equal(P.slowFrames([...frames(16.7, 90), ...frames(70, 30)]), true, 'muchos tirones');
   assert.equal(P.slowFrames([...frames(16.7, 110), ...frames(70, 10)]), false, 'un tirón de vez en cuando no cuenta');
   assert.equal(P.slowFrames(frames(40, 10)), false, 'con pocos cuadros no se decide');
+  assert.equal(P.clearlySlow(frames(100, 20)), true, 'a 10 por segundo se decide a los 2 segundos');
+  assert.equal(P.clearlySlow(frames(100, 19)), false, 'antes de los 2 segundos todavía no');
+  assert.equal(P.clearlySlow([2500, ...frames(16.7, 20)]), false, 'volver de otra pestaña (un hueco largo) no cuenta');
+  assert.equal(P.clearlySlow(frames(33, 90)), false, 'a 30 por segundo se mide completo');
   assert.equal(P.isLite(), false, 'en Node no hay modo liviano');
 });
 
@@ -1854,5 +1886,5 @@ test('paisaje (v5.2.0): la fábrica, el iglú y la basura son los dibujos del au
     assert.ok(existsSync(new URL(`../assets/sprites/basura-${n}.webp`, import.meta.url)), `existe basura-${n}.webp`);
     assert.ok(sw.includes(`'./assets/sprites/basura-${n}.webp'`), `basura-${n}.webp está en el PRECACHE`);
   }
-  assert.ok(sc.includes("class: `sc-puff sc-puff--${i}`"), 'la fábrica sigue echando su humo');
+  assert.ok(sc.includes("`sc-puff sc-puff--${i}`"), 'la fábrica sigue echando su humo');
 });

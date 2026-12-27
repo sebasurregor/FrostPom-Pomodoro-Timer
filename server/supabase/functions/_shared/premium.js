@@ -54,6 +54,21 @@ export function gemsPurchased(sub) {
   return total;
 }
 
+/**
+ * (v6.0.0, auditoría X12) ¿El aviso dice que se devolvió el dinero de un paquete de gemas? RevenueCat lo manda
+ * como CANCELLATION con cancel_reason CUSTOMER_SUPPORT. Devuelve { tx, product, gems } o null. Aquí sí se usa
+ * el aviso (llega con la clave secreta, y la lista de compras no siempre dice cuál se devolvió): solo puede
+ * QUITAR las gemas de un paquete que existe, y una sola vez por compra.
+ */
+export function gemRefund(event) {
+  const e = event || {};
+  if (e.type !== 'CANCELLATION' || e.cancel_reason !== 'CUSTOMER_SUPPORT') return null;
+  const product = String(e.product_id || '').split(':')[0];
+  const gems = Object.hasOwn(GEM_PACKS, product) ? GEM_PACKS[product] : 0;
+  const tx = String(e.transaction_id || e.original_transaction_id || '').trim();
+  return gems && tx && tx.length <= 200 ? { tx, product, gems } : null;
+}
+
 /** Sin suscripción. */
 export const NONE = Object.freeze({
   premium: false, status: 'none', store: null, product: null, period_type: null,
@@ -155,6 +170,12 @@ function keyHeaders(key) {
 
 const fail = (code, status = 500) => Object.assign(new Error(code), { code, status });
 
+/**
+ * Ninguna llamada se queda esperando para siempre: si RevenueCat o la base no contestan en 10 s, se
+ * corta y se responde 502 (RevenueCat vuelve a enviar el aviso; la app reintenta sola).
+ */
+export const NET_TIMEOUT_MS = 10_000;
+
 /** Pregunta a RevenueCat por una persona. Lanza un error si RevenueCat no responde bien. */
 export async function fetchSubscriber(id, { env, fetch }) {
   const key = env('RC_SECRET_KEY');
@@ -163,6 +184,7 @@ export async function fetchSubscriber(id, { env, fetch }) {
   try {
     res = await fetch(`${RC_API}/subscribers/${encodeURIComponent(id)}`, {
       headers: { Authorization: `Bearer ${key}`, 'X-Platform': 'android', Accept: 'application/json' },
+      signal: AbortSignal.timeout(NET_TIMEOUT_MS),
     });
   } catch {
     throw fail('rc_unreachable', 502);
@@ -178,7 +200,7 @@ async function rpc(fn, args, { env, fetch }) {
   if (!url || !key) throw fail('supabase_not_configured');
   let res;
   try {
-    res = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: keyHeaders(key), body: JSON.stringify(args) });
+    res = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: keyHeaders(key), body: JSON.stringify(args), signal: AbortSignal.timeout(NET_TIMEOUT_MS) });
   } catch {
     throw fail('db_unreachable', 502);
   }
@@ -224,7 +246,8 @@ export async function handleWebhook(req, deps) {
       await rpc('billing_apply', { p_user: String(event.app_user_id || ''), p_state: {}, p_event: meta }, deps);
       return json({ ok: true, users: 0 });
     }
-    for (const id of users) await syncUser(id, meta, deps);
+    const refund = users.length === 1 ? gemRefund(event) : null;
+    for (const id of users) await syncUser(id, refund ? { ...meta, refund } : meta, deps);
     return json({ ok: true, users: users.length });
   } catch (e) {
     console.error('[rc-webhook]', meta.type, e.code || e.message);
@@ -249,7 +272,7 @@ async function sessionUser(token, { env, fetch }) {
   if (!url || !key || !token) return null;
   let res;
   try {
-    res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } });
+    res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(NET_TIMEOUT_MS) });
   } catch {
     throw fail('auth_unreachable', 502);
   }

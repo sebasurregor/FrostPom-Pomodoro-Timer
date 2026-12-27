@@ -22,6 +22,7 @@ import * as BOARD from '../board.js';
 import * as FX from './effects.js';
 import { $, h, svg, fmtInt } from './dom.js';
 import { toast, openDialog, focusPrimary, dlg } from './feedback.js';
+import { icon } from './icons.js';
 import { pic } from './pics.js';
 import { state, store, mutate } from './context.js';
 import { t, tr } from '../i18n.js';
@@ -53,11 +54,11 @@ function gemHero(size = 150, kicker = '', title = '', line = '') {
   return h('div', { class: 'rankup gemhero', vars: { '--rank-a': '#7FE6FF', '--rank-b': '#37D0EE', '--rank-glow': '#7FE6FF' } },
     h('div', { class: 'rankup__rays', 'aria-hidden': 'true' }),
     h('div', { class: 'rankup__emblem gemhero__stage' },
-      gemArt(size),
+      kicker ? gemArt(size) : pic('gema', 96), // en la tienda, el dibujo de siempre; al ganar gemas, la que se anima
       ['a', 'b', 'c'].map((k) => h('span', { class: `gemhero__spark gemhero__spark--${k}`, 'aria-hidden': 'true' }))),
     kicker ? h('p', { class: 'rankup__kicker', text: kicker }) : null,
     title ? h('h2', { class: 'rankup__name rankup__name--sm gemhero__title', id: 'dlgTitle', text: title }) : null,
-    line ? h('p', { class: 'gemhero__line', id: 'gemsBalance', text: line }) : null);
+    line ? h('p', { class: 'gemhero__line', id: 'gemsBalance' }, line) : null);
 }
 
 const balanceText = () => t('Tienes {n} gemas', { n: fmtInt(state.progress.gems) });
@@ -104,37 +105,40 @@ function adSub() {
   return left === 1 ? tr('Queda 1 hoy') : t('Quedan {n} hoy', { n: left });
 }
 
+/** «Ver un anuncio: +10 gemas»: sale en la ventana de gemas y arriba de los paquetes (AV-gemas-android). */
+function adOption() {
+  ADS.warmRewarded();
+  return option({
+    id: 'ad',
+    icon: pic('anuncio', 30),
+    title: t('Ver un anuncio: +{n} gemas', { n: ADS.gemsPerAd() }),
+    sub: adSub(),
+    badge: h('span', {}, `+${ADS.gemsPerAd()}`, pic('gema', 16)),
+    disabled: ADS.gemAdsLeft() <= 0,
+    onClick: async (ev) => {
+      const btn = ev.currentTarget;
+      await watchGemAd(btn);
+      // La ventana sigue abierta: se ponen al día las gemas y los anuncios que quedan
+      const bal = $('#gemsBalance');
+      if (bal) bal.textContent = balanceText();
+      const sub = btn.querySelector('.gemopt__sub');
+      if (sub) sub.textContent = adSub();
+      btn.disabled = ADS.gemAdsLeft() <= 0;
+    },
+  });
+}
+
 /** "¿Necesitas más gemas?" */
 export async function gemsDialog() {
   FX.sfx.claim();
   const opts = [];
-  if (ADS.ready()) {
-    ADS.warmRewarded();
-    opts.push(option({
-      id: 'ad',
-      icon: pic('anuncio', 30),
-      title: t('Ver un anuncio: +{n} gemas', { n: ADS.gemsPerAd() }),
-      sub: adSub(),
-      badge: h('span', {}, `+${ADS.gemsPerAd()}`, pic('gema', 16)),
-      disabled: ADS.gemAdsLeft() <= 0,
-      onClick: async (ev) => {
-        const btn = ev.currentTarget;
-        await watchGemAd(btn);
-        // La ventana sigue abierta: se ponen al día las gemas y los anuncios que quedan
-        const bal = $('#gemsBalance');
-        if (bal) bal.textContent = balanceText();
-        const sub = btn.querySelector('.gemopt__sub');
-        if (sub) sub.textContent = adSub();
-        btn.disabled = ADS.gemAdsLeft() <= 0;
-      },
-    }));
-  }
+  if (ADS.ready()) opts.push(adOption());
   opts.push(option({
     id: 'study',
     icon: pic('reloj', 30),
     title: 'Estudiar un pomodoro',
     sub: 'Cada pomodoro, misión y logro te da gemas.',
-    badge: '→',
+    badge: icon('chevron-right', 20),
     onClick: () => dlg.close('study'),
   }));
   const bs = buyState();
@@ -144,16 +148,16 @@ export async function gemsDialog() {
       icon: pic('cofre', 34),
       title: 'Comprar gemas',
       sub: bs === 'ok' ? 'Paquetes pequeños y grandes, con Google Play.' : bs === 'android' ? 'Solo en la app de Android.' : 'Muy pronto en la app de Android.',
-      badge: bs === 'ok' ? '→' : null,
+      badge: bs === 'ok' ? icon('chevron-right', 20) : pic('candado', 18),
       disabled: bs !== 'ok',
       onClick: () => dlg.close('buy'),
     }));
   }
   const r = await openDialog({
-    className: 'dlg--rankup dlg--gems',
+    className: 'dlg--gems dlg--sheet',
     body: [
       gemHero(150, '', '¿Necesitas más gemas?', balanceText()),
-      h('div', { class: 'gemopts', role: 'list' }, opts),
+      h('div', { class: 'gemopts' }, opts), // (QA-006) sin role=list: sus hijos son botones, no elementos de lista
     ],
     actions: [{ label: 'Cerrar', value: 'close' }],
     onOpen: () => { const first = dlg.querySelector('.gemopt:not([disabled])'); if (first) first.focus(); },
@@ -188,7 +192,7 @@ async function blockedDialog(block) {
   const act = block.kind === 'connect' ? { label: 'Conectar mi cuenta', value: 'connect', variant: 'btn--gold', primary: true }
     : block.kind === 'relink' ? { label: 'Volver a entrar', value: 'relink', variant: 'btn--gold', primary: true } : null;
   const r = await openDialog({
-    className: 'dlg--rankup dlg--gems',
+    className: 'dlg--gems dlg--sheet',
     body: [gemHero(110, '', 'Comprar gemas'), h('p', { class: 'gemhero__note', id: 'gemsBlocked', text: block.text })],
     actions: [act ? { label: 'Ahora no', value: 'later' } : { label: 'Entendido', value: 'ok', variant: 'btn--gold', primary: true }, act].filter(Boolean),
     onOpen: focusPrimary,
@@ -229,7 +233,7 @@ async function packsDialog() {
   if (!offers.length) {
     console.info('[FrostPom] gemas: Google Play no devolvió los paquetes:', res.ok ? 'ninguno activo' : res.reason);
     const again = await openDialog({
-      className: 'dlg--rankup dlg--gems',
+      className: 'dlg--gems dlg--sheet',
       body: [gemHero(110, '', 'Comprar gemas'), h('p', { class: 'gemhero__note', text: res.reason === 'offline'
         ? 'Sin conexión: no pudimos traer los paquetes de Google Play. Revisa tu internet e inténtalo de nuevo.'
         : 'No pudimos traer los paquetes de Google Play. Inténtalo de nuevo en un rato.' })],
@@ -251,16 +255,17 @@ async function packsDialog() {
     onclick: () => dlg.close(`pack:${o.pack.id}`),
   },
   o === best ? h('span', { class: 'gempack__tag', text: 'Mejor precio' }) : null,
-  h('span', { class: 'gempack__art', 'aria-hidden': 'true' }, gemArt(sizes[Math.min(i, sizes.length - 1)])),
+  h('span', { class: 'gempack__art', 'aria-hidden': 'true' }, o === best ? pic('cofre', 56) : gemArt(sizes[Math.min(i, sizes.length - 1)])),
   h('span', { class: 'gempack__text' },
     h('b', { class: 'gempack__n', text: t('{n} gemas', { n: fmtInt(o.pack.gems) }) }),
     o.pack.bonus ? h('small', { class: 'gempack__bonus', text: t('+{n} de regalo', { n: fmtInt(o.pack.bonus) }) }) : null),
   h('span', { class: 'gempack__price', text: o.product.priceString || '' })));
   const r = await openDialog({
-    className: 'dlg--rankup dlg--gems',
+    className: 'dlg--gems dlg--sheet',
     back: 'back',
     body: [
-      gemHero(96, '', 'Paquetes de gemas', balanceText()),
+      gemHero(96, '', 'Tienda de gemas', balanceText()),
+      ADS.ready() ? h('div', { class: 'gemopts' }, adOption()) : null,
       h('div', { class: 'gempacks' }, cards),
       h('p', { class: 'gemhero__note', text: 'El cobro lo hace Google Play. Las gemas se suman al instante y viajan con tu cuenta.' }),
     ],
@@ -302,7 +307,7 @@ function credit(orders) {
 async function thanks(gems) {
   FX.sfx.achievement();
   FX.buzz([30, 40, 60]);
-  setTimeout(() => FX.confetti({ count: 90, colors: ['#7FE6FF', '#37D0EE', '#ffffff', '#FFC531'] }), 200);
+  setTimeout(() => FX.confetti({ count: 90, colors: ['#7FE6FF', '#37D0EE', '#ffffff', '#FFE6AE'] }), 200);
   await openDialog({
     className: 'dlg--rankup dlg--gems',
     body: [gemHero(150, '¡Gracias por apoyar FrostPom!', t('+{n} gemas', { n: fmtInt(gems) }), balanceText())],

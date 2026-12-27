@@ -99,9 +99,14 @@ export function photoCropper(bmp, { id = 'photoZoom' } = {}) {
   }, { passive: false });
   redraw();
 
+  const step = (sign, label, d) => h('button', { type: 'button', class: 'photo-crop__step', 'aria-label': label, onclick: () => {
+    zoom.value = String(Math.min(3, Math.max(1, Number(zoom.value) + d)));
+    zoom.dispatchEvent(new Event('input'));
+  } }, sign);
   const el = h('div', { class: 'photo-cropper' },
     h('div', { class: 'photo-crop' }, canvas),
-    h('label', { class: 'photo-crop__zoom', for: id }, pic('lupa', 20), ' Zoom', zoom));
+    // (Aurora, AV-foto) El zoom, con − y + a los lados
+    h('div', { class: 'photo-crop__zoom' }, step('−', 'Alejar', -0.2), zoom, step('+', 'Acercar', 0.2)));
   return {
     el,
     focus: () => zoom.focus(),

@@ -285,6 +285,18 @@ export const ACHIEVEMENTS = [
 ];
 export const ACHIEVEMENT_BY_ID = U.byId(ACHIEVEMENTS);
 
+/** Avance de un logro que se cuenta (null si es de una sola vez): { now, goal }. Lo muestra el detalle del logro en Perfil. */
+const ACH_GOALS = {
+  madrugador: ['breaks', 5], 'descanso-pro': ['breaks', 10], chispa: ['bestStreak', 3], 'en-marcha': ['sessions', 10], 'en-llamas': ['bestStreak', 7],
+  imparable: ['sessions', 50], combo: ['bestCombo', 4], 'semana-constante': ['maxActiveDaysInWeek', 5], veinticinco: ['sessions', 25], 'diez-horas': ['studySec', 10, 3600],
+  cazamisiones: ['missionsClaimed', 15], 'cincuenta-horas': ['studySec', 50, 3600], inquebrantable: ['bestStreak', 30], centenario: ['studySec', 100, 3600],
+};
+export function achievementProgress(id, ctx) {
+  const g = ACH_GOALS[id];
+  if (!g) return null;
+  return { now: Math.min(g[1], Math.floor((ctx[g[0]] || 0) / (g[2] || 1))), goal: g[1] };
+}
+
 export function evaluateAchievements(ctx, unlocked) {
   return ACHIEVEMENTS.filter((a) => !(unlocked && unlocked[a.id]) && a.test(ctx)).map((a) => a.id);
 }

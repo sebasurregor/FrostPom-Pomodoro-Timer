@@ -197,6 +197,7 @@ create table if not exists private.extra_blocked_names (
   added_at  timestamptz not null default now()
 );
 revoke all on private.extra_blocked_names from public;
+alter table private.extra_blocked_names enable row level security; -- como todas las demás (faltaba esta)
 
 -- (v4.5.1) ¿El filtro rechaza este nombre? (isBlockedName en la app)
 -- (v4.8.1) También revisa private.extra_blocked_names (por eso ya no es "immutable").
@@ -274,7 +275,9 @@ create table if not exists private.study_sessions (
 );
 create index if not exists study_sessions_user_started on private.study_sessions (user_id, started_at desc);
 create unique index if not exists study_sessions_one_active on private.study_sessions (user_id) where status = 'active';
-create index if not exists study_sessions_done_finished on private.study_sessions (finished_at) where status = 'done';
+-- El ranking suma credited_sec por persona: con esas dos columnas dentro del índice no hay que ir a la tabla
+create index if not exists study_sessions_done_board on private.study_sessions (finished_at) include (user_id, credited_sec) where status = 'done';
+drop index if exists private.study_sessions_done_finished; -- lo reemplaza el de arriba
 
 -- Para el tope diario (por día de la persona, según su zona horaria)
 create table if not exists private.daily_totals (
@@ -306,6 +309,10 @@ create table if not exists private.saves (
 alter table private.saves add column if not exists gem_budget numeric not null default 3000;
 alter table private.saves add column if not exists gem_budget_at timestamptz not null default now();
 alter table private.saves add column if not exists gems_purchased_seen int not null default 0;
+-- Límite de uso al guardar el progreso: 60 por minuto y por cuenta (la app guarda como mucho cada 5 s
+-- en cada aparato). Así una cuenta no puede mandar guardados de 1 MB sin parar.
+alter table private.saves add column if not exists window_start timestamptz not null default now();
+alter table private.saves add column if not exists window_count int not null default 0;
 
 -- (v4.1) Reportes de nombres del ranking. Una fila por persona que reporta y nombre reportado.
 create table if not exists private.reports (
@@ -408,7 +415,11 @@ declare
   a   text := case when p_avatar = any (private.avatars()) then p_avatar else '🐧' end;
   tz  text := 'UTC';
 begin
-  if p_time_zone is not null and exists (select 1 from pg_catalog.pg_timezone_names where name = p_time_zone) then
+  -- La lista de zonas de PostgreSQL se lee del disco (es lo más lento de esta función): si la zona es la
+  -- que ya tenías, que es lo de siempre al abrir la app, no hace falta volver a revisarla.
+  if p_time_zone is not null and (
+       exists (select 1 from private.profiles pr where pr.user_id = uid and pr.time_zone = p_time_zone)
+       or exists (select 1 from pg_catalog.pg_timezone_names where name = p_time_zone)) then
     tz := p_time_zone;
   end if;
   if exists (select 1 from private.profiles pr where lower(pr.username) = lower(v) and pr.user_id <> uid) then
@@ -596,21 +607,28 @@ begin
   end if;
   since := case when p_period = 'week' then private.week_start() else private.season_start() end;
   return query
-  with totals as (
+  with sums as (
+    -- Primero se suma por persona y después se buscan sus datos: quien no estudió en el periodo no entra
+    select s.user_id, (sum(s.credited_sec) / 60)::int as mins
+      from private.study_sessions s
+     where s.status = 'done' and s.finished_at >= since
+     group by s.user_id
+  ), totals as (
     select p.user_id, p.username, p.country, p.avatar,
-           case when p.xp_season = cur then p.xp else 0 end as xp,
-           (coalesce(sum(s.credited_sec), 0) / 60)::int as mins
-      from private.profiles p
-      left join private.study_sessions s
-             on s.user_id = p.user_id and s.status = 'done' and s.finished_at >= since
+           case when p.xp_season = cur then p.xp else 0 end as xp, m.mins
+      from sums m
+      join private.profiles p on p.user_id = m.user_id
      where p.show_on_board and not p.hidden
-     group by p.user_id
   ), ranked as (
     select rank() over (order by t.mins desc) as rnk, t.* from totals t where t.mins > 0
+  ), shown as (
+    -- n = el lugar en la lista ya ordenada: con muchos empates, rank() solo dejaba pasar más de lim filas
+    select k.*, row_number() over (order by k.rnk, lower(k.username)) as n
+      from ranked k where k.rnk <= lim or k.user_id = uid
   )
   select r.rnk, r.username, r.country, r.avatar, r.mins, r.xp, coalesce(r.user_id = uid, false)
-    from ranked r
-   where r.rnk <= lim or r.user_id = uid
+    from shown r
+   where r.n <= lim or r.user_id = uid
    order by r.rnk, lower(r.username);
 end $$;
 
@@ -692,6 +710,10 @@ begin
     'progress', (select sv.data from private.saves sv where sv.user_id = uid),
     'timer', (select to_jsonb(t) - 'user_id' - 'window_start' - 'window_count' from private.timers t where t.user_id = uid),
     'premium', (select to_jsonb(e) - 'user_id' - 'synced_at' from private.entitlements e where e.user_id = uid),
+    'billing_events', coalesce((select jsonb_agg(jsonb_build_object('type', b.type, 'environment', b.environment, 'received_at', b.received_at) order by b.received_at)
+                                  from private.billing_events b where b.app_user_id = uid::text), '[]'::jsonb),
+    'gem_refunds', coalesce((select jsonb_agg(jsonb_build_object('product', g.product, 'gems', g.gems, 'taken', g.taken, 'created_at', g.created_at) order by g.created_at)
+                               from private.gem_refunds g where g.user_id = uid), '[]'::jsonb),
     'reports_made', coalesce((select jsonb_agg(jsonb_build_object('username', p.username, 'reason', r.reason, 'created_at', r.created_at) order by r.created_at)
                                 from private.reports r join private.profiles p on p.user_id = r.target_id
                                where r.reporter_id = uid), '[]'::jsonb)
@@ -784,6 +806,9 @@ begin
   if has and coalesce(p_base_version, 0) <> sv.version then
     raise exception 'save_conflict' using errcode = '40001', detail = sv.version::text;
   end if;
+  if has and sv.window_start > now() - interval '1 minute' and sv.window_count >= 60 then
+    raise exception 'save_rate' using errcode = '54000';
+  end if;
 
   -- (v4.9.1) Tope de gemas: solo pueden subir lo que alcanza el presupuesto (+ las compradas nuevas)
   bought := coalesce((select e.purchased_gems from private.entitlements e where e.user_id = uid), 0);
@@ -829,7 +854,9 @@ begin
   end if;
   update private.saves x
      set data = d, version = sv.version + 1, bytes = size, updated_at = now(),
-         gem_budget = budget, gem_budget_at = now(), gems_purchased_seen = greatest(bought, sv.gems_purchased_seen)
+         gem_budget = budget, gem_budget_at = now(), gems_purchased_seen = greatest(bought, sv.gems_purchased_seen),
+         window_start = case when sv.window_start > now() - interval '1 minute' then sv.window_start else now() end,
+         window_count = case when sv.window_start > now() - interval '1 minute' then sv.window_count + 1 else 1 end
    where x.user_id = uid;
   perform private.notify(uid, jsonb_build_object('k', 'p', 'v', sv.version + 1));
   return sv.version + 1;
@@ -1326,8 +1353,23 @@ create table if not exists private.entitlements (
   updated_at    timestamptz not null default now(),
   synced_at     timestamptz                    -- última vez que la app pidió revisar (límite de uso)
 );
--- (v4.9.1) Gemas compradas en total (paquetes de Google Play verificados por RevenueCat). Solo sube.
+-- (v4.9.1) Gemas compradas en total (paquetes de Google Play verificados por RevenueCat). Solo sube: lo que se
+-- reembolsa se anota aparte (private.gem_refunds).
 alter table private.entitlements add column if not exists purchased_gems int not null default 0 check (purchased_gems >= 0);
+-- (v6.0.0) Lo último que dijo RevenueCat. Después de un reembolso puede bajar; así la compra siguiente se nota.
+alter table private.entitlements add column if not exists rc_gems int check (rc_gems >= 0);
+
+-- (v6.0.0, auditoría X12) Paquetes de gemas que Google devolvió. La regla: si te devuelven el dinero, esas gemas
+-- se descuentan una sola vez, y tu saldo nunca queda por debajo de cero (terminos.html, punto 8).
+create table if not exists private.gem_refunds (
+  tx         text primary key,   -- el número de la compra
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  product    text not null,
+  gems       int not null check (gems between 1 and 100000),
+  taken      int not null default 0 check (taken >= 0), -- las que de verdad se descontaron (quizá ya las había gastado)
+  created_at timestamptz not null default now()
+);
+create index if not exists gem_refunds_user on private.gem_refunds (user_id);
 
 -- Los avisos de RevenueCat que llegaron (para revisar si algo no llegó). Sin datos personales.
 create table if not exists private.billing_events (
@@ -1341,11 +1383,12 @@ create index if not exists billing_events_user on private.billing_events (app_us
 
 alter table private.entitlements   enable row level security;
 alter table private.billing_events enable row level security;
-revoke all on private.entitlements, private.billing_events from public;
+alter table private.gem_refunds    enable row level security;
+revoke all on private.entitlements, private.billing_events, private.gem_refunds from public;
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
-    execute 'revoke all on private.entitlements, private.billing_events from anon, authenticated';
+    execute 'revoke all on private.entitlements, private.billing_events, private.gem_refunds from anon, authenticated';
   end if;
 end $$;
 
@@ -1378,6 +1421,10 @@ declare
   st   text := coalesce(p_state->>'status', 'none');
   exp  timestamptz;
   gp   int;
+  back jsonb := p_event->'refund';  -- (v6.0.0) { tx, product, gems }: se devolvió el dinero de un paquete
+  lost int := 0;
+  had  int;
+  ver  int;
 begin
   if p_event is not null and coalesce(p_event->>'id', '') <> '' then
     insert into private.billing_events (event_id, app_user_id, type, environment)
@@ -1403,17 +1450,38 @@ begin
   -- (v4.9.1) Gemas compradas en total según RevenueCat (un número entero, o 0 si no viene)
   gp := case when jsonb_typeof(p_state->'gems_purchased') = 'number'
              then least(greatest(floor((p_state->>'gems_purchased')::numeric), 0), 100000000)::int else 0 end;
+  -- (v6.0.0) El reembolso de un paquete de gemas: cada compra se descuenta una sola vez, aunque el aviso se repita
+  if jsonb_typeof(back) = 'object' and coalesce(back->>'tx', '') <> '' and coalesce(back->>'gems', '') ~ '^[0-9]{1,6}$' then
+    insert into private.gem_refunds (tx, user_id, product, gems)
+    values (left(back->>'tx', 200), uid, left(coalesce(back->>'product', ''), 100), (back->>'gems')::int)
+    on conflict (tx) do nothing;
+    if found then
+      select greatest(floor((sv.data #>> '{progress,gems}')::numeric), 0)::int, sv.version into had, ver
+        from private.saves sv where sv.user_id = uid and jsonb_typeof(sv.data #> '{progress,gems}') = 'number' for update;
+      if found and had > 0 then
+        lost := least(had, (back->>'gems')::int);
+        update private.saves sv set data = jsonb_set(sv.data, '{progress,gems}', to_jsonb(had - lost)), version = ver + 1, updated_at = now()
+         where sv.user_id = uid;
+        update private.gem_refunds r set taken = lost where r.tx = left(back->>'tx', 200);
+        perform private.notify(uid, jsonb_build_object('k', 'p', 'v', ver + 1)); -- tus aparatos traen el saldo nuevo
+      end if;
+    end if;
+  end if;
   insert into private.entitlements as e (user_id, premium, status, store, product, period_type, expires_at,
-                                         will_renew, billing_issue, sandbox, purchased_gems, updated_at)
+                                         will_renew, billing_issue, sandbox, purchased_gems, rc_gems, updated_at)
   values (uid, coalesce((p_state->>'premium')::boolean, false), st, left(p_state->>'store', 40),
           left(p_state->>'product', 100), left(p_state->>'period_type', 20), exp,
           coalesce((p_state->>'will_renew')::boolean, false), coalesce((p_state->>'billing_issue')::boolean, false),
-          coalesce((p_state->>'sandbox')::boolean, false), gp, now())
+          coalesce((p_state->>'sandbox')::boolean, false), gp, gp, now())
   on conflict (user_id) do update set
     premium = excluded.premium, status = excluded.status, store = excluded.store, product = excluded.product,
     period_type = excluded.period_type, expires_at = excluded.expires_at, will_renew = excluded.will_renew,
     billing_issue = excluded.billing_issue, sandbox = excluded.sandbox,
-    purchased_gems = greatest(e.purchased_gems, excluded.purchased_gems), -- solo sube
+    -- Solo sube: se suma lo que RevenueCat dice de más. Su número solo puede bajar por lo reembolsado (una
+    -- respuesta incompleta con 0 no hace que las mismas compras cuenten dos veces).
+    purchased_gems = least(e.purchased_gems::bigint + greatest(excluded.rc_gems - coalesce(e.rc_gems, e.purchased_gems), 0), 100000000)::int,
+    rc_gems = greatest(excluded.rc_gems, e.purchased_gems
+                - coalesce((select sum(r.gems) from private.gem_refunds r where r.user_id = uid), 0)::int, 0),
     updated_at = now();
   -- Tus otros aparatos se enteran al instante (Realtime): "revisa tu Premium". Sin datos personales.
   perform private.notify(uid, jsonb_build_object('k', 'e'));

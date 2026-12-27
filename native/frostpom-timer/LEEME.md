@@ -5,6 +5,20 @@ final. La parte web está en `js/native.js` y `js/ui/native-ui.js`. Desde la v4.
 en `package.json` (`"@frostpom/timer": "file:native/frostpom-timer"`). Se compila en tu PC con
 Claude Code, porque en la nube de Claude no se pueden descargar Android ni Gradle.
 
+## Diseño nuevo (rediseño Aurora)
+
+Manda sobre lo que se describe más abajo donde no coincidan:
+
+- **Notificación:** título con el modo y la sesión («Estudio · sesión 1 de 4»), tu compañero sobre el
+  color del modo, la barra de avance y los botones Pausar · Saltar · Terminar.
+- **Widget 4 × 2:** modo, hora grande, sesión, barra, botones, racha, gemas y tu compañero.
+- **Widget 2 × 2:** el anillo con la hora (tócalo para empezar o pausar) y ✓ para terminar.
+- Los textos y los números llegan en `card` (`nativeCard()` de `js/ui/native-ui.js`) y los guarda
+  `TimerStore.kt`.
+- Las imágenes `fp_widget_art_*.webp` y `fp_bubble` ya no se usan.
+- En la nube solo se pudo revisar que el Kotlin compila y que las referencias de los XML existen.
+  **Falta compilarlo con Gradle y verlo en un teléfono.**
+
 ## Qué hace
 
 - **(v4.9.0) Notificación en curso normal, y el reproductor solo si lo pides.** Por defecto es una

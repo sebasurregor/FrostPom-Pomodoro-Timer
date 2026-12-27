@@ -11,6 +11,7 @@ import { t, tr, isSpanish } from '../i18n.js';
 let tab = store.pref.get('activity_tab') === 'week' ? 'week' : 'cal'; // el calendario va primero; recuerda la última pestaña vista
 let calView = null; // { y, m } del mes que se está viendo; null = el mes actual
 let calSelected = null; // día elegido en el calendario
+let weekSelected = null; // día elegido en «7 días» (al abrir, hoy)
 
 const dayMinutes = (key) => Math.round(((state.daily[key] || {}).studySec || 0) / 60);
 const monthIndex = (o) => o.y * 12 + o.m;
@@ -33,21 +34,39 @@ function setTab(next, focus = false) {
   if (focus) $(next === 'cal' ? '#tabCal' : '#tabWeek').focus();
 }
 
-function renderWeek() {
+/** Los últimos 7 días: una barra por día con la meta del polo, y abajo el detalle del día que toques. */
+function renderWeek(focusKey) {
   const days = Array.from({ length: 7 }, (_, i) => U.dateKey(U.addDays(new Date(), i - 6)));
   const mins = days.map(dayMinutes);
+  const goal = G.POLE_GOAL_MIN;
   const max = Math.max(60, ...mins);
   const total = mins.reduce((a, b) => a + b, 0);
-  $('#weekMeta').textContent = t('{time} en total', { time: U.formatMinutes(total) });
-  $('#weekBars').replaceChildren(...days.map((k, i) => {
+  const todayKey = today();
+  if (!days.includes(weekSelected)) weekSelected = todayKey;
+  $('#weekMeta').replaceChildren(
+    h('b', { text: t('{time} en total', { time: U.formatMinutes(total) }) }),
+    h('span', { text: t('Promedio: {time} al día', { time: U.formatMinutes(Math.round(total / 7)) }) }),
+    h('span', { class: 'bars-goal', text: t('Meta: {time}', { time: U.formatMinutes(goal) }) }));
+  const bars = days.map((k, i) => {
     const d = U.parseDateKey(k);
-    const isToday = i === 6;
-    const label = `${U.WEEKDAY_LONG[d.getDay()]} ${d.getDate()}: ${U.formatMinutes(mins[i])}`;
-    return h('div', { class: `bar${isToday ? ' is-today' : ''}${mins[i] === 0 ? ' is-zero' : ''}`, role: 'listitem', tabindex: '0', 'aria-label': label, title: label },
-      h('span', { class: 'bar__value', text: mins[i] ? U.formatMinutes(mins[i]) : '' }),
-      h('span', { class: 'bar__track' }, h('span', { class: 'bar__fill', vars: { '--h': `${(mins[i] / max) * 100}%` } })),
-      h('span', { class: 'bar__day', text: isToday ? 'Hoy' : U.WEEKDAY_SHORT[d.getDay()] }));
-  }));
+    const kind = streakDay(k, todayKey);
+    const sel = k === weekSelected;
+    return h('button', {
+      type: 'button', 'data-key': k, 'aria-pressed': String(sel),
+      class: `bar${k === todayKey ? ' is-today' : ''}${mins[i] === 0 ? ' is-zero' : ''}${sel ? ' is-sel' : ''}`,
+      'aria-label': `${U.WEEKDAY_LONG[d.getDay()]} ${d.getDate()}: ${U.formatMinutes(mins[i])}`,
+      onclick: () => { weekSelected = k; renderWeek(k); },
+    },
+    h('span', { class: 'bar__track' },
+      h('span', { class: 'bar__fill', vars: { '--h': `${(mins[i] / max) * 100}%` } }, h('span', { class: 'bar__value', text: mins[i] ? U.formatMinutes(mins[i]) : '' }))),
+    h('span', { class: 'bar__art', 'aria-hidden': 'true' }, dayArt(kind, 24)),
+    h('span', { class: 'bar__day', text: k === todayKey ? tr('Hoy') : U.WEEKDAY_SHORT[d.getDay()] }));
+  });
+  $('#weekBars').replaceChildren(
+    h('span', { class: 'bars__goal', 'aria-hidden': 'true', vars: { '--g': String(goal / max) } }),
+    ...bars);
+  renderDetail(weekSelected, null, '#weekDetail');
+  if (focusKey) { const b = $(`#weekBars [data-key="${focusKey}"]`); if (b) b.focus(); }
 }
 
 /** Primer mes que se puede ver: el de tu primer día con datos o el de tu perfil (máx. 26 meses atrás). */
@@ -86,37 +105,136 @@ function renderCalendar(focusKey) {
 
   // Solo un día recibe Tab (el elegido o el primero con datos); las flechas mueven entre días.
   const tabKey = calSelected || cells.find((k) => k && k <= todayKey);
-  // Días con estudio seguidos en la misma fila se unen con una banda (como la racha de Duolingo)
-  const studied = (k) => !!k && k <= todayKey && dayMinutes(k) > 0;
   $('#calGrid').replaceChildren(...cells.map((k, i) => {
     if (!k) return h('span', { class: 'cal__pad', 'aria-hidden': 'true' });
     const day = Number(k.slice(8));
+    const kind = streakDay(k, todayKey);
     if (k > todayKey) return h('span', { class: 'cal__day is-future', 'aria-hidden': 'true' }, h('span', { class: 'cal__num', text: String(day) }));
     const min = dayMinutes(k);
     const isToday = k === todayKey;
     const sel = k === calSelected;
     const col = i % 7;
-    const on = min > 0;
-    const joinL = on && col > 0 && studied(cells[i - 1]);
-    const joinR = on && col < 6 && studied(cells[i + 1]);
+    // Los días de una misma racha van unidos por una línea; al cambiar de semana, la línea sigue en la otra fila
+    const joinL = inStreak(k) && inStreak(shift(k, -1));
+    const joinR = inStreak(k) && inStreak(shift(k, 1));
     return h('button', {
       type: 'button', 'data-key': k, tabindex: k === tabKey ? '0' : '-1', 'aria-pressed': String(sel),
       // (v4.7.3) is-goal: el día que cumpliste la meta del polo, el hielo reemplaza al círculo naranja
-      class: `cal__day lv-${G.studyLevel(min)}${isToday ? ' is-today' : ''}${sel ? ' is-sel' : ''}${joinL ? ' join-l' : ''}${joinR ? ' join-r' : ''}${min >= G.POLE_GOAL_MIN ? ' is-goal' : ''}`,
-      'aria-label': `${U.formatDayLong(k)}${isToday ? tr(' (hoy)') : ''}: ${min ? U.formatMinutes(min) : tr('sin estudio')}${state.daily[k] && state.daily[k].frozen > 0 ? tr(' (racha revivida)') : ''}`,
-      onclick: () => { calSelected = k; renderCalendar(k); },
+      class: `cal__day lv-${G.studyLevel(min)}${isToday ? ' is-today' : ''}${sel ? ' is-sel' : ''}${joinL ? ` join-l${col === 0 ? ' is-row-start' : ''}` : ''}${joinR ? ` join-r${col === 6 ? ' is-row-end' : ''}` : ''}${kind ? ` cal__day--${kind}` : ''}${ICE.has(kind) ? ' cal__day--ice' : ''}`,
+      'aria-label': `${U.formatDayLong(k)}${isToday ? tr(' (hoy)') : ''}: ${min ? U.formatMinutes(min) : tr('sin estudio')}${kind === 'saved' ? tr(' (racha revivida)') : kind === 'lost' ? tr(' (aquí se perdió la racha)') : ''}`,
+      onclick: () => { calSelected = k; renderCalendar(k); playStreak(k); },
     },
-    h('span', { class: 'cal__num', text: String(day) }),
-    // (v4.5.2) El día que cumpliste la meta del polo queda "congelado" (el dibujo que eligió el autor)
-    min >= G.POLE_GOAL_MIN ? h('span', { class: 'cal__goal' }, pic('congelada', 20))
-      // (v4.5.2) Un día que no estudiaste pero reviviste la racha: el fuego congelado
-      : state.daily[k] && state.daily[k].frozen > 0 && !G.isActiveDay(state.daily, k) ? h('span', { class: 'cal__goal cal__goal--frozen', title: tr('Racha revivida') }, pic('fuego-congelado', 18)) : null);
+    HAS_ART.has(kind) ? h('span', { class: 'cal__art', 'aria-hidden': 'true' }, dayArt(kind, 40)) : null,
+    h('span', { class: 'cal__num', text: String(day) }));
   }));
-  $('#calDetail').textContent = calendarDetail(calSelected, sum);
+  $('.cal__week').replaceChildren(...weekdayLetters().map((l) => h('span', { text: l })));
+  renderDetail(calSelected, sum);
+  watchStreak();
   if (focusKey) {
     const b = $(`#calGrid [data-key="${focusKey}"]`);
     if (b) b.focus();
   }
+}
+
+const shift = (k, n) => U.dateKey(U.addDays(U.parseDateKey(k), n));
+/** Un día sin estudio que igual cuenta, porque reviviste la racha. */
+const isSaved = (k) => !G.isActiveDay(state.daily, k) && !!state.daily[k] && state.daily[k].frozen > 0;
+const inStreak = (k) => G.isActiveDay(state.daily, k) || isSaved(k);
+
+// Llevan dibujo el último día que estudiaste de cada racha (fuego) y los días congelados o perdidos (hielo).
+// El fuego congelado es solo de la ventana «Perdiste tu racha» (js/ui/streak.js)
+const ICE = new Set(['saved', 'lost']);
+const HAS_ART = new Set(['fire', ...ICE]);
+
+/** El fuego del calendario, vivo: los dos dibujos de la fogata, cada uno con su vaivén. */
+function liveFire(size) {
+  const part = (cls, file) => h('img', { class: cls, src: `assets/scenes/${file}.webp`, alt: '', decoding: 'async', draggable: 'false' });
+  return h('span', { class: 'live-fire', vars: { '--fire': `${size}px` } },
+    part('live-fire__flame', 'fogata-llama'), part('live-fire__core', 'fogata-centro'));
+}
+const dayArt = (kind, size) => (kind === 'fire' ? liveFire(size) : ICE.has(kind) ? pic('congelada', size) : null);
+
+/**
+ * Qué pasó con la racha ese día: 'fire' (el último que estudiaste de una racha), 'run' (los de antes, unidos por
+ * la línea), 'saved' (no estudiaste, pero reviviste la racha), 'lost' (la traías y ese día se perdió) o ''
+ * (no pasó nada, o es hoy y aún no cuenta).
+ */
+function streakDay(k, todayKey) {
+  if (isSaved(k)) return 'saved';
+  if (inStreak(k)) {
+    let next = shift(k, 1);
+    while (isSaved(next)) next = shift(next, 1);
+    return inStreak(next) ? 'run' : 'fire';
+  }
+  return k < todayKey && inStreak(shift(k, -1)) ? 'lost' : '';
+}
+
+// ---------- El fuego pasa de un día al otro, o tiembla, se apaga y queda el hielo ----------
+const calmMotion = () => document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calCell = (k) => $(`#calGrid [data-key="${k}"]`);
+
+/** Un fuego de paso: se apaga (o tiembla y se apaga) y se quita solo. */
+function dyingFire(cell, cls) {
+  const ghost = h('span', { class: `cal__art cal__ghost ${cls}`, 'aria-hidden': 'true' }, liveFire(40));
+  // El vaivén de la llama no termina nunca: solo cuenta el final de la animación de paso
+  ghost.addEventListener('animationend', () => ghost.remove());
+  cell.append(ghost);
+}
+
+/** La animación de ese día: el fuego llega desde el día anterior, o tiembla, se apaga y se congela. */
+function playStreak(k) {
+  const cell = calCell(k);
+  const kind = streakDay(k, today());
+  if (!cell || !HAS_ART.has(kind) || calmMotion()) return;
+  const art = cell.querySelector('.cal__art');
+  if (kind !== 'fire') {
+    dyingFire(cell, 'is-shaking');
+    art.classList.add('is-freezing');
+    return;
+  }
+  const prev = inStreak(shift(k, -1)) ? calCell(shift(k, -1)) : null;
+  if (prev) dyingFire(prev, 'is-dying');
+  art.classList.add('is-lighting');
+  if (prev) art.classList.add('is-after');
+}
+
+let streakWatcher = null;
+/** Lo último que pasó con la racha se anima una sola vez, cuando el calendario queda a la vista. */
+function watchStreak() {
+  if (streakWatcher) { streakWatcher.disconnect(); streakWatcher = null; }
+  const day = $$('#calGrid .cal__day--fire, #calGrid .cal__day--ice').map((b) => b.dataset.key).pop();
+  if (!day || day <= (store.pref.get('cal_streak_seen') || '')) return;
+  streakWatcher = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    streakWatcher.disconnect();
+    streakWatcher = null;
+    store.pref.set('cal_streak_seen', day);
+    playStreak(day);
+  }, { threshold: 0.9 });
+  streakWatcher.observe(calCell(day));
+}
+
+/** Letras de lunes a domingo («X» para el miércoles, como en el tablero y en la gráfica de la semana). */
+function weekdayLetters() {
+  const monday = new Date(2024, 0, 1);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = U.addDays(monday, i);
+    if (isSpanish) return 'LMXJVSD'[i];
+    return (U.WEEKDAY_SHORT[d.getDay()] || '').slice(0, 1).toUpperCase();
+  });
+}
+
+/** (Aurora, AV-tu-estudio) La tarjeta de abajo: el dibujo, el día, cuánto estudiaste y «Detalle». */
+function renderDetail(key, sum, into = '#calDetail') {
+  const text = calendarDetail(key, sum);
+  const cut = key && dayMinutes(key) ? text.indexOf(': ') : -1;
+  const kind = key ? streakDay(key, today()) : 'fire';
+  $(into).replaceChildren(
+    h('span', { class: 'cal__detail-icon', 'aria-hidden': 'true' }, dayArt(ICE.has(kind) ? kind : 'fire', 30)),
+    cut > 0
+      ? h('span', { class: 'cal__detail-text' }, h('b', { text: `${key === today() ? `${tr('Hoy')} · ` : ''}${text.slice(0, cut)}` }), h('span', { class: 'sr-only', text: ': ' }), h('small', { text: text.slice(cut + 2) }))
+      : h('span', { class: 'cal__detail-text' }, h('b', { text })),
+    h('button', { type: 'button', class: 'link-btn cal__detail-more', 'data-opens-sheet': 'Historial', 'aria-haspopup': 'dialog' }, 'Detalle'));
 }
 
 function calendarDetail(key, sum) {

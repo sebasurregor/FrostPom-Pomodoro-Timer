@@ -19,11 +19,18 @@ import os, sys, re, json, datetime, tempfile
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit, skip_welcome
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 OUT = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix='frostpom-multi-')
 SUPA = 'https://tcxdmziakgppabwyrydd.supabase.co'
 results = []
+
+
+def opciones(pg):
+    """(v6.0.0) «Terminar y guardar», «Saltar» y «Reiniciar» están en el menú «Opciones» del reproductor."""
+    if pg.is_visible('#optionsBtn') and not pg.is_visible('#skipBtn'):
+        pg.click('#optionsBtn')
 
 
 def check(cond, msg):
@@ -98,11 +105,11 @@ def jump(fake, pages, ms):
 
 
 def register(pg, user, birth, email, password='Pingu2026'):
-    pg.fill('#accUser', user); pg.fill('#accPass1', password); pg.fill('#accPass2', password)
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', password); pg.fill('#accPass2', password); onb_next(pg)
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
     pg.fill('#accEmail', email)
-    pg.click("#dlg button:has-text('Crear cuenta'), #dlg button:has-text('Create account')")
+    onb_submit(pg, 'Crear cuenta', 'Create account')
     pg.wait_for_timeout(1200); pg.clock.run_for(600)
 
 
@@ -121,7 +128,7 @@ def dismiss(pg):
 
 def sign_in(pg, email, password='Pingu2026'):
     pg.goto(URL); pg.wait_for_timeout(900); pg.clock.run_for(600)
-    pg.click('#toSignIn'); pg.wait_for_timeout(400); pg.clock.run_for(600)
+    skip_welcome(pg); pg.click('#toSignIn'); pg.wait_for_timeout(400); pg.clock.run_for(600)
     pg.fill('#signMail', email); pg.fill('#signPass', password)
     pg.click("#dlg button:has-text('Entrar')"); pg.wait_for_timeout(1500); pg.clock.run_for(1500)
     dismiss(pg)
@@ -232,7 +239,7 @@ with sync_playwright() as p:
     # ================= 4. "Terminar y guardar" en B =================
     # Se salta el descanso y se empieza otro pomodoro en B
     if status(B)[0] != 'idle' or status(B)[1] != 'study':
-        B.click('#skipBtn'); settle(fake, both, 700, 2)
+        opciones(B); B.click('#skipBtn'); settle(fake, both, 700, 2)
     if status(B)[0] == 'idle':
         B.click('#mainBtn'); settle(fake, both, 700, 3)
     jump(fake, both, 10_000)
@@ -244,7 +251,7 @@ with sync_playwright() as p:
     settle(fake, both, 700)
     clear_toasts(A, B)
     xpA1 = state(A)['progress']['xp']
-    B.click('#finishBtn')
+    opciones(B); B.click('#finishBtn')
     settle(fake, both, 700, 3)
     jump(fake, both, 10_000)
     check(status(A)[0] in ('idle', 'running') and status(A)[1] != 'study' or status(A)[0] == 'idle', f'A ya no tiene el pomodoro terminado ({status(A)})')
@@ -271,9 +278,9 @@ with sync_playwright() as p:
         pg.goto(URL + '#/enfocar')
     settle(fake, both, 700)
     if status(B)[1] != 'study':
-        B.click('#skipBtn'); settle(fake, both, 700, 2)
+        opciones(B); B.click('#skipBtn'); settle(fake, both, 700, 2)
     if status(B)[0] != 'idle':
-        B.click('#resetBtn'); settle(fake, both, 700, 2)
+        opciones(B); B.click('#resetBtn'); settle(fake, both, 700, 2)
     jump(fake, both, 10_000)
     A.click('#mainBtn')
     settle(fake, both, 700, 2)
@@ -294,6 +301,7 @@ with sync_playwright() as p:
     check(blockX in idsA and blockX in idsB, 'sin internet, cada aparato guardó el pomodoro (y lo anotó para preguntar después)')
     # En A se compra un tema; en B se estudia otro pomodoro
     A.goto(URL + '#/perfil'); settle(fake, both, 600)
+    A.evaluate("import('./js/ui/sheets.js').then(m => { if (matchMedia('(min-width: 900px)').matches) m.openSheet(document.querySelector('[data-sheet=\"Temas\"]')); })"); A.wait_for_timeout(300)  # (Fase 9) en la web, Temas es una ventana
     buy = A.query_selector('#skinGrid button[aria-label*="Menta"]')
     if buy:
         buy.click(); A.wait_for_timeout(300); A.clock.run_for(600)
@@ -301,7 +309,7 @@ with sync_playwright() as p:
     check('menta' in state(A)['progress']['owned'], 'A compra el tema Menta sin internet')
     B.goto(URL + '#/enfocar'); settle(fake, both, 600)
     if status(B)[1] != 'study':
-        B.click('#skipBtn'); settle(fake, both, 600)
+        opciones(B); B.click('#skipBtn'); settle(fake, both, 600)
     if status(B)[0] == 'idle':
         B.click('#mainBtn'); settle(fake, both, 600)
     fake.skew_ms += 25 * 60 * 1000
@@ -341,7 +349,7 @@ with sync_playwright() as p:
     for pg in both:
         dismiss(pg)
     if status(A)[1] != 'study':
-        A.click('#skipBtn'); settle(fake, both, 700, 2)
+        opciones(A); A.click('#skipBtn'); settle(fake, both, 700, 2)
     if status(A)[0] == 'running':
         A.click('#mainBtn'); settle(fake, both, 700, 2)
     jump(fake, both, 10_000)

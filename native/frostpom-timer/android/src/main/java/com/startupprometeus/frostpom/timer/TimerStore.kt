@@ -142,6 +142,22 @@ class Texts(private val ctx: Context, private val json: JSONObject?) {
     /** (v4.9.0) true = notificación tipo reproductor (Ajustes de la app); por defecto, normal. */
     val player: Boolean get() = json?.optBoolean("player", false) ?: false
 
+    /**
+     * (v6.0.0) «Estudio · sesión 1 de 4», para la notificación y el widget grande. Lo arma la app; si
+     * tocaste botones con la app cerrada, la cuenta ya puede ser otra y va solo el nombre del modo.
+     */
+    fun title(st: TimerState): String {
+        val card = json?.optJSONObject("card")
+        val line = card?.optString("title", "")?.trim().orEmpty()
+        val same = card != null && card.optString("mode", "") == st.mode && !TimerStore.hasPending(ctx)
+        return if (same && line.isNotEmpty() && line.length <= 120) line else mode(st.mode)
+    }
+
+    /** (v6.0.0) La racha y las gemas del widget grande, ya escritas en el idioma de la app ("" = no hay). */
+    val streak: String get() = stat("streak")
+    val gems: String get() = stat("gems")
+    private fun stat(key: String): String = json?.optJSONObject("card")?.optString(key, "")?.trim().orEmpty().take(12)
+
     val paused: String get() = pick("paused", R.string.fp_paused)
     val start: String get() = pick("start", R.string.fp_start)
     val pause: String get() = pick("pause", R.string.fp_pause)

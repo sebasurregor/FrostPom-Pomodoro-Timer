@@ -14,7 +14,8 @@
  *  - La edad se pregunta en la app (mes y año) y se queda en el dispositivo. A los menores de
  *    13 años no se los conecta con el servidor.
  *
- * Lo que se guarda en este dispositivo (st2_board): la sesión de Supabase (refresh token),
+ * Lo que se guarda en este dispositivo (st2_board): la sesión de Supabase (refresh token; en Android
+ * va aparte, cifrada con el Keystore: openVault),
  * si ya te uniste, el nombre con el que te uniste, el pomodoro en curso y los avisos pendientes.
  */
 import { config } from './config.js';
@@ -56,12 +57,74 @@ const backend = () => {
   try { return globalThis.localStorage || null; } catch { return null; }
 };
 /** Para las pruebas (y para reemplazar el almacenamiento si hiciera falta). */
-export function useStorage(s) { storage = s; }
+export function useStorage(s) { storage = s; vault = null; secrets = null; vaultLocked = false; }
+
+// (v6.0.0, auditoría S05) En la app de Android, los dos secretos (refresh y from: con ellos se puede entrar
+// a la cuenta) no se guardan en localStorage sino cifrados con el Keystore. Aquí queda una copia en
+// memoria, así load() sigue siendo inmediato. En la web no hay un lugar mejor: siguen en st2_board.
+const SECRETS = ['refresh', 'from'];
+let vault = null; // { get, set } (native.js, secureBox)
+let secrets = null; // { refresh, from } mientras el cajón está en uso
+let vaultLocked = false; // hay algo en el cajón, pero el teléfono no dejó leerlo esta vez
+let vaultWrite = Promise.resolve();
+
+const localRaw = () => { try { return JSON.parse((backend() && backend().getItem(KEY)) || '{}') || {}; } catch { return {}; } };
+const pack = (s) => (SECRETS.some((k) => s[k]) ? JSON.stringify(s) : '');
+
+/**
+ * Antes de usar la sesión (main.js, al arrancar): abre el cajón cifrado y pasa ahí lo que una versión
+ * anterior dejó en localStorage. Solo se borra de localStorage después de comprobar que quedó guardado.
+ * Devuelve true si la sesión quedó protegida.
+ */
+export async function openVault(box) {
+  if (!box) return false;
+  const local = localRaw();
+  let kept;
+  try {
+    kept = await box.get();
+  } catch {
+    // Compilada con el complemento viejo (nunca se usó el cajón): todo sigue como antes.
+    // Si ya se usaba, esta vez no se puede entrar, pero nada se borra ni se crea otra cuenta.
+    vaultLocked = local.vault === true;
+    return false;
+  }
+  let s = { refresh: '', from: '' };
+  try { const v = JSON.parse(kept || '{}'); for (const k of SECRETS) if (typeof v[k] === 'string') s[k] = v[k]; } catch { /* dañado: como vacío */ }
+  if (SECRETS.some((k) => typeof local[k] === 'string' && local[k])) {
+    s = { refresh: typeof local.refresh === 'string' ? local.refresh : '', from: typeof local.from === 'string' ? local.from : '' }; // lo de localStorage es lo más nuevo
+    try {
+      await box.set(pack(s));
+      if (await box.get() !== pack(s)) return false;
+    } catch { return false; }
+  }
+  // Se perdió la clave (por ejemplo, la app volvió de una copia de seguridad en otro teléfono): hay que entrar otra vez
+  const lost = local.vault === true && !s.refresh && !!local.uid && local.anon === false && local.relink !== true;
+  vault = box;
+  secrets = s;
+  save(lost ? { joined: false, relink: true } : {});
+  return true;
+}
+/** Termina cuando lo último ya está escrito en el cajón (para las pruebas). */
+export const vaultReady = () => vaultWrite;
+
+/** Cambió un secreto: se guarda en orden. Si el teléfono no puede, vuelve a localStorage (mejor eso que perder la sesión). */
+function keepSecrets(next) {
+  const s = { refresh: next.refresh, from: next.from };
+  if (secrets.refresh === s.refresh && secrets.from === s.from) return;
+  secrets = s;
+  vaultWrite = vaultWrite.then(() => (vault ? vault.set(pack(s)) : null)).catch(() => {
+    if (!vault) return;
+    const now = load();
+    vault = null;
+    secrets = null;
+    save(now);
+  });
+}
 
 export function load() {
   try {
     const raw = backend() && backend().getItem(KEY);
-    const v = raw ? JSON.parse(raw) : {};
+    const v = { ...(raw ? JSON.parse(raw) : {}), ...secrets };
     return {
       uid: typeof v.uid === 'string' ? v.uid : '',
       refresh: typeof v.refresh === 'string' ? v.refresh : '',
@@ -88,7 +151,9 @@ export function load() {
 const boardCache = new Map(); // (v5.1.0) tablas del ranking: `${period}|${limit}|${sesión}` → { at, rows } o { promise }
 function save(patch) {
   const next = { ...load(), ...patch };
-  try { backend() && backend().setItem(KEY, JSON.stringify(next)); } catch { /* sin almacenamiento */ }
+  if (vault) keepSecrets(next);
+  const disk = vault ? { ...next, refresh: '', from: '', vault: true } : vaultLocked ? { ...next, vault: true } : next;
+  try { backend() && backend().setItem(KEY, JSON.stringify(disk)); } catch { /* sin almacenamiento */ }
   // (v5.1.0) Te uniste, saliste, cambiaste el nombre o se reportó un pomodoro: la tabla guardada ya no sirve
   if (['joined', 'name', 'uid', 'pending', 'refresh'].some((k) => Object.hasOwn(patch, k))) boardCache.clear();
   return next;
@@ -102,6 +167,7 @@ export function markNoticed() { save({ noticed: true }); }
 /** Olvida todo lo del ranking en este dispositivo (al borrar la cuenta o salir del ranking). */
 export function forget() {
   mem = null;
+  if (vault) keepSecrets({ refresh: '', from: '' });
   try { backend() && backend().removeItem(KEY); } catch { /* sin almacenamiento */ }
 }
 
@@ -133,6 +199,7 @@ const withLock = (fn) => (globalThis.navigator && navigator.locks && navigator.l
 
 function keep(session) {
   mem = { access: session.access, exp: session.exp };
+  vaultLocked = false;
   const c = claimsOf(session.access);
   const email = String(session.email || (c && c.email) || '').trim().toLowerCase();
   save({ uid: session.uid, refresh: session.refresh, anon: session.anon, email: session.anon ? '' : email, relink: false });
@@ -152,7 +219,9 @@ async function token({ create = false } = {}) {
         keep(await CLOUD.refreshSession(st.refresh));
         return mem.access;
       } catch (e) {
-        if (e.kind === 'offline' || e.kind === 'rate') throw e;
+        // Solo un "no" de verdad cierra la sesión. Antes, si Supabase fallaba un momento (un 500) justo al
+        // renovarla, se olvidaba la sesión: la cuenta anónima perdía su lugar y los minutos por enviar.
+        if (!CLOUD.isFinal(e)) throw e;
         mem = null;
         if (!st.anon) {
           // (v4.5.1) Se cerró la sesión de tu cuenta CON CORREO (por ejemplo, cambiaste o recuperaste la
@@ -167,7 +236,7 @@ async function token({ create = false } = {}) {
         save({ refresh: '', uid: '', joined: false, active: null, pending: [] });
       }
     }
-    if (!create || load().relink) return '';
+    if (!create || load().relink || vaultLocked) return '';
     keep(await CLOUD.anonSignIn());
     return mem.access;
   });
@@ -328,6 +397,7 @@ export function dropSession(startMs, rankId = '') {
 }
 
 /** Envía los avisos de fin pendientes (por ejemplo, si se fue el internet). */
+const MAX_TRIES = 10;
 let flushing = null;
 export function flush() {
   if (!enabled()) return Promise.resolve({ ok: true, credited: 0 });
@@ -343,7 +413,14 @@ export function flush() {
         credited += (r && r.credited_sec) || 0;
       } catch (e) {
         // (v4.5.1) Sin sesión (o hay que volver a entrar) tampoco se descarta: se envía después
-        if (['offline', 'rate', 'auth', 'nosession', 'relink'].includes(e.kind)) return { ok: false, kind: e.kind, credited };
+        // Un fallo pasajero del servidor (5xx) tampoco: antes se perdían esos minutos del ranking
+        // (si el servidor falla siempre con el mismo, a los 10 intentos se suelta para no frenar a los demás)
+        const waits = ['offline', 'rate', 'auth', 'nosession', 'relink'].includes(e.kind);
+        const tries = (Number(p.tries) || 0) + 1;
+        if (waits || (!CLOUD.isFinal(e) && tries < MAX_TRIES)) {
+          if (!waits) save({ pending: load().pending.map((x) => (x.id === p.id ? { ...x, tries } : x)) });
+          return { ok: false, kind: e.kind, credited };
+        }
         // 'Sesión no encontrada o ya terminada' u otro error definitivo: se descarta (y queda en F12)
         console.warn(`[FrostPom] El ranking no aceptó el final de un pomodoro (${e.kind || 'server'}).`);
         save({ issue: { kind: 'finish', at: Date.now() } });
@@ -503,7 +580,7 @@ export async function retryTransfer() {
     save({ from: '', joined: false });
     return { ok: true, moved: true };
   } catch (e) {
-    if (!['offline', 'rate', 'timeout'].includes(e.kind)) save({ from: '' }); // ya no se puede: no se insiste
+    if (CLOUD.isFinal(e)) save({ from: '' }); // ya no se puede: no se insiste
     return { ok: false, kind: e.kind || 'server' };
   }
 }

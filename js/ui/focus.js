@@ -23,8 +23,10 @@ import { pic } from './pics.js';
 import { onStudyStart, onStudyRecorded, onStudyDropped } from './board-ui.js';
 import * as LIVE from './live.js';
 import * as ADS_UI from './ads-ui.js';
+import { sessionDone } from './session-done.js';
+import { keypadDialog } from './keypad.js';
 import { state, mutate, prefs, today, session, isPremium, poleNow } from './context.js';
-import { t, tr } from '../i18n.js';
+import { t, tr, isolateLtr } from '../i18n.js';
 
 const MODE_NAMES = { study: tr('Estudio'), break: tr('Descanso'), long: tr('Descanso largo') };
 const RING_R = 120;
@@ -213,7 +215,9 @@ function celebrate(rec, res) {
     FX.sfx.complete();
     mascotPop('saludo', $('#mainBtn'));
     buddySays();
-    FX.buzz([60, 40, 60]);
+    FX.haptic('success');
+    // (v6.0.0) Lo raro se celebra en grande: tu PRIMER pomodoro trae confeti; los demás, un saludo tranquilo
+    if (state.sessions.filter((x) => x.completed).length === 1) FX.confetti({ count: 120 });
     const next = state.settings.autoBreak ? 'Ahora toca descansar.' : 'Empieza tu descanso cuando quieras.';
     notify('¡Sesión completa!', res.reward.xp ? `${t('Ganaste {n} XP.', { n: res.reward.xp })} ${tr(next)}` : next);
     setTimeout(maybeAskExactAlarms, 4000); // (v4.6) Android: aviso puntual del final (si no se pudo preguntar al empezar)
@@ -247,6 +251,18 @@ function afterRecord(rec, { auto }) {
     Promise.resolve(ad || new Promise((r) => setTimeout(r, 1600))).then(() => {
       if (session.state.status === 'idle') startOrToggle({ auto: true });
     });
+  }
+  // (v6.0.0) Aurora: «Sesión completada» (js/ui/session-done.js), solo cuando el descanso espera.
+  // Sus botones hacen lo mismo que el botón principal («Empezar descanso») o «Saltar descanso».
+  if (live && !autoNext && rec.mode === 'study' && document.visibilityState !== 'hidden') {
+    const breakMin = Math.max(1, Math.round((session.state.durationSec || 0) / 60));
+    Promise.resolve(ad).then(() => sessionDone(rec, res, { breakMin })).then((v) => {
+      // Si mientras tanto empezó otro bloque (aquí, en el widget o en otro aparato), no se toca
+      if (session.state.status !== 'idle' || session.state.mode === 'study') return;
+      if (v === 'break') startOrToggle();
+      else if (v === 'skip') skip();
+      else if (v === 'missions') location.hash = '#/progreso';
+    }).catch(() => {});
   }
 }
 
@@ -297,14 +313,20 @@ function afterDurationChange() {
   if (!session.syncDuration()) toast('El cambio se aplicará en el siguiente bloque.');
 }
 
-function openCustomizer() {
-  if (state.settings.preset !== C.CUSTOM_PRESET) choosePreset(C.CUSTOM_PRESET);
-  const first = $('#customPanel .stepper__input');
-  if (first) {
-    first.focus({ preventScroll: true });
-    first.select();
-    $('#customPanel').scrollIntoView({ behavior: FX.motionOff() ? 'auto' : 'smooth', block: 'center' });
-  }
+/**
+ * (v6.0.0) Aurora (AN-personalizar): «Personalizar» abre el teclado para escribir los minutos.
+ * Al guardar se usan los mismos límites de siempre (E.setCustomMinutes).
+ */
+async function openCustomizer() {
+  const r = await keypadDialog();
+  if (r === 'premium') { premiumDialog(); return; }
+  if (!r) return;
+  mutate((s) => {
+    E.setCustomMinutes(s, 'customStudyMin', r.study, today());
+    E.setCustomMinutes(s, 'customBreakMin', r.brk, today());
+  });
+  afterDurationChange();
+  closeSheet();
 }
 
 export function renderPresets() {
@@ -316,7 +338,10 @@ export function renderPresets() {
   const custom = s.preset === C.CUSTOM_PRESET;
   // (v4.3) En el celular, la duración se abre desde este botón (y dice cuál tienes)
   const cur = C.PRESETS.find((p) => p.id === s.preset);
-  $('#durationChipText').textContent = cur ? `${cur.name} · ${C.presetLabel(cur, s)}` : `${tr('Mi ritmo')} · ${C.presetLabel({ id: C.CUSTOM_PRESET }, s)}`;
+  const curName = cur ? cur.name : tr('Mi ritmo');
+  const curTime = C.presetLabel(cur || { id: C.CUSTOM_PRESET }, s);
+  $('#durationChipText').textContent = `${curName} · ${curTime}`;
+  $('#durationChip').setAttribute('aria-label', `${tr('Duración')}: ${curName} · ${curTime}`);
   $('#customPanel').hidden = !custom;
   $('#customizeBtn').setAttribute('aria-expanded', String(custom));
   const { limits: L, premium } = prefs();
@@ -352,19 +377,31 @@ function buildRingTicks() {
   $('#ringArc').setAttribute('stroke-dasharray', RING_C.toFixed(2));
 }
 
+// Lo que ya está dibujado. El reloj se revisa 4 veces por segundo, pero solo se toca lo que cambió: pintar el anillo
+// en cada cuadro durante los 25 minutos gastaba más procesador que todo el resto de la app (tests/e2e_reloj.py).
+const drawn = { text: null, title: null, at: -1 };
+const ARC_STEP = 0.5; // el arco avanza de a medio píxel: menos no se nota
+
 function updateClock() {
   const st = session.state;
   const remaining = st.status === 'idle' ? st.durationSec * 1000 : session.remainingMs();
-  const sec = Math.ceil(remaining / 1000);
-  $('#clock').textContent = U.formatClock(sec);
-  const frac = U.clamp(remaining / (st.durationSec * 1000), 0, 1);
+  const text = U.formatClock(Math.ceil(remaining / 1000));
+  if (text !== drawn.text) $('#clock').textContent = drawn.text = text;
+  const title = st.status === 'idle' ? 'FrostPom' : `${text} ${MODE_NAMES[st.mode].toLowerCase()} - FrostPom`;
+  if (title !== drawn.title) document.title = drawn.title = title;
+  const done = 1 - U.clamp(remaining / (st.durationSec * 1000), 0, 1);
+  const at = RING_C * done;
+  const moved = Math.abs(at - drawn.at);
+  if (moved === 0 || (moved < ARC_STEP && st.status === 'running')) return;
   // El arco restante va de la bola (que avanza como las manecillas del reloj) hasta las 12.
   // Con desplazamiento negativo, lo ya estudiado queda vacío justo detrás de la bola.
-  $('#ringArc').setAttribute('stroke-dashoffset', (-RING_C * (1 - frac)).toFixed(2));
-  const ang = (1 - frac) * Math.PI * 2;
+  const arc = $('#ringArc');
+  arc.style.transition = moved < 4 ? 'none' : ''; // la transición es para los saltos (reiniciar, otro modo)
+  arc.setAttribute('stroke-dashoffset', (-at).toFixed(2));
+  const ang = done * Math.PI * 2;
   $('#ringKnob').setAttribute('cx', (150 + RING_R * Math.sin(ang)).toFixed(2));
   $('#ringKnob').setAttribute('cy', (150 - RING_R * Math.cos(ang)).toFixed(2));
-  document.title = st.status === 'idle' ? 'FrostPom' : `${U.formatClock(sec)} ${MODE_NAMES[st.mode].toLowerCase()} - FrostPom`;
+  drawn.at = at;
 }
 
 let eatingUntil = 0;
@@ -428,6 +465,8 @@ function renderCycleDots(st) {
 
 function renderXpHint(st) {
   const hint = $('#xpHint');
+  const tip = $('#breakTip');
+  tip.hidden = st.mode === 'study' || st.status === 'idle';
   if (st.mode === 'study') {
     const r = G.previewStudyReward(state, st.durationSec, today());
     hint.className = 'xp-hint';
@@ -435,11 +474,22 @@ function renderXpHint(st) {
       hint.classList.add('is-capped');
       hint.textContent = tr('Ya llegaste a tu límite saludable de hoy. Puedes seguir, pero no suma XP.');
     } else {
-      hint.textContent = t('Si completas esta sesión: +{n} XP', { n: r.xp }) + (r.capped ? tr(' (llegarás a tu límite de hoy)') : '');
+      hint.textContent = t('+{n} XP al completar', { n: r.xp }) + (r.capped ? tr(' (llegarás a tu límite de hoy)') : '');
     }
+    return;
+  }
+  // (Aurora, FOC-05 a FOC-07) El descanso: una píldora corta y, debajo, el consejo de siempre
+  if (st.status === 'idle') {
+    const last = state.sessions[0];
+    const xp = last && last.endedAt && U.dateKey(new Date(last.endedAt)) === today() ? last.xp : 0;
+    hint.className = 'xp-hint';
+    hint.textContent = xp ? t('+{n} XP ganados', { n: xp }) : '';
   } else {
     hint.className = 'xp-hint xp-hint--break';
-    hint.textContent = state.progress.breakEarned
+    hint.textContent = st.mode === 'long'
+      ? t('{n} de {m} pomodoros', { n: C.LONG_EVERY, m: C.LONG_EVERY })
+      : t('Respira, {pet} te espera', { pet: petName(state, currentPetId(state)) || tr('tu compañero') });
+    tip.textContent = state.progress.breakEarned
       ? t('Descanso completo: +{n} XP. Párate, toma agua y mira algo lejano 20 segundos.', { n: G.RULES.breakXp })
       : tr('Párate, toma agua y mira algo lejano 20 segundos.');
   }
@@ -447,7 +497,8 @@ function renderXpHint(st) {
 
 export function renderToday() {
   const day = state.daily[today()] || G.emptyDay();
-  $('#todayMin').textContent = U.formatMinutes(day.studySec / 60);
+  const todayMin = U.formatMinutes(day.studySec / 60);
+  $('#todayMin').textContent = todayMin;
   $('#todaySessions').textContent = U.plural(day.sessions, 'sesión completa', 'sesiones completas');
 }
 
@@ -460,15 +511,18 @@ export function renderTimer() {
   ring.style.setProperty('--ring-b', skin.b);
   ring.dataset.mode = st.mode;
   ring.dataset.status = st.status;
-  $('#modeLabel').textContent = MODE_NAMES[st.mode];
+  $('#modeLabel').textContent = tr(st.status === 'paused' ? 'En pausa' : st.mode === 'study' ? 'Estudio' : st.status === 'idle' ? 'Descanso listo' : 'Descanso');
   const main = $('#mainBtn');
-  main.textContent = tr(st.status === 'running' ? 'Pausar' : st.status === 'paused' ? 'Continuar' : st.mode === 'study' ? 'Empezar a estudiar' : 'Empezar descanso');
-  main.className = `btn btn--xl ${st.status === 'running' ? 'btn--paper' : st.mode === 'study' ? 'btn--gold' : 'btn--mint'}`;
+  const study = st.mode === 'study';
+  const idle = st.status === 'idle';
+  main.textContent = tr(st.status === 'running' ? 'Pausar' : st.status === 'paused' ? 'Continuar' : study ? 'Empezar a estudiar' : 'Empezar descanso');
+  main.title = tr('Atajo: barra espaciadora para empezar o pausar');
+  main.className = `fbtn fbtn--xl ${st.status === 'running' ? '' : study ? 'fbtn--gold' : 'fbtn--mint'}`.trim();
   const finish = $('#finishBtn');
-  finish.hidden = st.mode !== 'study';
-  finish.disabled = st.status === 'idle';
-  $('#resetBtn').disabled = st.status === 'idle';
-  $('#skipBtn').textContent = tr(st.mode === 'study' ? 'Saltar al descanso' : 'Saltar descanso');
+  finish.hidden = !study;
+  finish.disabled = idle;
+  $('#resetBtn').disabled = idle;
+  $('#skipBtn').textContent = tr(study ? 'Saltar al descanso' : 'Saltar descanso');
   renderCycleDots(st);
   renderBuddy();
   syncAmbient();
@@ -478,14 +532,24 @@ export function renderTimer() {
   syncNativeTimer(); // (v4.6) la notificación en curso y el widget de Android (si cambió algo)
 }
 
+/** (Aurora, AW-Enfocar) En el escritorio «Sonido ambiente» va en la columna derecha, debajo de Duración. */
+function placeAmbient() {
+  const card = $('.ambient-card');
+  const wide = window.matchMedia('(min-width: 900px)');
+  const put = () => (wide.matches ? $('#durationPanel').after(card) : $('#focusControls').before(card));
+  put();
+  wide.addEventListener('change', put);
+}
+
 export function bindFocus() {
+  placeAmbient();
   buildRingTicks();
   LIVE.connect({ changed: timerChanged }); // (v4.5) el reloj cambió desde otro aparato
   connectNative({ apply: applyNative }); // (v4.6) los botones de la notificación y del widget
   $('#mainBtn').addEventListener('click', startOrToggle);
-  $('#finishBtn').addEventListener('click', finishEarly);
-  $('#skipBtn').addEventListener('click', skip);
-  $('#resetBtn').addEventListener('click', resetTimer);
+  $('#finishBtn').addEventListener('click', () => finishEarly());
+  $('#skipBtn').addEventListener('click', () => skip());
+  $('#resetBtn').addEventListener('click', () => resetTimer());
   $('#customizeBtn').addEventListener('click', openCustomizer);
   $('#durationChip').addEventListener('click', (e) => openSheet($('#durationPanel'), e.currentTarget));
   $('#presets').addEventListener('keydown', (e) => {

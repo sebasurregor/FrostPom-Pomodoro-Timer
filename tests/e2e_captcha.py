@@ -18,6 +18,7 @@ import re, os, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 SUPA = 'https://tcxdmziakgppabwyrydd.supabase.co'
@@ -76,7 +77,9 @@ def device(browser, fake, site_key='0x4AAAAAAAprueba', locale='es-CO'):
 
     def cfg(route):
         resp = route.fetch()
-        route.fulfill(response=resp, body=resp.text().replace("siteKey: ''", f"siteKey: '{site_key}'"))
+        body, n = re.subn(r"siteKey: '[^']*'", f"siteKey: '{site_key}'", resp.text(), count=1)
+        assert n == 1, 'config.js cambió: revisa esta prueba'
+        route.fulfill(response=resp, body=body)
     ctx.route('**/js/config.js', cfg)
     pg = ctx.new_page()
     errs = []
@@ -90,11 +93,11 @@ def title(pg):
 
 
 def register(pg, user, birth, email='', create='Crear cuenta'):
-    pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
     pg.fill('#accEmail', email)
-    pg.click(f"#dlg button:has-text('{create}')")
+    onb_submit(pg, create)
     pg.wait_for_timeout(1500)
 
 
@@ -107,7 +110,7 @@ def close_dialogs(pg):
     for _ in range(5):
         if not pg.evaluate("document.getElementById('dlg').open"):
             return
-        pg.click('#dlg .dlg__actions button:last-child'); pg.wait_for_timeout(400)
+        (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape')); pg.wait_for_timeout(400)
 
 
 with sync_playwright() as p:
@@ -169,8 +172,9 @@ with sync_playwright() as p:
     pg.click("#dlg button:has-text('Enviarme el código')"); pg.wait_for_timeout(1200)
     rec = [t for path, t in fake.captcha_tokens[n:] if path == '/auth/v1/recover']
     check(rec and rec[0], 'pedir el código de recuperación lleva token')
-    pg.fill('#fgCode', '123456'); pg.fill('#fgPass1', 'Recuperada9'); pg.fill('#fgPass2', 'Recuperada9')
-    pg.click("#dlg button:has-text('Guardar y entrar')"); pg.wait_for_timeout(2000)
+    pg.fill('#fgCode', '123456'); pg.wait_for_selector('#fgPass1'); pg.fill('#fgPass1', 'Recuperada9'); pg.fill('#fgPass2', 'Recuperada9')
+    pg.click("#dlg button:has-text('Guardar contraseña')"); pg.wait_for_timeout(1500)
+    pg.click("#dlg button:has-text('Entrar')"); pg.wait_for_timeout(1500)
     check(fake.users[uid]['password'] == 'Recuperada9', 'con el código del correo se cambia la contraseña (comprobar el código no pide CAPTCHA)')
     close_dialogs(pg)
     check(not errs, 'la política de seguridad deja cargar Turnstile (sin errores de CSP ni Trusted Types)' + (': ' + ' | '.join(errs) if errs else ''))
@@ -194,9 +198,9 @@ with sync_playwright() as p:
     ctx, pg, errs, loads = device(browser, fake)
     pg.goto(URL); pg.wait_for_timeout(900)
     pg.evaluate("localStorage.setItem('__tsInteractive', '1')")
-    pg.fill('#accUser', 'toca_casilla'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', 'toca_casilla'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     pg.select_option('#accBirthM', '05'); pg.select_option('#accBirthY', '1999'); pg.fill('#accEmail', 'casilla@example.com')
-    pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(800)
+    onb_submit(pg); pg.wait_for_timeout(800)
     inside = pg.evaluate("!!document.querySelector('#dlg .captcha-box .fake-ts') && document.querySelector('#dlg .captcha-box').nextElementSibling?.classList.contains('dlg__actions')")
     check(inside, 'si Cloudflare duda, la casilla aparece dentro de la ventana, encima de los botones')
     pg.screenshot(path='/tmp/claude-0/gs/vis/captcha-casilla.png')
@@ -230,7 +234,7 @@ with sync_playwright() as p:
     ctx, pg, errs, loads = device(browser, fake)
     pg.goto(URL); pg.wait_for_timeout(900)
     # Menor de 13 que escribe un correo: no se prepara nada (nada de Cloudflare)
-    pg.fill('#accUser', 'peque_correo'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', 'peque_correo'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     pg.select_option('#accBirthM', '03'); pg.select_option('#accBirthY', '2017')
     pg.fill('#accEmail', 'peque@example.com'); pg.wait_for_timeout(600)
     check(not loads, 'menor de 13: escribir un correo NO carga Cloudflare (solo se prepara para cuentas en línea)')
@@ -240,7 +244,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2000)
     check(loads and pg.evaluate("import('./js/captcha.js').then(m => m.ready())") == 1, 'con 13 o más, al escribir el correo el token queda listo antes de tocar «Crear cuenta»')
     t0 = time.time(); n = len(fake.guarded_at)
-    pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(1500)
+    onb_submit(pg); pg.wait_for_timeout(1500)
     skip_photo(pg)
     check(fake.uid_of('rapido@example.com') and len(fake.guarded_at) > n and fake.guarded_at[n] - t0 < 0.9,
           f'crear la cuenta ya no espera a Cloudflare (llegó al servidor en {round((fake.guarded_at[n] - t0) * 1000) if len(fake.guarded_at) > n else "?"} ms, Cloudflare tarda 1500)')
@@ -256,7 +260,7 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/claude-0/gs/vis/conectando-verde.png')
     pg.wait_for_timeout(2000)
     st2 = pg.evaluate("(() => { const e = document.querySelector('#dlg .form-error'); return { text: e.textContent, cls: e.className, color: getComputedStyle(e).color, role: e.getAttribute('role') }; })()")
-    check('no coinciden' in st2['text'] and 'is-progress' not in st2['cls'] and st2['color'] == 'rgb(196, 23, 63)' and st2['role'] == 'alert',
+    check('no coinciden' in st2['text'] and 'is-progress' not in st2['cls'] and st2['color'] == 'rgb(180, 35, 63)' and st2['role'] == 'alert',
           f'el error sigue en rojo (y como alerta): "{st2["text"][:40]}"')
     # Ahora bien escrita: mientras escribe se pide el token; al tocar "Entrar" ya está
     pg.fill('#signPass', 'Pingu2026'); pg.wait_for_timeout(2200)

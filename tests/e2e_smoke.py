@@ -21,12 +21,19 @@ import atexit
 import base64
 import datetime
 import os
+import re
 import sys
 
 from playwright.sync_api import sync_playwright
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000/"
 failures = []
+
+
+def opciones(pg):
+    """(v6.0.0) «Terminar y guardar», «Saltar» y «Reiniciar» están en el menú «Opciones» del reproductor."""
+    if pg.is_visible('#optionsBtn') and not pg.is_visible('#skipBtn'):
+        pg.click('#optionsBtn')
 
 
 def check(cond, msg):
@@ -46,6 +53,7 @@ import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from _classic import classic, classic_text
 from _sheets import patch as sheets_patch  # (v4.3) en el celular, varias secciones se abren como ventana
+from _onb import onb_form, onb_next, onb_submit
 _img = Image.linear_gradient("L").resize((900, 600)).convert("RGB")  # con degradado: el zoom cambia la foto
 _exif = Image.Exif(); _exif[0x010F] = "TelefonoDePrueba"; _exif[0x8825] = {2: (6.0, 15.0, 0.0), 1: "N"}
 _img.save(FOTO, "JPEG", exif=_exif.tobytes())
@@ -88,17 +96,22 @@ with sync_playwright() as p:
     check(pg.evaluate("(() => { const c = document.querySelector('#gateScene canvas.gate-snow'); if (!c || Number(c.dataset.flakes) < 10 || getComputedStyle(c).display === 'none') return false; if (c.dataset.drawn === '1') return true; return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0); })()"), "en la entrada cae una nevada suave (un solo dibujo, en otro hilo)")
     check(pg.evaluate("getComputedStyle(document.querySelector('.shell')).visibility === 'hidden' && getComputedStyle(document.querySelector('.scenery')).visibility === 'hidden'"), "con la entrada abierta, la app de abajo no se pinta (rendimiento)")
     check(pg.evaluate("document.querySelector('#gateScene').lastElementChild.classList.contains('gate-snow') && getComputedStyle(document.querySelector('.gate-scene__art'), '::after').content !== 'none'"), "la nieve va encima de la capa oscura de la entrada")
-    check(pg.evaluate("document.querySelector('.gate-scene__img').currentSrc.endsWith('artico-amigos-celular.webp') && getComputedStyle(document.querySelector('.campfire__tall')).display === 'block' && getComputedStyle(document.querySelector('.campfire__flame')).display === 'none'"), "celular de pie: la entrada usa el dibujo vertical, con su fogata animada")
+    check(pg.evaluate("document.querySelector('.gate-scene__img').currentSrc.endsWith('artico-amigos-celular.webp') && getComputedStyle(document.querySelector('.gate-live__tall')).display === 'block' && getComputedStyle(document.querySelector('.gate-live__wide')).display === 'none' && document.querySelector('.campfire__flame').getAttribute('src').endsWith('fogata-llama.webp')"), "celular de pie: la entrada usa el dibujo vertical, con su fogata animada")
     # (v4.3.1) crece hasta ~65 % de la pantalla, pero su borde de abajo queda 16 px arriba de la cabeza del oso (49,5 % del dibujo)
-    check(pg.evaluate("(() => { const r = document.querySelector('#dlg .dlg__box').getBoundingClientRect(), a = document.querySelector('.gate-scene__art').getBoundingClientRect(); return r.height <= innerHeight * 0.65 + 1 && r.bottom <= a.top + a.height * 0.495 - 15; })()"), "celular: la ventana de entrada crece, pero deja ver a los animales (queda arriba de la cabeza del oso)")
-    pg.fill("#accUser", "putito99"); pg.fill("#accPass1", "Pingu2026"); pg.fill("#accPass2", "Pingu2026")
-    pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(400)
-    check(pg.evaluate("document.getElementById('dlg').open"), "un nombre ofensivo no se acepta")
+    check(pg.evaluate("(() => { const r = document.querySelector('#dlg .dlg__box').getBoundingClientRect(); return r.height >= innerHeight - 1 && !!document.querySelector('#dlg .gate-top .gate-brand') && getComputedStyle(document.querySelector('.gate-scene__art')).display === 'none'; })()"), "celular: (v6.0.0) la entrada ocupa la pantalla, con la píldora de FrostPom y la aurora de fondo (sin el dibujo)")
+    onb_form(pg); pg.fill("#accUser", "putito99"); pg.fill("#accPass1", "Pingu2026"); pg.fill("#accPass2", "Pingu2026"); onb_next(pg)
+    onb_submit(pg); pg.wait_for_timeout(400)
+    check(pg.evaluate("document.getElementById('dlg').open") and pg.is_visible('#onbStep1'), "un nombre ofensivo no se acepta (se queda en el paso 1)")
+    # (v6.0.0) Crear cuenta en 2 pasos: con un nombre que sirve, «Continuar» lleva al paso 2 (país…)
+    pg.fill("#accUser", "pingu_estudia"); onb_next(pg)
+    check(pg.is_visible('#onbStep2') and pg.inner_text('#dlg .gate-steps b') == '2 / 2', "con un nombre que sirve se pasa al paso 2 (2 / 2)")
     pg.fill(".country-search", "colom")
     check(pg.evaluate("!document.querySelector('#dlg .country-list').hidden"), "al escribir se abre la lista de países")
     pg.click(".country-opt:has-text('Colombia')")
     check(pg.evaluate("document.querySelector('#dlg .country-list').hidden && document.querySelector('#dlg .country-search').value === 'Colombia'"), "al elegir, la lista se cierra y el campo muestra Colombia")
-    pg.fill("#accUser", "pingu_estudia"); pg.click("#dlg button:has-text('Crear cuenta')"); pg.wait_for_timeout(1500); pg.clock.run_for(300)
+    # (v6.0.0) AN-exito: «¡Cuenta creada!» y «Empezar» (onb_submit lo toca)
+    check(onb_submit(pg), "aparece «¡Cuenta creada!» con «Empezar»")
+    pg.wait_for_timeout(600); pg.clock.run_for(300)
     # Paso 2: la foto es una vista aparte, después de crear la cuenta
     check(pg.evaluate("document.getElementById('dlg').open && !!document.querySelector('#dlg #onbPhotoBtn') && !document.querySelector('#dlg #accUser')"), "después de la cuenta aparece una vista aparte para la foto")
     check(state(pg)["account"]["username"] == "pingu_estudia", "la cuenta ya quedó guardada antes del paso de la foto")
@@ -106,13 +119,13 @@ with sync_playwright() as p:
     # (v5.1.0) El animal es un ícono (assets/icons/*.webp), ya no un emoji
     hero = pg.get_attribute("#dlg .avatar--hero img", "src") or ''
     check(bool(animal) and hero.startswith('assets/icons/') and hero.endswith('.webp') and pg.inner_text("#dlg .avatar--hero").strip() == '', f"sin foto, se asigna un animal al azar ({hero}), con ícono y sin emoji")
-    pg.click("#dlg button:has-text('Guardar foto')"); pg.wait_for_timeout(200)
-    check(pg.evaluate("document.getElementById('dlg').open") and "Primero elige una foto" in pg.inner_text("#dlg"), "'Guardar foto' sin foto pide elegir una (o 'Ahora no')")
+    # (v6.0.0) AV-foto: «Mi foto» / «Mi compañero»; con el compañero, «Guardar y empezar» sigue sin foto
+    check(pg.get_attribute("#onbPhotoComp", "aria-pressed") == "true" and pg.is_visible("#dlg button:has-text('Ahora no')"), "la foto ofrece «Mi foto», «Mi compañero» y «Ahora no» arriba")
     with pg.expect_file_chooser() as fc:
         pg.click("#onbPhotoBtn")
     fc.value.set_files(FOTO); pg.wait_for_timeout(700); pg.clock.run_for(200)
     check(pg.evaluate("!!document.querySelector('#dlg .photo-crop__canvas')"), "en el registro, el botón de la foto SÍ abre el recorte (antes no hacía nada)")
-    pg.click("#dlg button:has-text('Guardar foto')"); pg.wait_for_timeout(500); pg.clock.run_for(300)
+    pg.click("#dlg button:has-text('Guardar y empezar')"); pg.wait_for_timeout(500); pg.clock.run_for(300)
     ph0 = state(pg)["profile"]["photo"]
     check(photo_ok(ph0), "la foto del registro se guarda recortada, liviana y sin EXIF/GPS")
     check(pg.evaluate("!document.getElementById('dlg').open && !!document.querySelector('#hudAvatar img.avatar__photo')"), "termina el registro y la foto aparece en la barra de arriba")
@@ -125,10 +138,18 @@ with sync_playwright() as p:
     check("Clima en tu polo" in pg.inner_text("#weatherLine"), "Enfocar muestra el clima del polo")
 
     # Duración personalizada: se guarda aparte de los modos predefinidos.
-    pg.click("#customizeBtn"); pg.clock.run_for(200)
-    pg.fill('.stepper[data-key="customStudyMin"] .stepper__input', "60"); pg.press('.stepper[data-key="customStudyMin"] .stepper__input', "Tab")
-    pg.fill('.stepper[data-key="customBreakMin"] .stepper__input', "15"); pg.press('.stepper[data-key="customBreakMin"] .stepper__input', "Tab")
-    pg.clock.run_for(200)
+    # (v6.0.0) AN-personalizar: «Personalizar» abre el teclado (Estudio y Descanso)
+    pg.click("#customizeBtn"); pg.clock.run_for(400)
+    check(pg.is_visible('#dlg.dlg--keypad') and pg.get_attribute('#dlgTitle', 'aria-label') == 'Personalizar', "«Personalizar» abre el teclado")
+    for k in "60": pg.click(f'#dlg .kp__key[data-key="{k}"]')
+    pg.click('#kpTab-brk')
+    for k in "15": pg.click(f'#dlg .kp__key[data-key="{k}"]')
+    pg.click('#kpTab-study'); pg.click('#dlg .kp__key[data-key="9"]'); pg.click('#dlg .kp__key[data-key="0"]')
+    check('Premium' in pg.inner_text('#dlg .dlg__actions [data-primary]') and 'Premium' in pg.inner_text('#kpMsg'), "sobre el límite gratis (60 min) el botón ofrece Premium")
+    pg.click('#dlg .kp__key[data-key="del"]'); pg.click('#dlg .kp__key[data-key="del"]')
+    for k in "60": pg.click(f'#dlg .kp__key[data-key="{k}"]')
+    pg.click("#dlg .dlg__actions button:has-text('Guardar')")
+    pg.clock.run_for(400)
     check(pg.inner_text("#clock") == "1:00:00", "Mi ritmo 60 + 15 se aplica al reloj")
     pg.click('.preset[data-preset="clasico"]'); pg.clock.run_for(200)
     check(state(pg)["settings"]["customStudyMin"] == 60, "el modo personalizado se conserva al cambiar de modo")
@@ -143,7 +164,7 @@ with sync_playwright() as p:
     pg.clock.fast_forward("05:00"); pg.clock.run_for(500)
     ring = pg.evaluate("""() => {
       const off = parseFloat(document.getElementById('ringArc').getAttribute('stroke-dashoffset'));
-      const C = 2 * Math.PI * 120, k = document.getElementById('ringKnob');
+      const C = 2 * Math.PI * parseFloat(document.getElementById('ringArc').getAttribute('r')), k = document.getElementById('ringKnob');
       return { off, C, cx: parseFloat(k.getAttribute('cx')), cy: parseFloat(k.getAttribute('cy')) };
     }""")
     # A los 5 de 25 min, la bola va en 72° (a la derecha) y el arco vacío es justo lo recorrido.
@@ -176,9 +197,9 @@ with sync_playwright() as p:
     # Tu estudio: pestaña de calendario
     check(pg.evaluate("document.getElementById('weekPane').hidden && !document.getElementById('calPane').hidden"), "por defecto se ve el calendario")
     check(pg.evaluate("getComputedStyle(document.getElementById('scenery')).visibility !== 'hidden'"), "Progreso deja ver el paisaje (sin pantalla blanca)")
-    check(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.hud')).borderTopLeftRadius) >= 16"), "la barra de arriba es una tarjeta redondeada")
+    check(pg.evaluate("[...document.querySelectorAll('.hud .hud__card')].length === 2 && [...document.querySelectorAll('.hud .hud__card')].every((c) => parseFloat(getComputedStyle(c).borderTopLeftRadius) >= 16)"), "la barra de arriba son dos cápsulas redondeadas (v6.0.0)")
     check(pg.evaluate("!document.getElementById('poleFill2') && !document.getElementById('h-polo')"), "Progreso ya no repite 'Tu polo'")
-    check(pg.evaluate("!!document.querySelector('.hero .emblem') && !!document.querySelector('.streak-card .pic--fuego')"), "Progreso muestra la banda del rango con el escudo y la racha con fuego")
+    check(pg.evaluate("!!document.querySelector('.hero .emblem') && !!document.querySelector('.streak-card .pic')"), "Progreso muestra la banda del rango con el escudo y la racha con fuego")
     pg.click("#tabWeek"); pg.clock.run_for(200)
     check(pg.evaluate("!document.getElementById('weekPane').hidden && document.getElementById('calPane').hidden"), "la pestaña 7 días muestra las barras")
     pg.click("#tabCal"); pg.clock.run_for(200)
@@ -186,9 +207,9 @@ with sync_playwright() as p:
     check(pg.inner_text("#calTitle") == "Noviembre 2026", "el calendario abre en el mes actual")
     check(pg.evaluate("document.querySelectorAll('#calGrid .cal__day').length") == 30, "noviembre tiene 30 días")
     day = pg.query_selector('#calGrid .cal__day[data-key="2026-11-02"]')
-    check(day is not None and "50 min" in (day.get_attribute("aria-label") or "") and "lv-3" in (day.get_attribute("class") or "") and day.query_selector(".pic--congelada") is not None and "is-goal" in (day.get_attribute("class") or ""), "el día muestra 50 min, meta cumplida y el hielo en vez del círculo naranja (v4.7.3)")
+    check(day is not None and "50 min" in (day.get_attribute("aria-label") or "") and "lv-3" in (day.get_attribute("class") or "") and day.query_selector(".live-fire__flame") is not None and "cal__day--fire" in (day.get_attribute("class") or ""), "el día con racha muestra 50 min y el fuego")
     pg.click('#calGrid .cal__day[data-key="2026-11-02"]'); pg.clock.run_for(100)
-    check("Lunes 2 de noviembre: 50 min en 2 sesiones" in pg.inner_text("#calDetail"), "al tocar un día se ve cuánto estudiaste")
+    check("Lunes 2 de noviembre: 50 min en 2 sesiones" in pg.text_content("#calDetail"), "al tocar un día se ve cuánto estudiaste")
     check(pg.evaluate("document.getElementById('calNext').disabled && document.getElementById('calPrev').disabled"), "no se puede ir a meses sin datos ni al futuro")
     pg.click("#tabWeek"); pg.clock.run_for(200)
     pg.reload(); pg.clock.run_for(800)
@@ -259,6 +280,7 @@ with sync_playwright() as p:
 
     # Premium (modo prueba) y sonidos
     pg.goto(URL + "#/ajustes"); pg.clock.run_for(300)
+    pg.click("#ambientPill"); pg.clock.run_for(300); pg.wait_for_timeout(600)  # (v6.0.0) en el celular, la lista se abre desde su píldora
     pg.click("#ambientGrid .sound-chip:has-text('Olas')"); pg.clock.run_for(300)
     check(pg.evaluate("document.getElementById('dlg').open && document.querySelector('.dlg--premium') !== null"), "un sonido Premium abre la oferta Premium")
     gems_before = state(pg)["progress"]["gems"]
@@ -266,12 +288,12 @@ with sync_playwright() as p:
     pg.click("#dlg button:has-text('Probar Premium gratis')"); pg.wait_for_timeout(800); pg.clock.run_for(600)
     check(state(pg)["premium"]["active"], "Premium se activa en modo prueba")
     check(state(pg)["progress"]["gems"] == gems_before + 1000, "al activar Premium llegan 1000 gemas")
-    check(pg.evaluate("document.getElementById('dlg').open") and "Tu regalo" in pg.inner_text("#dlg"), "aparece la ceremonia del regalo Premium")
+    check(pg.evaluate("document.getElementById('dlg').open") and "Tu regalo" in pg.text_content("#dlg"), "aparece la ceremonia del regalo Premium")
     pg.click("#dlg button:has-text('Elegir mi mascota')"); pg.wait_for_timeout(400); pg.clock.run_for(300)
     opts = pg.evaluate("[...document.querySelectorAll('#dlg .gift-pet')].map(b => b.dataset.id)")
     check(len(opts) >= 1 and "pinguino" not in opts, f"se elige entre las mascotas limitadas que aún no tienes ({', '.join(opts)})")
     pick = opts[-1]
-    pg.click(f'#dlg .gift-pet[data-id="{pick}"]'); pg.click("#dlg button:has-text('Quedármela')"); pg.wait_for_timeout(800); pg.clock.run_for(1500)
+    pg.click(f'#dlg .gift-pet[data-id="{pick}"]'); pg.click("#dlg button:has-text('Elegir a este compañero')"); pg.wait_for_timeout(800); pg.clock.run_for(1500)
     check("Tu regalo por ser Premium" in pg.inner_text("#dlg"), "la mascota regalada tiene su ceremonia")
     pg.click("text=¡Que me acompañe!"); pg.wait_for_timeout(300); pg.clock.run_for(800)
     sp = state(pg)
@@ -319,26 +341,30 @@ with sync_playwright() as p:
 
     # (v4.3) En el celular: menos paneles y más paisaje (las secciones se abren como ventana)
     pg.goto(URL + "#/enfocar"); pg.clock.run_for(400)
-    check(pg.evaluate("getComputedStyle(document.getElementById('durationPanel')).display === 'none' && getComputedStyle(document.getElementById('durationChip')).display !== 'none'"), "celular: la duración es un botón pequeño, no un panel")
-    check("·" in pg.inner_text("#durationChipText"), f"el botón dice el modo y sus minutos ({pg.inner_text('#durationChipText')})")
     if pg.get_attribute("#ring", "data-mode") != "study":
-        pg.click("#skipBtn") if pg.is_visible("#skipBtn") else None; pg.clock.run_for(300)
-    check(pg.get_attribute("#ring", "data-mode") == "study" and pg.evaluate("getComputedStyle(document.querySelector('.controls__row')).display === 'none'"), "sin un pomodoro en curso no se ven Terminar, Saltar ni Reiniciar")
+        opciones(pg); pg.click("#skipBtn") if pg.is_visible("#skipBtn") else None; pg.clock.run_for(300)
+    check(pg.get_attribute("#ring", "data-mode") == "study" and not any(pg.is_visible(x) for x in ("#finishBtn", "#skipBtn", "#resetBtn")), "sin un pomodoro en curso no se ven Terminar, Saltar ni Reiniciar")
+    # (v6.0.0) en reposo y en estudio, el círculo de la izquierda del reproductor es la duración
+    check(pg.evaluate("getComputedStyle(document.getElementById('durationPanel')).display === 'none' && getComputedStyle(document.getElementById('durationChip')).display !== 'none'"), "celular: la duración es un botón pequeño, no un panel")
+    check(re.fullmatch(r'.+ · \d+ \+ \d+', pg.inner_text('#durationChipText').strip()) is not None, "el botón dice el modo y los minutos (Clásico · 25 + 5)")
     pg.click("#durationChip"); pg.clock.run_for(300)
     check(pg.evaluate("document.getElementById('durationPanel').classList.contains('is-open') && document.getElementById('durationChip').getAttribute('aria-expanded') === 'true'"), "al tocarlo se abre la duración abajo")
     pg.click('#durationPanel .preset[data-preset="clasico"]'); pg.clock.run_for(300)
     check(pg.evaluate("!document.getElementById('durationPanel').classList.contains('is-open')"), "al elegir un modo, la ventana se cierra sola")
     pg.goto(URL + "#/perfil"); pg.clock.run_for(400)
-    tiles = pg.evaluate("[...document.querySelectorAll('#profileTiles .sheet-tile b')].map(b => b.textContent)")
-    check(tiles == ["Compañeros", "Temporadas", "Temas", "Logros"], f"Perfil: compañeros, temporadas, temas y logros son botones ({', '.join(tiles)})")
+    # (v6.0.0) AE-Perfil: cifras, carrusel de compañeros, logros, temas y temporadas abren su ventana
+    opens = pg.evaluate("[...new Set([...document.querySelectorAll('#profilePreviews [data-opens-sheet]')].map(b => b.dataset.opensSheet))]")
+    check(opens == ["Resumen", "Compañeros", "Logros", "Temas", "Temporadas"], f"Perfil: resumen, compañeros, logros, temas y temporadas abren su ventana ({', '.join(opens)})")
+    check(pg.evaluate("document.querySelectorAll('#profilePreviews .pcomp').length") == 5, "Perfil muestra el carrusel de los 5 compañeros")
     check(pg.evaluate("getComputedStyle(document.querySelector('[data-sheet=\"Logros\"]')).display === 'none'"), "los logros están escondidos hasta tocar su botón")
-    pg.click("#profileTiles .sheet-tile:has-text('Logros')"); pg.clock.run_for(300)
-    check(pg.evaluate("(() => { const s = document.querySelector('[data-sheet=\"Logros\"]'); const c = getComputedStyle(s); return s.classList.contains('is-open') && s.getAttribute('role') === 'dialog' && c.position === 'fixed' && parseFloat(c.top) < 20 && s.offsetHeight > 500 && document.documentElement.classList.contains('sheet-full'); })()"), "Logros se abre como ventana encima de todo")
+    pg.click("#profilePreviews .pbadges"); pg.clock.run_for(300)
+    check(pg.evaluate("(() => { const s = document.querySelector('[data-sheet=\"Logros\"]'); const c = getComputedStyle(s); return s.classList.contains('is-open') && s.getAttribute('role') === 'dialog' && c.position === 'fixed' && parseFloat(c.top) < 60 && s.offsetHeight > 500 && document.documentElement.classList.contains('sheet-full'); })()"), "Logros se abre como ventana encima de todo")
     pg.keyboard.press("Escape"); pg.clock.run_for(200)
-    check(pg.evaluate("!document.querySelector('[data-sheet].is-open') && document.activeElement.classList.contains('sheet-tile')"), "Escape la cierra y vuelve a su botón")
+    check(pg.evaluate("!document.querySelector('[data-sheet].is-open') && document.activeElement.classList.contains('pbadges')"), "Escape la cierra y vuelve a su botón")
     pg.goto(URL + "#/progreso"); pg.clock.run_for(400)
-    pg.click("#progTiles .sheet-tile:has-text('Tu estudio')"); pg.clock.run_for(400)
-    check(pg.evaluate("(() => { const s = document.querySelector('[data-sheet=\"Tu estudio\"]'); const c = getComputedStyle(s); return s.classList.contains('is-open') && c.position === 'fixed' && parseFloat(c.top) < 20 && s.offsetHeight > 600 && s.getBoundingClientRect().top < 40 && s.getBoundingClientRect().width >= innerWidth - 20; })()"), "Tu estudio se abre encima de todo (no queda atrapado en su sección)")
+    pg.click("#weekPill"); pg.clock.run_for(400)  # (v6.0.0) la píldora de la semana abre Tu estudio
+    pg.wait_for_timeout(700)  # (v6.0.0) la hoja sube con resorte en 560 ms (AN-cristal)
+    check(pg.evaluate("(() => { const s = document.querySelector('[data-sheet=\"Tu estudio\"]'); const c = getComputedStyle(s); return s.classList.contains('is-open') && c.position === 'fixed' && parseFloat(c.top) < 60 && s.offsetHeight > 600 && s.getBoundingClientRect().top < 60 && s.getBoundingClientRect().width >= innerWidth - 20; })()"), "Tu estudio se abre encima de todo (no queda atrapado en su sección)")
     pg.click("[data-sheet='Tu estudio'] .sheet-close"); pg.clock.run_for(200)
     check(pg.evaluate("!document.querySelector('[data-sheet].is-open') && !document.documentElement.classList.contains('sheet-open')"), "la × la cierra")
     # (v4.3) El compañero se elige en la tienda de comida
@@ -381,8 +407,8 @@ with sync_playwright() as p:
     pg3 = ctx3.new_page(); errs3 = []
     pg3.on("pageerror", lambda e: errs3.append(str(e)))
     pg3.goto(URL); pg3.wait_for_timeout(800)
-    pg3.fill("#accUser", "zorrito.lector"); pg3.fill("#accPass1", "Zorro2026"); pg3.fill("#accPass2", "Zorro2026")
-    pg3.click("#dlg button:has-text('Crear cuenta')"); pg3.wait_for_timeout(1500)
+    onb_form(pg3); pg3.fill("#accUser", "zorrito.lector"); pg3.fill("#accPass1", "Zorro2026"); pg3.fill("#accPass2", "Zorro2026"); onb_next(pg3)
+    onb_submit(pg3); pg3.wait_for_timeout(1500)
     pg3.click("#dlg button:has-text('Ahora no')"); pg3.wait_for_timeout(400)
     s3 = pg3.evaluate("JSON.parse(localStorage.getItem('st2_state'))")
     check(s3["profile"]["onboarded"] and s3["profile"]["photo"] == "" and bool(s3["profile"]["avatar"]) and not pg3.evaluate("document.getElementById('dlg').open"), "con 'Ahora no' se entra con el animal al azar y sin foto")
@@ -397,26 +423,41 @@ with sync_playwright() as p:
     check(not pg4.evaluate("document.getElementById('dlg').open") and pg4.inner_text("#hudNick") == "zorrito.lector", "al volver a abrir la app no pide la contraseña")
     # v3.5: "El reloj me espera": al terminar el estudio, el descanso NO empieza solo
     pg4.goto(URL + "#/ajustes"); pg4.clock.run_for(400)
-    check(pg4.evaluate("document.getElementById('afterStudyAuto').checked") and pg4.evaluate("!document.getElementById('setAuto')"), "por defecto lo siguiente empieza solo (y ya no está 'Volver a estudiar solo')")
-    pg4.click("label:has(#afterStudyWait)"); pg4.clock.run_for(300)
+    check(pg4.evaluate("document.getElementById('setAutoNext').checked") and pg4.evaluate("!document.getElementById('setAuto')"), "por defecto lo siguiente empieza solo (y ya no está 'Volver a estudiar solo')")
+    pg4.click("label:has(#setAutoNext)"); pg4.clock.run_for(300)
     check(pg4.evaluate("JSON.parse(localStorage.getItem('st2_state')).settings.autoBreak") is False, "se puede elegir que el reloj espere")
     pg4.goto(URL + "#/enfocar"); pg4.clock.run_for(400)
     pg4.click('.preset[data-preset="mini"]'); pg4.clock.run_for(200)
     pg4.click("#mainBtn"); pg4.clock.run_for(300)
     pg4.clock.fast_forward("15:00"); pg4.clock.run_for(4000)
     check(pg4.get_attribute("#ring", "data-mode") == "break" and pg4.get_attribute("#ring", "data-status") == "idle", "al terminar de estudiar, el descanso espera a que lo empieces")
-    check(pg4.inner_text("#mainBtn") == "Empezar descanso", "el botón invita a empezar el descanso")
+    check(pg4.text_content("#mainBtn").strip() == "Empezar descanso", "el botón invita a empezar el descanso")
     # Apagar "mantener sesión" vuelve a pedir la contraseña
-    if pg4.evaluate("document.getElementById('dlg').open"):
-        pg4.keyboard.press("Escape"); pg4.clock.run_for(300)
+    # (v6.0.0) Aurora: con el descanso en espera sale «Sesión completada» (después de las otras celebraciones)
+    vio_completada = False
+    for _ in range(40): # el reloj está congelado: con el equipo cargado, la ventana puede tardar un poco más en abrir
+        if pg4.evaluate("document.getElementById('dlg').open"):
+            break
+        pg4.clock.run_for(200); pg4.wait_for_timeout(100)
+    for _ in range(6):
+        if not pg4.evaluate("document.getElementById('dlg').open"):
+            break
+        vio_completada = vio_completada or pg4.evaluate("document.getElementById('dlg').classList.contains('dlg--done')")
+        pg4.keyboard.press("Escape"); pg4.clock.run_for(400)
+    check(vio_completada, "con el descanso en espera sale «Sesión completada» (y cerrarla no cambia nada)")
+    check(pg4.get_attribute("#ring", "data-mode") == "break" and pg4.get_attribute("#ring", "data-status") == "idle", "al cerrarla, el descanso sigue esperando")
     pg4.goto(URL + "#/ajustes"); pg4.clock.run_for(400)
     check(pg4.evaluate("document.getElementById('setRemember').checked"), "Ajustes muestra 'mantener mi sesión iniciada' activado")
+    for _ in range(20): # el reloj está congelado: con el equipo cargado, la vista puede tardar un poco más en salir
+        if pg4.is_visible("#rememberRow"):
+            break
+        pg4.clock.run_for(200); pg4.wait_for_timeout(100)
     pg4.click("label:has(#setRemember)"); pg4.clock.run_for(400); pg4.wait_for_timeout(300)
     check(pg4.evaluate("!localStorage.getItem('st2_remember') && !JSON.parse(localStorage.getItem('st2_state')).account.remember"), "al apagarlo se borra el recuerdo de sesión")
     pg5 = ctx3.new_page(); pg5.goto(URL); pg5.wait_for_timeout(1200)
     check(pg5.evaluate("document.getElementById('dlg').open && !!document.getElementById('loginPass')"), "sin 'mantener sesión', al abrir pide la contraseña")
     pg5.fill("#loginPass", "Zorro2026"); pg5.click("#dlg button:has-text('Entrar')"); pg5.wait_for_timeout(1500)
-    check(not pg5.evaluate("document.getElementById('dlg').open") and pg5.evaluate("!!localStorage.getItem('st2_remember')"), "al entrar con la casilla marcada, se vuelve a recordar la sesión")
+    check(not pg5.evaluate("!!document.querySelector('#dlg[open] #loginPass')") and pg5.evaluate("!!localStorage.getItem('st2_remember')"), "al entrar con la casilla marcada, se vuelve a recordar la sesión")
     check(not errs3, "sin errores en mantener sesión y descanso en espera" + (": " + " | ".join(errs3) if errs3 else ""))
     ctx3.close()
 

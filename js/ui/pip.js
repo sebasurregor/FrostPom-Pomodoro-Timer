@@ -260,6 +260,8 @@ function render() {
   const root = ui.root;
   const lang = document.documentElement.lang || 'es'; // si cambias el idioma con la ventanita abierta
   if (win.document.documentElement.lang !== lang) win.document.documentElement.lang = lang;
+  const dir = document.documentElement.dir || 'ltr'; // el árabe va de derecha a izquierda
+  if (win.document.documentElement.dir !== dir) win.document.documentElement.dir = dir;
   if (root.dataset.mode !== st.mode) root.dataset.mode = st.mode;
   if (root.dataset.status !== st.status) root.dataset.status = st.status;
   root.style.setProperty('--done', frac.toFixed(4));

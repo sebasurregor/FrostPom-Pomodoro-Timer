@@ -10,21 +10,21 @@
         <item name="android:maxLines">1</item>
     </style>
 
-    <!-- "MODO ENFOQUE" -->
+    <!-- El modo, arriba -->
     <style name="FpMode">
-        <item name="android:fontFamily">sans-serif-black</item>
-        <item name="android:letterSpacing">0.14</item>
-        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">#FFA9B8D2</item>
+        <item name="android:textSize">12sp</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
     </style>
 
-    <!-- 00:00 · 25:00 debajo de la barra -->
-    <style name="FpSmall">
+    <!-- La línea debajo de la hora, la racha y las gemas -->
+    <style name="FpStat">
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">#C7FFFFFF</item>
-        <item name="android:textSize">8.5sp</item>
+        <item name="android:textColor">#FFEAF1FB</item>
+        <item name="android:textSize">13sp</item>
         <item name="android:maxLines">1</item>
         <item name="android:includeFontPadding">false</item>
     </style>

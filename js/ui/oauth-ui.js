@@ -41,10 +41,23 @@ export function oauthButtons(onPick, { lead = '', after = '' } = {}) {
     h('div', { class: 'oauth__btns' }, list.map((p) => {
       const logo = h('img', { class: 'oauth__logo', src: `assets/oauth/${p.id}.svg`, alt: '', width: '20', height: '20', 'aria-hidden': 'true' });
       logo.addEventListener('error', () => logo.remove());
-      return h('button', { type: 'button', class: `oauth__btn oauth__btn--${p.id}`, id: `oauth-${p.id}`, 'data-provider': p.id, onclick: () => onPick(p.id) },
-        logo, h('span', { text: t('Continuar con {name}', { name: p.label }) }));
+      // (v6.0.0) Aurora: tres botones en fila con solo el nombre; el nombre completo queda para los lectores de pantalla
+      return h('button', { type: 'button', class: `oauth__btn oauth__btn--${p.id}`, id: `oauth-${p.id}`, 'data-provider': p.id, 'aria-label': t('Continuar con {name}', { name: p.label }), onclick: () => onPick(p.id) },
+        logo, h('span', { text: p.label }));
     })),
     after ? h('p', { class: 'oauth__or' }, h('span', { text: after })) : null);
+}
+
+/**
+ * (v6.0.0) Aurora (AN-conectar): el ícono de FrostPom y el del proveedor se cruzan en órbita.
+ * Con menos animaciones quedan quietos, uno al lado del otro.
+ */
+export function connectOrbit(provider) {
+  const logo = h('img', { src: `assets/oauth/${provider}.svg`, alt: '', width: '44', height: '44' });
+  logo.addEventListener('error', () => logo.remove());
+  return h('div', { class: 'orbit', 'aria-hidden': 'true' },
+    h('span', { class: 'orbit__tile orbit__tile--app' }, h('img', { src: 'assets/icons/icon-carga.webp', alt: '', width: '64', height: '64' })), // el logo de la app, no un compañero
+    h('span', { class: `orbit__tile orbit__tile--prov orbit__tile--${provider}` }, logo));
 }
 
 /**

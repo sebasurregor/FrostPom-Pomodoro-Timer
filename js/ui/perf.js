@@ -5,7 +5,7 @@
  *  - el teléfono es modesto: 3 GB de memoria o menos (el navegador dice 2) o 4 núcleos o menos;
  *  - el sistema pide ahorrar datos ("Ahorro de datos" / prefers-reduced-data);
  *  - o, en cualquier otro teléfono, los primeros segundos de la app salen a tirones (menos de ~35
- *    cuadros por segundo). Esa medida se recuerda 7 días y después se vuelve a medir.
+ *    cuadros por segundo; si va clarísimo, se decide antes). Esa medida se recuerda 7 días y después se vuelve a medir.
  *
  * Qué cambia con el modo liviano (css/scenery.css, snow.js y effects.js):
  *  - menos de la mitad de copos de nieve, y se repintan 18 veces por segundo (antes 24);
@@ -74,17 +74,28 @@ export function slowFrames(gaps) {
   return median > 28 || janky > 0.2;
 }
 
+/**
+ * ¿Va tan lento que no hace falta seguir midiendo? Bastan 2 segundos si la mitad de los cuadros tarda más de
+ * 45 ms (menos de ~22 por segundo). Pasa en computadores sin tarjeta gráfica: a 10 por segundo, juntar los
+ * 120 cuadros tomaba 12 segundos de tirones.
+ */
+export function clearlySlow(gaps) {
+  if (!gaps || gaps.length < 15 || gaps.reduce((sum, g) => sum + g, 0) < 2000) return false;
+  return [...gaps].sort((a, b) => a - b)[gaps.length >> 1] > 45;
+}
+
 /** Mide unos 120 cuadros con la app a la vista, 3 s después de abrir (una vez por arranque). */
 function measure() {
   if (typeof requestAnimationFrame !== 'function') return;
   const gaps = [];
   let last = 0;
   const step = (t) => {
-    if (document.hidden) { last = 0; return; } // en segundo plano no se mide (se vuelve a intentar al volver)
+    if (document.hidden) { last = 0; requestAnimationFrame(step); return; } // en segundo plano no se mide: sigue al volver
     if (last) gaps.push(t - last);
     last = t;
-    if (gaps.length < 120) { requestAnimationFrame(step); return; }
-    if (slowFrames(gaps)) {
+    const slow = clearlySlow(gaps);
+    if (!slow && gaps.length < 120) { requestAnimationFrame(step); return; }
+    if (slow || slowFrames(gaps)) {
       write(KEY, String(Date.now()));
       setLite(true);
     }

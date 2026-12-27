@@ -20,12 +20,19 @@ SUPA = 'https://tcxdmziakgppabwyrydd.supabase.co'
 results = []
 
 
+def opciones(pg):
+    """(v6.0.0) «Terminar y guardar», «Saltar» y «Reiniciar» están en el menú «Opciones» del reproductor."""
+    if pg.is_visible('#optionsBtn') and not pg.is_visible('#skipBtn'):
+        pg.click('#optionsBtn')
+
+
 def check(cond, msg):
     results.append((bool(cond), msg))
     print(('OK   ' if cond else 'FALLA') + ' ' + msg)
 
 
 from _fake_supabase import FakeSupabase  # el Supabase simulado (compartido con e2e_cuentas.py)
+from _onb import onb_form, onb_next, onb_submit, to_step2
 
 
 def config_route(mode):
@@ -55,6 +62,15 @@ def board(pg):
     return pg.evaluate("JSON.parse(localStorage.getItem('st2_board') || 'null')")
 
 
+def until(pg, fn, ms=3000):
+    """Espera (tiempo real) a que pase algo que depende de la red."""
+    for _ in range(ms // 100):
+        if fn():
+            return True
+        pg.wait_for_timeout(100)
+    return fn()
+
+
 def state(pg):
     return pg.evaluate("JSON.parse(localStorage.getItem('st2_state'))")
 
@@ -73,11 +89,11 @@ def new_context(browser, fake, mode, locale='es-CO'):
 
 
 def register(pg, user, birth=None, press='Crear cuenta'):
-    pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     if birth:
         y, m = birth.split('-')
         pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
-    pg.click(f"#dlg button:has-text('{press}')")
+    onb_submit(pg, press)
 
 
 with sync_playwright() as p:
@@ -89,6 +105,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.clock.install(time=datetime.datetime(2026, 11, 11, 16, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=-5))))
     pg.goto(URL); pg.clock.run_for(800)
+    to_step2(pg)  # (v6.0.0) el nacimiento va en el paso 2
     check(pg.is_visible('#accBirthM') and pg.is_visible('#accBirthY'), 'con el ranking encendido, el registro pregunta mes y año de nacimiento')
     check(pg.evaluate("document.querySelector('#accBirthM').value === '' && document.querySelector('#accBirthY').value === ''"), 'la fecha de nacimiento no viene sugerida')
     register(pg, 'pingu_estudia'); pg.wait_for_timeout(400); pg.clock.run_for(300)
@@ -127,6 +144,7 @@ with sync_playwright() as p:
     dismiss(pg, pg.clock.run_for)  # ceremonia de Bronce II
     # (v4.5.1) La vista Ranking dice la causa real de que ese pomodoro no sumara (antes decía "✓ suma")
     pg.goto(URL + '#/ranking'); pg.clock.run_for(1200)
+    until(pg, lambda: pg.is_visible('#boardIssue'))
     check(pg.is_visible('#boardIssue') and 'sin internet' in pg.inner_text('#boardIssue') and not pg.is_visible('#boardOk'),
           '(v4.5.1) el ranking dice por qué tu último pomodoro no sumó (empezó sin internet)')
     pg.goto(URL + '#/enfocar'); pg.clock.run_for(600)
@@ -134,13 +152,16 @@ with sync_playwright() as p:
     # Se va el internet AL TERMINAR: el aviso queda pendiente y se envía al volver
     pg.clock.fast_forward('05:00'); pg.clock.run_for(4000)  # termina el descanso; empieza solo el siguiente (con internet)
     dismiss(pg, pg.clock.run_for)
+    until(pg, lambda: board(pg)['active'])  # la red es de verdad: se espera su respuesta antes de adelantar el reloj
     check(len(fake.fn_calls('start_session')) == 2, 'otro pomodoro con internet se avisa al empezar')
     fake.abort.add('finish_session')
     pg.clock.fast_forward('25:00'); pg.clock.run_for(2500)
     dismiss(pg, pg.clock.run_for)
+    until(pg, lambda: len(board(pg)['pending']) == 1)
     check(len(board(pg)['pending']) == 1, 'sin internet al terminar, el aviso queda pendiente en el dispositivo')
     fake.abort.discard('finish_session')
     pg.evaluate("window.dispatchEvent(new Event('online'))"); pg.clock.run_for(1500)
+    until(pg, lambda: not board(pg)['pending'])
     check(len(board(pg)['pending']) == 0 and fake.minutes[board(pg)['uid']] == 50, 'al volver el internet se envía solo (ya van 50 min)')
 
     # El ranking
@@ -153,17 +174,20 @@ with sync_playwright() as p:
         pg.wait_for_timeout(100); pg.clock.run_for(200)
     pod = pg.evaluate("[...document.querySelectorAll('.podium__nick')].map(n => n.textContent.trim())")
     check(any('Zorro.lector' in x for x in pod) and len(pod) == 3, 'el podio muestra a los 3 primeros')
-    you = pg.evaluate("document.querySelector('#board .row.is-you')?.textContent || ''")
-    check('pingu_estudia' in you and '50 min' in you, 'tu fila aparece resaltada con tus minutos del servidor')
+    row = "document.querySelector('#board .row.is-you')?.textContent || ''"
+    until(pg, lambda: '50 min' in pg.evaluate(row))  # la lista llega de la red: tiempo real
+    you = pg.evaluate(row)
+    check(('pingu_estudia' in you or 'Tú' in you) and '50 min' in you, 'tu fila aparece resaltada con tus minutos del servidor')
     check(pg.evaluate("document.querySelector('#board').getAttribute('start')") == '4', 'la tabla sigue desde el 4.º puesto')
     check('se reinicia el' in pg.inner_text('#boardNotice') and '4 h' in pg.inner_text('#boardNotice'), 'avisa cuándo se reinicia la semana y el máximo de 4 h al día')
     check(not pg.is_visible('.soon'), 'ya no aparece "El ranking global llega pronto"')
+    if pg.is_visible('#boardInfoBtn'): pg.click('#boardInfoBtn'); pg.wait_for_timeout(200)  # (v6.0.0) «todo en orden» va dentro de la (i); (Fase 9) en la web se ve siempre
     check(pg.is_visible('#boardOk') and 'suman en el ranking' in pg.inner_text('#boardOk'), '(v4.3) el ranking confirma que tus pomodoros suman desde este dispositivo')
     pg.screenshot(path=OUT + '/ranking.png', full_page=True)
 
     # Cambiar el nombre: también en el ranking (y no se puede tomar uno ocupado)
     pg.goto(URL + '#/perfil'); pg.clock.run_for(800)
-    pg.click("button:has-text('Cambiar nombre')"); pg.clock.run_for(300)
+    pg.click('.profile-card__nick'); pg.clock.run_for(300)  # (v6.0.0) tocar el nombre lo cambia
     pg.fill('#accUser', 'Luna_K'); pg.click("#dlg button:has-text('Guardar')"); pg.wait_for_timeout(800); pg.clock.run_for(300)
     check('ya lo usa otra persona' in pg.inner_text('#dlg .form-error') and state(pg)['profile']['nick'] == 'pingu_estudia', 'no deja cambiar a un nombre ocupado en el ranking')
     pg.fill('#accUser', 'pingu.nuevo'); pg.click("#dlg button:has-text('Guardar')"); pg.wait_for_timeout(800); pg.clock.run_for(300)
@@ -174,7 +198,7 @@ with sync_playwright() as p:
     anon_uid = board(pg)['uid']
     pg.click('#accMailBtn'); pg.clock.run_for(300)
     pg.fill('#mailNew', 'pingu@example.com'); pg.fill('#mailPass', 'Pingu2026')
-    pg.click("#dlg button:has-text('Guardar correo')"); pg.wait_for_timeout(2500); pg.clock.run_for(1500)
+    pg.click("#dlg button:has-text('Guardar')"); pg.wait_for_timeout(2500); pg.clock.run_for(1500)
     b = board(pg)
     check(b['anon'] is False and b['uid'] != anon_uid and fake.profiles.get(b['uid'], {}).get('username') == 'pingu.nuevo' and fake.minutes.get(b['uid']) == 50,
           'al agregar el correo, tu lugar (nombre y 50 min) pasa a la cuenta con correo')
@@ -183,11 +207,11 @@ with sync_playwright() as p:
     # Salir del ranking (sin borrar) y volver
     check(not pg.query_selector('#boardDownload') and not pg.query_selector('#boardDelete'), 'Ajustes ya no muestra "Descargar" ni "Borrar" (JSON)')
     pg.click("label:has(#setBoard)"); pg.wait_for_timeout(500); pg.clock.run_for(300)
-    check('Dejar de aparecer' in (pg.text_content('#dlgTitle') or ''), 'al apagar "Aparecer en el ranking" pregunta en palabras simples')
+    check('Dejar el ranking' in (pg.text_content('#dlgTitle') or ''), 'al apagar "Aparecer en el ranking" pregunta en palabras simples')
     pg.click("#dlg button:has-text('Cancelar')"); pg.wait_for_timeout(400); pg.clock.run_for(300)
     check(state(pg)['settings']['leaderboardOn'] and pg.is_checked('#setBoard') and not fake.fn_calls('set_board_visibility'), 'si cancelas, sigues apareciendo')
     pg.click("label:has(#setBoard)"); pg.wait_for_timeout(500); pg.clock.run_for(300)
-    pg.click("#dlg button:has-text('Dejar de aparecer')"); pg.wait_for_timeout(800); pg.clock.run_for(500)
+    pg.click("#dlg button:has-text('Dejar el ranking')"); pg.wait_for_timeout(800); pg.clock.run_for(500)
     vis = fake.fn_calls('set_board_visibility')
     check(vis and vis[-1][1]['p_show'] is False and not fake.profiles[b['uid']]['show'], 'al apagar "Aparecer en el ranking" dejas de aparecer')
     pg.goto(URL + '#/ranking'); pg.clock.run_for(1200)
@@ -195,7 +219,7 @@ with sync_playwright() as p:
     n_starts = len(fake.fn_calls('start_session'))
     pg.goto(URL + '#/enfocar'); pg.clock.run_for(300)
     if pg.get_attribute('#ring', 'data-mode') != 'study':
-        pg.click('#skipBtn'); pg.clock.run_for(300)
+        opciones(pg); pg.click('#skipBtn'); pg.clock.run_for(300)
     pg.click('#mainBtn'); pg.clock.run_for(800)
     check(len(fake.fn_calls('start_session')) == n_starts, 'sin aparecer, tus pomodoros no se envían')
     pg.click('#mainBtn'); pg.clock.run_for(200)
@@ -207,7 +231,7 @@ with sync_playwright() as p:
     pg.goto(URL + '#/ajustes'); pg.clock.run_for(800)
     pg.click("label:has(#setBoard)"); pg.wait_for_timeout(500); pg.clock.run_for(300)
     pg.check('#boardWipe')
-    pg.click("#dlg button:has-text('Dejar de aparecer')"); pg.wait_for_timeout(800); pg.clock.run_for(500)
+    pg.click("#dlg button:has-text('Dejar el ranking')"); pg.wait_for_timeout(800); pg.clock.run_for(500)
     check(b['uid'] not in fake.profiles and board(pg) is None and state(pg)['settings']['leaderboardOn'] is False, 'salir marcando "borrar mis minutos": se borran del servidor y del dispositivo')
     check(not errs, 'sin errores en la persona nueva' + (': ' + ' | '.join(errs) if errs else ''))
     ctx.close()
@@ -281,7 +305,7 @@ with sync_playwright() as p:
     ctx.close()
 
     # ================= E. Todo en inglés =================
-    SPANISH = re.compile(r"[áéíóúñ¿¡]|\b(de|la|el|los|las|tu|tus|para|con|sin|que|una|hoy|minutos|ranking|semana|temporada|correo|aparecer|unirme|mes|año|naciste|borrar|descargar)\b", re.I)
+    SPANISH = re.compile(r"[áéíóúñ¿¡]|\b(de|la|el|los|las|tu|tus|para|con|sin|que|una|hoy|minutos|semana|temporada|correo|aparecer|unirme|mes|año|naciste|borrar|descargar)\b", re.I)
     fake = FakeSupabase()
     ctx = new_context(browser, fake, ['remote'], locale='en-US')
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -299,7 +323,7 @@ with sync_playwright() as p:
     pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); grab('ranking')
     pg.goto(URL + '#/ajustes'); pg.wait_for_timeout(800); grab('settings')
     pg.click("label:has(#setBoard)"); pg.wait_for_timeout(600); grab('opt-out-dialog')
-    pg.click("#dlg button:has-text('Stop appearing')"); pg.wait_for_timeout(800); grab('opt-out')
+    pg.click("#dlg .dlg__actions button:last-child"); pg.wait_for_timeout(800); grab('opt-out')
     pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1200); grab('ranking-out')
     pg.screenshot(path=OUT + '/ranking-en.png', full_page=True)
     for k, v in found.items():

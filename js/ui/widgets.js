@@ -64,7 +64,7 @@ export function countryPicker(initial, onChange) {
     'aria-expanded': 'false', 'aria-controls': `${id}-list`, 'aria-autocomplete': 'list', 'aria-label': 'Tu nacionalidad', placeholder: 'Busca tu país…',
   });
   const toggle = h('button', { type: 'button', class: 'country-field__toggle', tabindex: '-1', 'aria-label': 'Ver países' }, h('span', { 'aria-hidden': 'true', text: '▾' }));
-  const list = h('ul', { class: 'country-list', id: `${id}-list`, role: 'listbox', 'aria-label': 'Países', hidden: true });
+  const list = h('ul', { class: 'country-list', id: `${id}-list`, role: 'listbox', 'aria-label': 'Países', tabindex: '-1', hidden: true }); // tabindex: una lista que se desplaza recibe el Tab, y al esconderse se perdía el foco
   const wrap = h('div', { class: 'country-picker' }, h('div', { class: 'country-field' }, flagBox, input, toggle), list);
 
   function showValue() {

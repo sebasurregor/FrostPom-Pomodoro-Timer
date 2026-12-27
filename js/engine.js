@@ -44,7 +44,7 @@ function addGems(state, amount, events, reason) {
   if (amount > 0) events.push({ type: 'gems', amount, reason });
 }
 
-function achievementContext(state, todayKey) {
+export function achievementContext(state, todayKey) {
   const t = state.progress.totals;
   // Días activos por semana (lunes a domingo)
   const perWeek = new Map();

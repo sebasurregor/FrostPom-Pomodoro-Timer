@@ -19,6 +19,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
  *  - update(estado): la notificación en curso, el widget y el aviso del final se ponen al día.
  *  - getPendingActions(): los botones tocados en la notificación o el widget (y los olvida).
  *  - canScheduleExactAlarms() / openExactAlarmSettings(): el permiso "Alarmas y recordatorios".
+ *  - secureGet() / secureSet(): (v6.0.0) un texto cifrado con el Keystore (la sesión de tu cuenta).
  *  - Evento "actionsPending": avisa a la app abierta que tocaste un botón.
  */
 @CapacitorPlugin(name = "FrostTimer")
@@ -110,6 +111,33 @@ class FrostTimerPlugin : Plugin() {
             Log.w(TAG, "openExactAlarmSettings", e)
         }
         call.resolve()
+    }
+
+    // (v6.0.0) El cajón cifrado con el Keystore (SecureStore): ahí vive la sesión de tu cuenta.
+    // Los errores se anotan sin el contenido, y la app sabe qué hacer si algo falla.
+    @PluginMethod
+    fun secureGet(call: PluginCall) {
+        try {
+            val ret = JSObject()
+            ret.put("value", SecureStore.get(context, call.getString("name") ?: "") ?: "")
+            call.resolve(ret)
+        } catch (e: Exception) {
+            Log.w(TAG, "secureGet: ${e.javaClass.simpleName}")
+            call.reject("secure")
+        }
+    }
+
+    @PluginMethod
+    fun secureSet(call: PluginCall) {
+        try {
+            val value = call.getString("value") ?: ""
+            val name = call.getString("name") ?: ""
+            if (value.isEmpty()) SecureStore.remove(context, name) else SecureStore.set(context, name, value)
+            call.resolve()
+        } catch (e: Exception) {
+            Log.w(TAG, "secureSet: ${e.javaClass.simpleName}")
+            call.reject("secure")
+        }
     }
 
     /** Le avisa a la app web (si está abierta) que hay botones tocados por aplicar. */

@@ -52,17 +52,34 @@ La racha (de la v4.5.2) se revive con **1 anuncio por cada día que faltó** ("V
 - **El anuncio del descanso nunca hace esperar.** Se empieza a cargar al empezar el pomodoro que lo va a tener. Si al terminar no está listo, no sale, y se intenta en el siguiente descanso. El reloj del descanso empieza **cuando cierras el anuncio**: no pierdes descanso.
 - **Nunca aparece:**
   - durante el estudio;
-  - al abrir la app;
+  - al abrir la app a menores de 18 o a quien no se le sabe la edad (el de abrir la app es otro: sección 3b);
   - si el pomodoro terminó con la app en segundo plano;
   - con Premium.
 - **Anuncios con recompensa:** el premio se da **solo si el anuncio se ve completo**. Si lo cierras antes, no hay premio y la app lo dice.
 - **Los contadores** (pomodoros desde el último anuncio y anuncios de gemas de hoy) se guardan **en el teléfono** (`st2_ads`), igual que el avance de revivir con anuncios (`st2_ads_revive`).
 
+## 3b. El anuncio corto al abrir la app (v6.0.0)
+
+Lo pediste el 23 de diciembre de 2026 para empezar a recuperar la inversión. Quedó así:
+
+| Qué | Cómo |
+| --- | --- |
+| Quién lo ve | Solo mayores de **18** con su fecha de nacimiento en ese teléfono, y sin Premium. |
+| Cuándo | Desde la **tercera** vez que abren la app, como mucho **uno cada 4 horas** y **3 al día**. |
+| Cuándo no | Con un pomodoro en marcha o que acaba de terminar. |
+| Cuánto espera | Hasta **3 segundos** en la pantalla de carga. Si el anuncio no llegó, la app abre normal y ya no sale. |
+| Cómo se salta | El botón para seguir a la app lo pone Google en el anuncio. FrostPom no puede cambiarlo ni acelerarlo. |
+
+**Por qué no lo ven los de 13 a 17:** la política de Familias prohíbe mostrar anuncios al abrir la app a niños y a personas de edad desconocida. Además, el complemento no deja pedir este formato "no personalizado", que es lo que la política de privacidad promete a los menores de 18.
+
+**Está apagado hasta que pongas tu ID** en `appOpenId` (`js/config.js`). Sin él no sale nada, ni siquiera el de prueba. Los números (3, 4 horas, 3 al día, 3 segundos) están ahí mismo: `openFrom`, `openEveryHours`, `openPerDay` y `openWaitMs`.
+
 ## 4. Las reglas de Google que se cumplen
 
 - **Familias (público mixto):** anuncios solo a mayores de 13, según la pantalla de edad (mes y año, sin sugerir respuesta). AdMob está en la lista de SDK autocertificados para Familias.
 - **Nada de tácticas emocionalmente manipuladoras.** Los anuncios con recompensa son opcionales, y la mascota no se muere más rápido.
-- **El anuncio de pantalla completa** sale en una pausa natural (el descanso), se puede cerrar y nunca al abrir la app.
+- **El anuncio de pantalla completa** sale en una pausa natural (el descanso), y se puede cerrar.
+- **El anuncio al abrir la app** usa el formato que Google hizo para eso (App Open), sale encima de la pantalla de carga y se puede cerrar. La política de Familias [no permite anuncios al abrir la app](https://support.google.com/googleplay/android-developer/answer/9893335?hl=es) para niños ni para personas de edad desconocida: por eso es solo para mayores de 18.
 - **Consentimiento:** donde la ley lo pide (Europa, Reino Unido, Suiza), Google muestra su mensaje antes de iniciar AdMob. En Ajustes → Acerca de aparece **"Opciones de privacidad de los anuncios"** para cambiar la respuesta.
 
 ## 5. Paso a paso para encenderlos
@@ -79,7 +96,9 @@ La racha (de la v4.5.2) se revive con **1 anuncio por cada día que faltó** ("V
    - Una de tipo **Recompensa** (nombre: "Recompensa"). Recompensa: 1, artículo "gemas". La app da las 10 gemas por su cuenta.
    - Una de tipo **Intersticial** (nombre: "Descanso").
 
-   Copia sus dos ID. Son como `ca-app-pub-1234567890123456/1234567890`, con **"/"**.
+   - (v6.0.0) Una de tipo **Al abrir la app** (en inglés, *App open*; nombre: "Abrir").
+
+   Copia sus tres ID. Son como `ca-app-pub-1234567890123456/1234567890`, con **"/"**.
 5. **Privacidad y mensajes → Configuración del RGPD → Crear mensaje** para tu app (idiomas: español e inglés) y publícalo. Es el mensaje de consentimiento para Europa.
 6. **app-ads.txt:** AdMob te da una línea como `google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0`.
    - Tiene que quedar en `https://sebasurregor.github.io/app-ads.txt`, en la **raíz** del sitio, no dentro de `FrostPom-Pomodoro-Timer/`.
@@ -97,6 +116,7 @@ testing: true,              // primero, de prueba
 appId: 'ca-app-pub-…~…',    // el ID de la app (con ~)
 rewardedId: 'ca-app-pub-…/…',
 interstitialId: 'ca-app-pub-…/…',
+appOpenId: 'ca-app-pub-…/…',   // (v6.0.0) el de "Al abrir la app"; vacío = apagado
 ```
 
 Estos ID **no son secretos**: pueden ir en GitHub.
@@ -110,6 +130,8 @@ Estos ID **no son secretos**: pueden ir en GitHub.
    - (v4.8.0) Al tocar la gema (arriba o en la tienda), "¿Necesitas más gemas?" muestra también "Ver un anuncio: +10 gemas · Quedan 5 hoy". Al verlo completo, suben las gemas y baja el contador (es el mismo límite de 5 al día que el de la tienda).
    - Una cuenta de menor de 13 no ve nada.
    - Después de 4 pomodoros sale el anuncio, y el descanso empieza al cerrarlo. Para no esperar 2 horas, puedes cambiar un momento `everyPomodoros: 1`.
+
+   - (v6.0.0) Con una cuenta de 18+ y sin Premium, abre y cierra la app del todo tres veces: a la tercera sale un anuncio de prueba encima de la carga. Para verlo otra vez sin esperar 4 horas, borra los datos de la app.
 
 ### 5.4 Publicar
 

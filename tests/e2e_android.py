@@ -16,6 +16,8 @@ Comprueba que:
      cambio del reloj le llega con sus datos; lo que se toca en la notificación o en el widget con
      la app cerrada se aplica al volver con su hora; el aviso del final ya no lo programa
      LocalNotifications; el permiso de alarmas exactas se pide una vez, al empezar el primer pomodoro (v4.7.3).
+  G. (v6.0.0, S05) La sesión de la cuenta queda cifrada en el teléfono (Keystore simulado) y ningún token
+     queda en localStorage; al abrir otra vez sigue la sesión, también viniendo de una versión anterior.
 
 Uso (con la app servida: python -m http.server 8000):
     python tests/e2e_android.py http://localhost:8000/
@@ -28,11 +30,18 @@ from datetime import datetime
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _fake_supabase import FakeSupabase
+from _onb import onb_form, onb_next, onb_submit, to_step2
 from _sheets import patch as sheets_patch  # (v4.3) en el celular, varias secciones se abren como ventana
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 SUPA = 'https://tcxdmziakgppabwyrydd.supabase.co'
 results = []
+
+
+def opciones(pg):
+    """(v6.0.0) «Terminar y guardar», «Saltar» y «Reiniciar» están en el menú «Opciones» del reproductor."""
+    if pg.is_visible('#optionsBtn') and not pg.is_visible('#skipBtn'):
+        pg.click('#optionsBtn')
 
 
 def check(cond, msg):
@@ -80,7 +89,7 @@ FAKE_TIMER = r"""
   const cap = window.Capacitor; const st = window.__cap;
   st.pending = []; st.exact = false;
   cap.PluginHeaders.push({ name: 'FrostTimer', methods: [
-    ...['update', 'getPendingActions', 'canScheduleExactAlarms', 'openExactAlarmSettings'].map((name) => ({ name, rtype: 'promise' })),
+    ...['update', 'getPendingActions', 'canScheduleExactAlarms', 'openExactAlarmSettings', 'secureGet', 'secureSet'].map((name) => ({ name, rtype: 'promise' })),
     ...['addListener', 'removeListener'].map((name) => ({ name, rtype: 'callback' })),
   ] });
   const base = cap.nativePromise;
@@ -88,6 +97,8 @@ FAKE_TIMER = r"""
     if (plugin !== 'FrostTimer') return base(plugin, method, options);
     st.calls.push([plugin, method, JSON.parse(JSON.stringify(options || {}))]);
     if (method === 'getPendingActions') return Promise.resolve({ actions: st.pending.splice(0) });
+    if (method === 'secureGet') return Promise.resolve({ value: sessionStorage.getItem('__caja_' + options.name) || '' });
+    if (method === 'secureSet') { sessionStorage.setItem('__caja_' + options.name, options.value); return Promise.resolve({}); }
     if (method === 'canScheduleExactAlarms') return Promise.resolve({ value: st.exact });
     return Promise.resolve({});
   };
@@ -124,12 +135,12 @@ def toasts(pg):
 
 
 def register(pg, user, birth, email=''):
-    pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
     if email:
         pg.fill('#accEmail', email)
-    pg.click("#dlg button:has-text('Crear cuenta'), #dlg button:has-text('Create account')")
+    onb_submit(pg, 'Crear cuenta', 'Create account')
     pg.wait_for_timeout(1500)
 
 
@@ -140,7 +151,7 @@ def close_dialogs(pg):
         if 'Ponle' in title(pg) or 'Put a face' in title(pg):
             pg.click("#dlg button:has-text('Ahora no'), #dlg button:has-text('Not now')")
         else:
-            pg.click('#dlg .dlg__actions button:last-child')
+            (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape'))
         pg.wait_for_timeout(500)
 
 
@@ -154,6 +165,12 @@ def back(pg):
     pg.wait_for_timeout(350)
 
 
+def cerrar_como_funciona(pg):
+    """(v6.0.0) «Cómo funciona» sale una sola vez, la primera que se abre el ranking."""
+    if pg.is_visible('#boardInfoOk'):
+        pg.click('#boardInfoOk'); pg.wait_for_timeout(200)
+
+
 def nick_texts(pg):
     return pg.evaluate("[...document.querySelectorAll('#podium .podium__nick, #board .row__nick')].map(e => e.textContent)")
 
@@ -165,6 +182,7 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake)
     pg.goto(URL); pg.wait_for_timeout(900)
+    to_step2(pg)  # (v6.0.0) la aceptación va en el paso 2, junto al botón «Crear cuenta»
     consent = pg.evaluate("""(() => { const c = document.querySelector('#dlg .consent'); if (!c) return null;
       return { text: c.textContent, links: [...c.querySelectorAll('a')].map(a => [a.getAttribute('href'), a.target, a.rel]) }; })()""")
     # (v5.0.0) también los términos de uso y la autorización para tratar los datos (Ley 1581)
@@ -174,7 +192,11 @@ with sync_playwright() as p:
           'al crear la cuenta se aceptan los términos y las normas, y se autoriza el uso de los datos (los enlaces abren aparte y no borran lo escrito)')
     register(pg, 'tester_rep', '2000-05', 'rep@example.com')
     close_dialogs(pg)
-    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
+    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); cerrar_como_funciona(pg)
+    for _ in range(20):  # con el equipo cargado, «Cómo funciona» sale más tarde: se cierra hasta que se vea la lista
+        if pg.is_visible("button[aria-label='Opciones para Luna_K']"):
+            break
+        pg.wait_for_timeout(300); cerrar_como_funciona(pg)
     more = pg.evaluate("[...document.querySelectorAll('.row__more')].map(b => b.getAttribute('aria-label'))")
     check(len(more) == 4 and 'Opciones para Luna_K' in more, f'cada nombre de otra persona tiene ⋯ ({len(more)} botones)')
     check(not pg.query_selector('.is-you .row__more'), 'tu propia fila no tiene ⋯')
@@ -187,7 +209,8 @@ with sync_playwright() as p:
     pg.click("#dlg button:has-text('Enviar reporte')"); pg.wait_for_timeout(1200)
     me = next((k for k, v in fake.users.items() if v.get('email') == 'rep@example.com'), None)
     check(fake.reports == [(me, 'seed1', 'suplantacion')], f'el reporte llega al servidor con el motivo elegido: {fake.reports}')
-    check(not dlg_open(pg) and 'Gracias por avisar' in toasts(pg), 'al enviar, la ventana se cierra y la app da las gracias')
+    check('¡Gracias por avisar!' in pg.inner_text('#dlg'), '(v6.0.0) al enviar, la app da las gracias en su propia ventana')
+    pg.click("#dlg button:has-text('Entendido')"); pg.wait_for_timeout(500)
     check('Luna_K' not in ' '.join(nick_texts(pg)), 'quien reporta deja de ver ese nombre')
     check('Ocultaste a 1 persona' in pg.inner_text('#board'), 'al final del ranking dice cuántas personas ocultaste')
 
@@ -197,7 +220,7 @@ with sync_playwright() as p:
     check(len(fake.reports) == 1, 'ocultar no envía nada al servidor')
     pg.reload(); pg.wait_for_timeout(1200)
     close_dialogs(pg)
-    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
+    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); cerrar_como_funciona(pg)
     check(not any(n in ' '.join(nick_texts(pg)) for n in ('Ana_23', 'Luna_K')) and 'Ocultaste a 2 personas' in pg.inner_text('#board'),
           'las personas ocultas siguen ocultas al volver a abrir la app')
     pg.click('#boardUnhide'); pg.wait_for_timeout(1200)
@@ -218,13 +241,14 @@ with sync_playwright() as p:
     fake = FakeSupabase()
     ctx, pg, errs = device(browser, fake, locale='en-US')
     pg.goto(URL); pg.wait_for_timeout(900)
+    to_step2(pg)
     # (v5.0.0) también los términos de uso y la autorización de los datos
     eng = pg.inner_text('#dlg .consent') or ''
     check('accept the terms of use and the community guidelines' in eng and 'you authorize the use of your data' in eng,
           f'en inglés: "By creating your account you accept the terms of use and the community guidelines, and you authorize…" ({eng})')
     register(pg, 'tester_en', '2000-05', 'en@example.com')
     close_dialogs(pg)
-    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
+    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); cerrar_como_funciona(pg)
     pg.click("button[aria-label='Options for Luna_K']"); pg.wait_for_timeout(400)
     labels = pg.evaluate("[...document.querySelectorAll('#dlg .dlg__actions button')].map(b => b.textContent)")
     check(labels == ['Report name', 'Don’t show this person', 'Cancel'], f'en inglés: {labels}')
@@ -240,7 +264,7 @@ with sync_playwright() as p:
     register(pg, 'peque_rep', '2016-02')
     close_dialogs(pg)
     calls_before = len(fake.calls)
-    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
+    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); cerrar_como_funciona(pg)
     pg.click("button[aria-label='Opciones para Luna_K']"); pg.wait_for_timeout(400)
     pg.click("#dlg button:has-text('Reportar nombre')"); pg.wait_for_timeout(400)
     txt = pg.inner_text('#dlg') if dlg_open(pg) else ''
@@ -274,6 +298,7 @@ with sync_playwright() as p:
     # En la pantalla de entrada (obligatoria) el botón atrás minimiza la app sin cerrar la ventana
     back(pg)
     check(dlg_open(pg) and calls(pg, 'App', 'minimizeApp'), 'en "Crea tu cuenta", atrás minimiza la app (no se salta el registro)')
+    to_step2(pg)  # (v6.0.0) los enlaces de términos y normas van en el paso 2
     pg.click("#dlg .consent a[href='normas.html']"); pg.wait_for_timeout(400)
     opened = calls(pg, 'Browser', 'open')
     check(opened and opened[-1][2]['url'] == 'https://sebasurregor.github.io/FrostPom-Pomodoro-Timer/normas.html' and pg.url.startswith(URL),
@@ -292,7 +317,7 @@ with sync_playwright() as p:
     n_min = len(calls(pg, 'App', 'minimizeApp'))
     back(pg)
     check(len(calls(pg, 'App', 'minimizeApp')) == n_min + 1, 'atrás en Enfocar manda la app a segundo plano')
-    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500)
+    pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); cerrar_como_funciona(pg)
     pg.click("button[aria-label='Opciones para Luna_K']"); pg.wait_for_timeout(400)
     back(pg)
     check(not dlg_open(pg) and pg.url.endswith('#/ranking'), 'atrás cierra una ventana abierta (y no cambia de pantalla)')
@@ -300,9 +325,13 @@ with sync_playwright() as p:
     # Primer pomodoro: pide permiso; al salir de la app programa el aviso; al volver lo cancela
     pg.goto(URL + '#/enfocar'); pg.wait_for_timeout(400)
     pg.click('#mainBtn'); pg.wait_for_timeout(800)
+    # (v6.0.0) Antes del permiso del sistema, una tarjeta propia explica para qué sirve (AN-campana)
+    check(pg.is_visible('#dlg.dlg--notify') and not calls(pg, 'LocalNotifications', 'requestPermissions'),
+          'antes de pedir el permiso, la app explica para qué son los avisos (y aún no lo pide)')
+    pg.click("#dlg .dlg__actions button:has-text('Activar')"); pg.wait_for_timeout(800)
     check(calls(pg, 'LocalNotifications', 'requestPermissions'), 'al empezar el primer pomodoro pide permiso de notificaciones')
     vib = calls(pg, 'Haptics', 'vibrate')
-    check(vib and vib[0][2] == {'duration': 25}, 'vibra con el motor del teléfono')
+    check(vib and {'duration': 25} in [v[2] for v in vib], 'vibra con el motor del teléfono')
     t0 = time.time() * 1000
     pg.evaluate("window.__cap.listeners['App.appStateChange']({ isActive: false })"); pg.wait_for_timeout(500)
     sch = [c for c in calls(pg, 'LocalNotifications', 'schedule') if c[2]['notifications'][0]['id'] == 1]
@@ -367,6 +396,8 @@ with sync_playwright() as p:
     for _ in range(10):
         if dlg_open(pg) and title(pg) == '¿Te aviso justo a tiempo?':
             break
+        if pg.is_visible('#dlg.dlg--notify'):  # (v6.0.0) primero la tarjeta de los avisos
+            pg.click("#dlg .dlg__actions button:has-text('Activar')"); pg.wait_for_timeout(300)
         pg.clock.run_for(500); pg.wait_for_timeout(100)
     check(dlg_open(pg) and title(pg) == '¿Te aviso justo a tiempo?' and 'Alarmas y recordatorios' in pg.inner_text('#dlg'),
           'al empezar el primer pomodoro explica y pide el permiso de alarmas exactas')
@@ -408,7 +439,7 @@ with sync_playwright() as p:
     check(pg.get_attribute('#ring', 'data-status') == 'idle', 'una acción de otro bloque se ignora')
     # Empezar desde el widget hace 3 minutos (app cerrada)
     if pg.get_attribute('#ring', 'data-mode') != 'study':
-        pg.click('#skipBtn'); pg.wait_for_timeout(300)
+        opciones(pg); pg.click('#skipBtn'); pg.wait_for_timeout(300)
     now = pg.evaluate('Date.now()')
     pg.evaluate(f"window.__cap.pending.push({{ act: 'start', at: {now - 180_000}, block: '' }})")
     pg.evaluate("window.__cap.listeners['FrostTimer.actionsPending']({})"); pg.wait_for_timeout(500); pg.clock.run_for(500)
@@ -424,13 +455,37 @@ with sync_playwright() as p:
             asked_again = True
             break
         if dlg_open(pg):
-            pg.click('#dlg .dlg__actions button:last-child'); pg.wait_for_timeout(300)
+            (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape')); pg.wait_for_timeout(300)
         pg.clock.run_for(700); pg.wait_for_timeout(100)
     pg.clock.run_for(5000); pg.wait_for_timeout(300)
     asked_again = asked_again or (dlg_open(pg) and '¿Te aviso justo a tiempo?' in title(pg))
     check(not asked_again, 'al completar el primer pomodoro no se vuelve a preguntar (ya se preguntó al empezar)')
     bad = [e for e in errs if 'Failed to load resource' not in e]
     check(not bad, 'sin errores con el complemento' + (': ' + ' | '.join(bad[:3]) if bad else ''))
+    ctx.close()
+
+    # ---------- G. (v6.0.0) La sesión, en el Keystore (S05) ----------
+    fake = FakeSupabase()
+    ctx, pg, errs = device(browser, fake, native=True, timer=True)
+    pg.goto(URL); pg.wait_for_timeout(1500)
+    register(pg, 'droid_llave', '2000-05', 'llave@example.com')
+    close_dialogs(pg)
+    caja = lambda: json.loads(pg.evaluate("sessionStorage.getItem('__caja_session')") or '{}')
+    todo = lambda: pg.evaluate("JSON.stringify(Object.entries(localStorage))")
+    uno = caja().get('refresh')
+    check(uno and uno not in todo(), 'la sesión queda en el cajón cifrado del teléfono y localStorage no contiene el token')
+    pg.goto(URL); pg.wait_for_timeout(2500); close_dialogs(pg)
+    dos = caja().get('refresh')
+    sesion = pg.evaluate("(async () => (await import('./js/board.js')).hasAccountSession())()")
+    check(sesion and dos and dos not in todo() and uno not in todo(), 'al abrir otra vez sigues dentro, y el token renovado tampoco está en localStorage')
+    # Vienes de una versión anterior: el token estaba en localStorage
+    pg.evaluate("() => { const b = JSON.parse(localStorage.getItem('st2_board')); const c = JSON.parse(sessionStorage.getItem('__caja_session')); b.refresh = c.refresh; delete b.vault; localStorage.setItem('st2_board', JSON.stringify(b)); sessionStorage.removeItem('__caja_session'); }")
+    pg.goto(URL); pg.wait_for_timeout(2500); close_dialogs(pg)
+    tres = caja().get('refresh')
+    check(tres and tres not in todo() and dos not in todo() and pg.evaluate("(async () => (await import('./js/board.js')).hasAccountSession())()"),
+          'al actualizar desde una versión anterior, el token pasa al cajón y sale de localStorage')
+    bad = [e for e in errs if 'Failed to load resource' not in e]
+    check(not bad, 'sin errores con el cajón' + (': ' + ' | '.join(bad[:3]) if bad else ''))
     ctx.close()
 
     # ---------- E. En la web nada de esto cambia ----------

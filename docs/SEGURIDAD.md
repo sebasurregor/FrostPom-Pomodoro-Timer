@@ -39,12 +39,13 @@ Este documento explica qué protege la app hoy, cuáles son sus límites honesto
 
 - **Reportes:** `report_name()` exige sesión, acepta solo 4 motivos, guarda uno por persona y nombre, permite 20 al día y **no revela** si el nombre existe ni si ya se ocultó. Con 3 personas distintas el nombre se oculta hasta que el dueño lo revise (`private.report_summary()`, `private.hide_name()`). La tabla no se puede leer desde afuera (probado).
 - **Ocultar a una persona** se guarda solo en el dispositivo (`st2_board_hidden`), sin avisarle a nadie.
+- (v6.0.0) **La sesión en Android va cifrada.** El token de Supabase se guarda cifrado con AES-GCM y una clave que vive en el **Keystore** del teléfono (`SecureStore.kt`, `openVault` en `js/board.js`): ya no está en `localStorage`. Si el teléfono no puede, sigue como antes, para que nadie pierda su sesión. En la web el navegador no tiene un lugar así: el token sigue en `localStorage`, protegido por la CSP y Trusted Types.
 - **App de Android:** el mismo código y la misma CSP. El puente de Capacitor entra antes que la página (`addDocumentStartJavaScript`), sin necesitar `unsafe-inline`; `@capacitor/core` va copiado en `js/vendor/` (sin `eval` ni `innerHTML`) y solo se carga dentro de la app. Solo se puede navegar dentro de la app a `challenges.cloudflare.com` (`allowNavigation`); todo lo demás se abre en el navegador del teléfono. La llave de firma (`.jks`) nunca va al repositorio (`.gitignore`).
 
 ## 1g. Avisos al instante, cuentas y nombres (v4.5.1)
 
 - **Avisos al instante (Supabase Realtime):** cada cuenta escucha solo su canal privado `frostpom:<id>`. Lo exige la política de `realtime.messages`, y nadie puede enviar por ese canal desde la app. El aviso solo lleva un número de versión y el número al azar de la acción. Aun si llegara uno falso, la app le pregunta al servidor, que es el que manda. La CSP permite `wss://` solo al proyecto de Supabase. En **Realtime → Settings**, apaga "Allow public access".
-- **`account_status()`** solo responde sobre TU cuenta (con tu sesión). Para saber si un correo tiene cuenta no existe ninguna función pública. Así, nadie puede averiguar con la app si el correo de otra persona (por ejemplo, de un niño) tiene cuenta. Por eso, "no coinciden" explica los dos casos en vez de decir cuál es.
+- **`account_status()`** solo responde sobre TU cuenta (con tu sesión). Para saber si un correo tiene cuenta no existe ninguna función pública. Así, nadie puede averiguar con la app si el correo de otra persona (por ejemplo, de un niño) tiene cuenta. Por eso, "no coinciden" explica los dos casos en vez de decir cuál es. **Límite honesto (dic. 2026):** al *crear* una cuenta la app sí avisa «Ese correo ya tiene una cuenta», para que la persona sepa que debe entrar. Quien pruebe un correo ajeno en ese formulario lo vería; lo frenan el CAPTCHA y los topes de Supabase.
 - **Pasar tu lugar del ranking** entre sesiones sigue necesitando las dos sesiones en el mismo equipo (códigos de un solo uso). La unión a mano (`private.move_name`) es solo para el dueño en el SQL Editor, después de confirmar que el nombre es de esa persona.
 - **Filtro de nombres más fuerte** (`js/identity.js` y el mismo en el servidor). Compara también la forma "sonora", las letras de otros alfabetos y una lista amplia (sexual, drogas, odio, violencia, autolesiones, criminales y abusadores conocidos), con una lista de permitidos. Los nombres viejos que no pasan se esconden solos (`private.review_names()`), y la persona debe elegir otro sin perder su cuenta.
 
@@ -67,6 +68,14 @@ Este documento explica qué protege la app hoy, cuáles son sus límites honesto
 | Contar dos veces una sesión | Si la app está abierta en dos pestañas, un candado (*Web Locks*) garantiza que solo una registre el final. | `js/session.js` |
 | Caché con datos privados | El *service worker* solo guarda archivos de la propia app, solo peticiones GET y solo respuestas correctas. Nunca guarda respuestas de APIs ni de otros dominios. | `service-worker.js` |
 | Navegador sin almacenamiento | Si el navegador bloquea el guardado (modo privado o cuota llena), la app no se rompe: funciona en memoria y avisa. Si un guardado falla, los cambios en memoria no se pierden (corregido en la v3). | `js/storage.js` |
+
+### Cambios de la auditoría de diciembre de 2026
+
+- **El servidor falla un rato y no se pierde nada.** Antes, un error pasajero (5xx) al renovar la sesión la cerraba y podía borrar minutos pendientes del ranking. Ahora solo un "no" definitivo (4xx, menos 408 y 429) cierra la sesión o descarta algo (`isFinal` en `js/cloud.js`, usado en `js/board.js`).
+- **Progreso dañado.** Si lo guardado no se puede leer, se aparta una copia en `st2_state_damaged` antes de empezar de cero; "Eliminar mi cuenta" también la borra (`js/storage.js`).
+- **Abrir con señal pero sin datos.** La app abre con la copia guardada, sin esperar a la red, y nunca mezcla archivos de dos versiones (`service-worker.js`). Una versión nueva se ve la siguiente vez que se abre.
+- **Servidor.** `extra_blocked_names` ya tiene *Row Level Security* como las demás tablas, guardar el progreso tiene un tope de 60 por minuto, el ranking nunca devuelve más filas de las pedidas (con empates se pasaba), "Descargar mis datos" incluye los eventos de compra y las Edge Functions cortan a los 10 s si nadie contesta. Para que rija hay que volver a correr `schema.sql` y desplegar las dos funciones.
+- Pruebas: `tests/auditoria.test.js`, `tests/e2e_sin_red.py` y `server/supabase/test/tests.sql`.
 
 ### Límites honestos
 
@@ -100,7 +109,7 @@ Está hecho para Supabase (PostgreSQL), y sus reglas se probaron en un PostgreSQ
 - (v4.9.1) **Tope de gemas:** las gemas se ganan en el teléfono, así que alguien podría editarlas en su aparato. Lo que sí se impide es que eso llegue a su cuenta en línea y a sus otros aparatos: `save_progress()` solo deja subir las gemas lo que alcance un "presupuesto" (150 por día, hasta 3000 guardadas; 5000 la primera vez que la cuenta guarda) más las gemas **compradas** que RevenueCat verificó con Google (`private.entitlements.purchased_gems`, que escriben las Edge Functions). Gastar gemas nunca se recorta. Si cambias las recompensas del juego (misiones, anuncios, logros), revisa `private.gem_rate_per_day()` y `private.gem_budget_max()` en `schema.sql`; si cambias un paquete de gemas, también `GEM_PACKS` en `server/supabase/functions/_shared/premium.js`.
 - (v4.9.1) **Reportes y zona horaria:** solo cuentan los reportes de cuentas con correo de al menos 3 días (nadie esconde un nombre con cuentas anónimas), y la zona horaria del ranking se cambia como mucho una vez cada 7 días (nadie se salta el tope de 4 h al día saltando de zona).
 - (v4.9.1) **Otra página no puede meter la app en un marco** (`js/frame-guard.js`): GitHub Pages no manda `frame-ancestors` de `_headers`, así que la app se niega a arrancar dentro de un `<iframe>` ajeno.
-- (v4.9.1) **Android: copias de seguridad solo al celular nuevo**, nunca a Google Drive (`android-recursos/res/xml/`, lo pone `tools/app-android.mjs`). Así la sesión no queda en la nube y quien no tiene cuenta en línea no pierde su progreso al cambiar de celular.
+- (v4.9.1) **Android: copias de seguridad solo al celular nuevo**, nunca a Google Drive (`android-recursos/res/xml/` y `xml-v28/`, lo pone `tools/app-android.mjs`). En Android 7 y 8 no se puede pedir «solo al celular nuevo», así que ahí no se copia nada (dic. 2026; antes sí iba a la nube). Así la sesión no queda en la nube y quien no tiene cuenta en línea no pierde su progreso al cambiar de celular.
 
 ## 4. Si la publicas en la web
 
@@ -153,3 +162,7 @@ Si vas a decir que parte de los ingresos ayuda a los polos:
 ## Accesibilidad: movimiento
 
 Antes, si Windows, macOS, Android o iOS tenían activado "reducir movimiento" (en Windows: *Efectos de animación* apagado), la app detenía todas las animaciones sin avisar, y parecía que el fondo estaba roto. Desde la v3.1 el control es **"Menos animaciones"** en Ajustes. Si el sistema pide menos movimiento, la app lo avisa una vez y dice dónde está ese ajuste. Así se cumple WCAG 2.2.2 ("Pausar, detener, ocultar"): el movimiento automático se puede detener.
+
+## (v6.0.0) Correos que ya tienen cuenta
+
+Al crear una cuenta o al tocar "Conectar", la app responde igual si el correo ya estaba registrado o si es nuevo: siempre abre la ventana del código. Antes decía "Ese correo ya tiene una cuenta", y cualquiera podía usar eso para saber si otra persona usa FrostPom.

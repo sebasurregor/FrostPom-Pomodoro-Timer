@@ -198,7 +198,7 @@ En Partner Center → tu app → **Start your submission**. Los textos están en
 
 | Qué cambiaste | Qué hacer |
 |---|---|
-| Código (HTML, CSS, JS, imágenes) | Sube la versión en `js/config.js` y en `service-worker.js` (`VERSION`), y haz `git push`. Les llega sola a los usuarios: **no** hace falta paquete nuevo. |
+| Código (HTML, CSS, JS, imágenes) | Sube la versión en `js/config.js` y en `service-worker.js` (`VERSION`), y haz `git push`. Les llega sola a los usuarios: **no** hace falta paquete nuevo. **Ojo:** la app abre al instante con la copia guardada y baja la versión nueva por detrás, así que quien ya la tenía instalada ve los cambios **la siguiente vez que la abra**. |
 | Capturas, descripción o idiomas de la ficha | Partner Center → **Update** → *Store listings* → **Submit to the Store**. |
 | `manifest.webmanifest` (nombre, ícono, atajos) | Paquete nuevo en PWABuilder con número mayor y súbelo en **Update** → *Packages*. **Ojo (v4.7.3):** sube **las dos** versiones: *App version* y *Classic package version* (la clásica, menor que la otra pero mayor que cualquiera que ya subiste). Por ejemplo `1.1.0` y `1.0.9`. Si se repite un número, Partner Center dice "must be uniquely identified by their full names". Antes de subir, borra de *Packages* los paquetes viejos y toca **Save**. |
 | Encender el ranking global | Sigue `docs/RANKING-GLOBAL.md` (ya lo hiciste en la v3.9.1). |

@@ -16,6 +16,7 @@ import os, sys, json
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _classic import classic
+from _onb import onb_form, onb_next, onb_submit
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
 results = []
@@ -91,13 +92,13 @@ def new_device(browser, locale='es-CO'):
 
 def register(pg, user, create='Crear cuenta', later='Ahora no'):
     pg.goto(URL); pg.wait_for_timeout(900)
-    pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026')
-    pg.click(f"#dlg button:has-text('{create}')"); pg.wait_for_timeout(1200)
+    onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
+    onb_submit(pg, create); pg.wait_for_timeout(1200)
     pg.click(f"#dlg button:has-text('{later}')"); pg.wait_for_timeout(800)
     for _ in range(5):
         if not pg.evaluate("document.getElementById('dlg').open"):
             break
-        pg.click('#dlg .dlg__actions button:last-child'); pg.wait_for_timeout(400)
+        (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape')); pg.wait_for_timeout(400)
 
 
 def make_premium(pg):
@@ -107,7 +108,7 @@ def make_premium(pg):
     for _ in range(5):
         if not pg.evaluate("document.getElementById('dlg').open"):
             break
-        pg.click('#dlg .dlg__actions button:last-child'); pg.wait_for_timeout(400)
+        (pg.click('#dlg .dlg__actions button:last-child') if pg.query_selector('#dlg .dlg__actions button') else pg.keyboard.press('Escape')); pg.wait_for_timeout(400)
 
 
 def chip(name):

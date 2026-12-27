@@ -23,10 +23,13 @@ export const TEST_IDS = Object.freeze({
   app: 'ca-app-pub-3940256099942544~3347511713',
   rewarded: 'ca-app-pub-3940256099942544/5224354917',
   interstitial: 'ca-app-pub-3940256099942544/1033173712',
+  appOpen: 'ca-app-pub-3940256099942544/9257395921',
 });
 
 const cfg = () => config.ads || {};
 const KEY = 'st2_ads'; // contadores de hoy (ad-rules.js)
+const KEY_OPEN = 'st2_ads_open'; // (v6.0.0) el anuncio al abrir la app: { opens, at, day, n }
+const KEY_CHEST = 'st2_ads_chest'; // (v6.0.0) el cofre que espera: { until }
 const KEY_REVIVE = 'st2_ads_revive'; // avance de "revivir con anuncios" { pet: {id, n}, streak: {id, n} }
 
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
@@ -156,6 +159,23 @@ export const gemAdsLeft = () => R.gemAdsLeft(read(KEY), dayKey());
 export const gemsPerAd = () => R.rules().gemsPerAd;
 export function noteGemAd() { write(KEY, R.gemAdSeen(read(KEY), dayKey())); }
 
+// (v6.0.0) El cofre: aparece de vez en cuando, espera unos minutos y se abre con un anuncio
+/** El cofre que espera ({ until } en ms), o null si no hay o ya se fue. */
+export function chest() {
+  const c = read(KEY_CHEST);
+  return c && Number(c.until) > Date.now() ? { until: Number(c.until) } : null;
+}
+/** Al terminar un pomodoro: quizá aparece un cofre. Devuelve el cofre nuevo o null. */
+export function maybeChest(roll = Math.random()) {
+  if (!ready() || chest() || !R.chestDue(read(KEY), dayKey(), roll)) return null;
+  write(KEY, R.chestShown(read(KEY), dayKey()));
+  const c = { until: Date.now() + R.rules().chestMinutes * 60_000 };
+  write(KEY_CHEST, c);
+  return c;
+}
+/** Se abrió (o se fue): ya no hay cofre. */
+export function dropChest() { try { localStorage.removeItem(KEY_CHEST); } catch { /* nada */ } }
+
 // Revivir con anuncios: el avance se guarda (por mascota muerta y por racha apagada)
 export function reviveProgress(kind, id) {
   const all = read(KEY_REVIVE) || {};
@@ -238,6 +258,50 @@ export async function showInterstitial() {
   const ok = await closed;
   if (ok) write(KEY, R.interstitialShown(read(KEY), dayKey()));
   return ok;
+}
+
+// ---------------------------------------------------------------------
+// (v6.0.0) Un anuncio corto al abrir la app (formato "Al abrir la app" de AdMob)
+// ---------------------------------------------------------------------
+/** ¿Está encendido? Sin tu unidad de AdMob no hay anuncio: el de prueba de Google NUNCA sale en la app publicada. */
+const openOn = () => enabled() && (!!cfg().testing || !!cfg().appOpenId);
+
+/** Se abrió la app: se cuenta. Devuelve true si en esta apertura toca el anuncio. */
+export function openingAdDue(account, { premium = false, busy = false } = {}) {
+  if (!openOn() || !account) return false;
+  const log = R.noteOpen(read(KEY_OPEN), dayKey());
+  write(KEY_OPEN, log);
+  return !premium && !busy && R.openAudience(R.audience(account)) && R.openAdDue(log, dayKey(), Date.now());
+}
+
+/**
+ * Lo pide y lo muestra encima de la pantalla de carga. Si en `waitMs` no está listo, la app abre
+ * normal y ese anuncio ya no sale (nunca aparece de repente cuando ya estás usando la app).
+ * Termina cuando la persona lo cierra; true si salió.
+ */
+export async function showOpeningAd(account, { waitMs = cfg().openWaitMs || 3000, calm = () => true } = {}) {
+  let late = false;
+  const load = (async () => {
+    if (!await start(account) || late) return false;
+    await plugin.loadAppOpen({ adId: unit('appOpen') });
+    return true;
+  })().catch(() => false);
+  let timer = 0;
+  const limit = new Promise((r) => { timer = setTimeout(() => { late = true; r(false); }, waitMs); });
+  const loaded = await Promise.race([load, limit]);
+  clearTimeout(timer);
+  if (!loaded || document.visibilityState !== 'visible' || !calm()) return false;
+  try {
+    // Se anota antes de mostrarlo: si cierras la app con el anuncio abierto, no vuelve a salir enseguida
+    write(KEY_OPEN, R.openAdShown(read(KEY_OPEN), dayKey(), Date.now()));
+    // El complemento responde cuando se cierra. Si nunca responde, la app no se queda en la carga.
+    let guard = 0;
+    await Promise.race([plugin.showAppOpen(), new Promise((r) => { guard = setTimeout(r, 90_000); })]);
+    clearTimeout(guard);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Para las pruebas: olvidar todo lo de esta sesión. */

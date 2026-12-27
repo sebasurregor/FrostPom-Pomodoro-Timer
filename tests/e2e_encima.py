@@ -21,6 +21,8 @@ servidor) y, por si acaso, cualquier llamada a Supabase falla al instante (nunca
 Uso (con la app servida: python -m http.server 8000):
     python tests/e2e_encima.py http://localhost:8000/
 """
+import _ajustes_tabs  # noqa: F401  (Fase 9) las dos páginas de Ajustes en el escritorio
+
 import os
 import sys
 from playwright.sync_api import sync_playwright
@@ -121,7 +123,7 @@ def main():
               '🔁 cambia "lo siguiente empieza solo" (el mismo ajuste de Ajustes)')
         pg.goto(URL + '#/ajustes')
         pg.wait_for_timeout(400)
-        check(pg.is_checked('#afterStudyAuto' if after else '#afterStudyWait'), 'y Ajustes muestra el cambio')
+        check(pg.is_checked('#setAutoNext') == after, 'y Ajustes muestra el cambio')
         pg.goto(URL + '#/enfocar')
         pg.wait_for_timeout(300)
         pip.click('button[data-act="reset"]')
@@ -135,7 +137,11 @@ def main():
 
         print('D. Cerrar')
         with pip.expect_event('close'):
-            pip.click('.pip__unpin')
+            try:
+                pip.click('.pip__unpin')
+            except Exception as e:  # el clic cierra esta misma ventana: a veces se va antes de que Playwright termine
+                if 'closed' not in str(e):
+                    raise
         pg.wait_for_timeout(300)
         check(pg.get_attribute('#pinBtn', 'aria-pressed') == 'false' and not pg.evaluate("document.documentElement.classList.contains('pip-open')"),
               'el pin tachado de la ventanita la cierra y el botón vuelve a ser el pin')
