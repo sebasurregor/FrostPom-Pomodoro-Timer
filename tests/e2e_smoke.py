@@ -435,6 +435,10 @@ with sync_playwright() as p:
     # Apagar "mantener sesión" vuelve a pedir la contraseña
     # (v6.0.0) Aurora: con el descanso en espera sale «Sesión completada» (después de las otras celebraciones)
     vio_completada = False
+    for _ in range(40): # el reloj está congelado: con el equipo cargado, la ventana puede tardar un poco más en abrir
+        if pg4.evaluate("document.getElementById('dlg').open"):
+            break
+        pg4.clock.run_for(200); pg4.wait_for_timeout(100)
     for _ in range(6):
         if not pg4.evaluate("document.getElementById('dlg').open"):
             break
@@ -444,6 +448,10 @@ with sync_playwright() as p:
     check(pg4.get_attribute("#ring", "data-mode") == "break" and pg4.get_attribute("#ring", "data-status") == "idle", "al cerrarla, el descanso sigue esperando")
     pg4.goto(URL + "#/ajustes"); pg4.clock.run_for(400)
     check(pg4.evaluate("document.getElementById('setRemember').checked"), "Ajustes muestra 'mantener mi sesión iniciada' activado")
+    for _ in range(20): # el reloj está congelado: con el equipo cargado, la vista puede tardar un poco más en salir
+        if pg4.is_visible("#rememberRow"):
+            break
+        pg4.clock.run_for(200); pg4.wait_for_timeout(100)
     pg4.click("label:has(#setRemember)"); pg4.clock.run_for(400); pg4.wait_for_timeout(300)
     check(pg4.evaluate("!localStorage.getItem('st2_remember') && !JSON.parse(localStorage.getItem('st2_state')).account.remember"), "al apagarlo se borra el recuerdo de sesión")
     pg5 = ctx3.new_page(); pg5.goto(URL); pg5.wait_for_timeout(1200)

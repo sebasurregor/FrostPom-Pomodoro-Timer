@@ -377,19 +377,31 @@ function buildRingTicks() {
   $('#ringArc').setAttribute('stroke-dasharray', RING_C.toFixed(2));
 }
 
+// Lo que ya está dibujado. El reloj se revisa 4 veces por segundo, pero solo se toca lo que cambió: pintar el anillo
+// en cada cuadro durante los 25 minutos gastaba más procesador que todo el resto de la app (tests/e2e_reloj.py).
+const drawn = { text: null, title: null, at: -1 };
+const ARC_STEP = 0.5; // el arco avanza de a medio píxel: menos no se nota
+
 function updateClock() {
   const st = session.state;
   const remaining = st.status === 'idle' ? st.durationSec * 1000 : session.remainingMs();
-  const sec = Math.ceil(remaining / 1000);
-  $('#clock').textContent = U.formatClock(sec);
-  const frac = U.clamp(remaining / (st.durationSec * 1000), 0, 1);
+  const text = U.formatClock(Math.ceil(remaining / 1000));
+  if (text !== drawn.text) $('#clock').textContent = drawn.text = text;
+  const title = st.status === 'idle' ? 'FrostPom' : `${text} ${MODE_NAMES[st.mode].toLowerCase()} - FrostPom`;
+  if (title !== drawn.title) document.title = drawn.title = title;
+  const done = 1 - U.clamp(remaining / (st.durationSec * 1000), 0, 1);
+  const at = RING_C * done;
+  const moved = Math.abs(at - drawn.at);
+  if (moved === 0 || (moved < ARC_STEP && st.status === 'running')) return;
   // El arco restante va de la bola (que avanza como las manecillas del reloj) hasta las 12.
   // Con desplazamiento negativo, lo ya estudiado queda vacío justo detrás de la bola.
-  $('#ringArc').setAttribute('stroke-dashoffset', (-RING_C * (1 - frac)).toFixed(2));
-  const ang = (1 - frac) * Math.PI * 2;
+  const arc = $('#ringArc');
+  arc.style.transition = moved < 4 ? 'none' : ''; // la transición es para los saltos (reiniciar, otro modo)
+  arc.setAttribute('stroke-dashoffset', (-at).toFixed(2));
+  const ang = done * Math.PI * 2;
   $('#ringKnob').setAttribute('cx', (150 + RING_R * Math.sin(ang)).toFixed(2));
   $('#ringKnob').setAttribute('cy', (150 - RING_R * Math.cos(ang)).toFixed(2));
-  document.title = st.status === 'idle' ? 'FrostPom' : `${U.formatClock(sec)} ${MODE_NAMES[st.mode].toLowerCase()} - FrostPom`;
+  drawn.at = at;
 }
 
 let eatingUntil = 0;

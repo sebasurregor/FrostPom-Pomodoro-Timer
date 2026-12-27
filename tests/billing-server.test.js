@@ -260,3 +260,39 @@ test('(v4.9.1) gemas compradas: el servidor las cuenta desde RevenueCat (para no
   assert.equal(P.stateFromSubscriber(withPremium, { now: NOW }).gems_purchased, 330);
   assert.equal(P.NONE.gems_purchased, 0);
 });
+
+test('rc-webhook (X12): el reembolso de un paquete de gemas se descuenta; lo demás, no', async () => {
+  const net = fakeNet({ subs: { [PAU]: { subscriber: { entitlements: {}, non_subscriptions: {} } } } });
+  const deps = { env: envOf(), fetch: net.fetch };
+  const refund = { id: 'evt-r', type: 'CANCELLATION', cancel_reason: 'CUSTOMER_SUPPORT', app_user_id: PAU, product_id: 'gemas_330', transaction_id: 'GPA.3300-1', price: -4.99, environment: 'PRODUCTION' };
+  assert.equal((await P.handleWebhook(hook({ event: refund }), deps)).status, 200);
+  assert.deepEqual(net.applied.at(-1).p_event.refund, { tx: 'GPA.3300-1', product: 'gemas_330', gems: 330 });
+  // Las gemas salen de la tabla del servidor, no del aviso
+  assert.equal(P.gemRefund({ ...refund, gems: 99999 }).gems, 330);
+  // Cancelar la renovación, un error de cobro, Premium o un producto desconocido no quitan gemas
+  for (const other of [{ cancel_reason: 'UNSUBSCRIBE' }, { cancel_reason: 'BILLING_ERROR' }, { type: 'EXPIRATION' }, { product_id: 'frostpom_premium:anual' }, { product_id: 'constructor' }, { transaction_id: '' }]) {
+    assert.equal(P.gemRefund({ ...refund, ...other }), null, JSON.stringify(other));
+  }
+  assert.equal(P.gemRefund(null), null);
+});
+
+test('rc-webhook (D11): ensayo del cambio de clave, con claves ficticias', async () => {
+  const net = fakeNet({ subs: { [PAU]: subscriber({}) } });
+  const secret = { RC_WEBHOOK_AUTH: 'clave-vieja-ficticia' };
+  const deps = { env: (k) => envOf(secret)(k), fetch: net.fetch };
+  const event = (id) => ({ event: { id, type: 'RENEWAL', app_user_id: PAU, environment: 'SANDBOX' } });
+  const send = async (id, key) => (await P.handleWebhook(hook(event(id), `Bearer ${key}`), deps)).status;
+  assert.equal(await send('evt-antes', 'clave-vieja-ficticia'), 200);
+  // 1. Cambia el secreto en Supabase: hasta cambiarlo en RevenueCat, sus avisos rebotan (y RevenueCat los reintenta)
+  secret.RC_WEBHOOK_AUTH = 'clave-nueva-ficticia';
+  assert.equal(await send('evt-durante', 'clave-vieja-ficticia'), 401);
+  assert.equal(net.applied.length, 1, 'el aviso rechazado no guarda nada');
+  // 2. Con la nueva en RevenueCat, entra el reintento del mismo aviso: no se perdió
+  assert.equal(await send('evt-durante', 'clave-nueva-ficticia'), 200);
+  assert.deepEqual(net.applied.map((a) => a.p_event.id), ['evt-antes', 'evt-durante']);
+  // 3. La vieja ya no abre nada
+  assert.equal(await send('evt-despues', 'clave-vieja-ficticia'), 401);
+  // 4. Si la nueva salió mal, volver a la anterior recupera los avisos
+  secret.RC_WEBHOOK_AUTH = 'clave-vieja-ficticia';
+  assert.equal(await send('evt-despues', 'clave-vieja-ficticia'), 200);
+});

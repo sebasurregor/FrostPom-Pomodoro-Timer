@@ -712,6 +712,8 @@ begin
     'premium', (select to_jsonb(e) - 'user_id' - 'synced_at' from private.entitlements e where e.user_id = uid),
     'billing_events', coalesce((select jsonb_agg(jsonb_build_object('type', b.type, 'environment', b.environment, 'received_at', b.received_at) order by b.received_at)
                                   from private.billing_events b where b.app_user_id = uid::text), '[]'::jsonb),
+    'gem_refunds', coalesce((select jsonb_agg(jsonb_build_object('product', g.product, 'gems', g.gems, 'taken', g.taken, 'created_at', g.created_at) order by g.created_at)
+                               from private.gem_refunds g where g.user_id = uid), '[]'::jsonb),
     'reports_made', coalesce((select jsonb_agg(jsonb_build_object('username', p.username, 'reason', r.reason, 'created_at', r.created_at) order by r.created_at)
                                 from private.reports r join private.profiles p on p.user_id = r.target_id
                                where r.reporter_id = uid), '[]'::jsonb)
@@ -1351,8 +1353,23 @@ create table if not exists private.entitlements (
   updated_at    timestamptz not null default now(),
   synced_at     timestamptz                    -- última vez que la app pidió revisar (límite de uso)
 );
--- (v4.9.1) Gemas compradas en total (paquetes de Google Play verificados por RevenueCat). Solo sube.
+-- (v4.9.1) Gemas compradas en total (paquetes de Google Play verificados por RevenueCat). Solo sube: lo que se
+-- reembolsa se anota aparte (private.gem_refunds).
 alter table private.entitlements add column if not exists purchased_gems int not null default 0 check (purchased_gems >= 0);
+-- (v6.0.0) Lo último que dijo RevenueCat. Después de un reembolso puede bajar; así la compra siguiente se nota.
+alter table private.entitlements add column if not exists rc_gems int check (rc_gems >= 0);
+
+-- (v6.0.0, auditoría X12) Paquetes de gemas que Google devolvió. La regla: si te devuelven el dinero, esas gemas
+-- se descuentan una sola vez, y tu saldo nunca queda por debajo de cero (terminos.html, punto 8).
+create table if not exists private.gem_refunds (
+  tx         text primary key,   -- el número de la compra
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  product    text not null,
+  gems       int not null check (gems between 1 and 100000),
+  taken      int not null default 0 check (taken >= 0), -- las que de verdad se descontaron (quizá ya las había gastado)
+  created_at timestamptz not null default now()
+);
+create index if not exists gem_refunds_user on private.gem_refunds (user_id);
 
 -- Los avisos de RevenueCat que llegaron (para revisar si algo no llegó). Sin datos personales.
 create table if not exists private.billing_events (
@@ -1366,11 +1383,12 @@ create index if not exists billing_events_user on private.billing_events (app_us
 
 alter table private.entitlements   enable row level security;
 alter table private.billing_events enable row level security;
-revoke all on private.entitlements, private.billing_events from public;
+alter table private.gem_refunds    enable row level security;
+revoke all on private.entitlements, private.billing_events, private.gem_refunds from public;
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
-    execute 'revoke all on private.entitlements, private.billing_events from anon, authenticated';
+    execute 'revoke all on private.entitlements, private.billing_events, private.gem_refunds from anon, authenticated';
   end if;
 end $$;
 
@@ -1403,6 +1421,10 @@ declare
   st   text := coalesce(p_state->>'status', 'none');
   exp  timestamptz;
   gp   int;
+  back jsonb := p_event->'refund';  -- (v6.0.0) { tx, product, gems }: se devolvió el dinero de un paquete
+  lost int := 0;
+  had  int;
+  ver  int;
 begin
   if p_event is not null and coalesce(p_event->>'id', '') <> '' then
     insert into private.billing_events (event_id, app_user_id, type, environment)
@@ -1428,17 +1450,38 @@ begin
   -- (v4.9.1) Gemas compradas en total según RevenueCat (un número entero, o 0 si no viene)
   gp := case when jsonb_typeof(p_state->'gems_purchased') = 'number'
              then least(greatest(floor((p_state->>'gems_purchased')::numeric), 0), 100000000)::int else 0 end;
+  -- (v6.0.0) El reembolso de un paquete de gemas: cada compra se descuenta una sola vez, aunque el aviso se repita
+  if jsonb_typeof(back) = 'object' and coalesce(back->>'tx', '') <> '' and coalesce(back->>'gems', '') ~ '^[0-9]{1,6}$' then
+    insert into private.gem_refunds (tx, user_id, product, gems)
+    values (left(back->>'tx', 200), uid, left(coalesce(back->>'product', ''), 100), (back->>'gems')::int)
+    on conflict (tx) do nothing;
+    if found then
+      select greatest(floor((sv.data #>> '{progress,gems}')::numeric), 0)::int, sv.version into had, ver
+        from private.saves sv where sv.user_id = uid and jsonb_typeof(sv.data #> '{progress,gems}') = 'number' for update;
+      if found and had > 0 then
+        lost := least(had, (back->>'gems')::int);
+        update private.saves sv set data = jsonb_set(sv.data, '{progress,gems}', to_jsonb(had - lost)), version = ver + 1, updated_at = now()
+         where sv.user_id = uid;
+        update private.gem_refunds r set taken = lost where r.tx = left(back->>'tx', 200);
+        perform private.notify(uid, jsonb_build_object('k', 'p', 'v', ver + 1)); -- tus aparatos traen el saldo nuevo
+      end if;
+    end if;
+  end if;
   insert into private.entitlements as e (user_id, premium, status, store, product, period_type, expires_at,
-                                         will_renew, billing_issue, sandbox, purchased_gems, updated_at)
+                                         will_renew, billing_issue, sandbox, purchased_gems, rc_gems, updated_at)
   values (uid, coalesce((p_state->>'premium')::boolean, false), st, left(p_state->>'store', 40),
           left(p_state->>'product', 100), left(p_state->>'period_type', 20), exp,
           coalesce((p_state->>'will_renew')::boolean, false), coalesce((p_state->>'billing_issue')::boolean, false),
-          coalesce((p_state->>'sandbox')::boolean, false), gp, now())
+          coalesce((p_state->>'sandbox')::boolean, false), gp, gp, now())
   on conflict (user_id) do update set
     premium = excluded.premium, status = excluded.status, store = excluded.store, product = excluded.product,
     period_type = excluded.period_type, expires_at = excluded.expires_at, will_renew = excluded.will_renew,
     billing_issue = excluded.billing_issue, sandbox = excluded.sandbox,
-    purchased_gems = greatest(e.purchased_gems, excluded.purchased_gems), -- solo sube
+    -- Solo sube: se suma lo que RevenueCat dice de más. Su número solo puede bajar por lo reembolsado (una
+    -- respuesta incompleta con 0 no hace que las mismas compras cuenten dos veces).
+    purchased_gems = least(e.purchased_gems::bigint + greatest(excluded.rc_gems - coalesce(e.rc_gems, e.purchased_gems), 0), 100000000)::int,
+    rc_gems = greatest(excluded.rc_gems, e.purchased_gems
+                - coalesce((select sum(r.gems) from private.gem_refunds r where r.user_id = uid), 0)::int, 0),
     updated_at = now();
   -- Tus otros aparatos se enteran al instante (Realtime): "revisa tu Premium". Sin datos personales.
   perform private.notify(uid, jsonb_build_object('k', 'e'));

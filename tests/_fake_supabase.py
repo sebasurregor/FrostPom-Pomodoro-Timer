@@ -4,6 +4,7 @@ e2e_multidispositivo.py): Auth (cuentas anónimas, correo + contraseña, código
 las funciones del servidor (ranking, progreso de las cuentas en línea y, desde la v4.5, el reloj en
 vivo), en memoria. Las reglas reales se prueban aparte en PostgreSQL: server/supabase/test/run_local.sh
 """
+import _red_aislada  # noqa: F401 (corta el Cloudflare de verdad)
 import json, re, time, datetime, base64, hashlib
 from urllib.parse import urlparse, parse_qs, urlencode
 

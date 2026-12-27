@@ -4,7 +4,7 @@
  * teléfono o al navegador lo puede leer cualquiera. Ver docs/SEGURIDAD.md.
  */
 export const config = Object.freeze({
-  version: '5.3.1',
+  version: '6.0.0',
   // Dirección pública de la app. La app de Android abre aquí las normas, la privacidad y la
   // página para eliminar la cuenta (en el navegador del teléfono). Ver js/native.js.
   publicUrl: 'https://sebasurregor.github.io/FrostPom-Pomodoro-Timer/',
@@ -54,6 +54,13 @@ export const config = Object.freeze({
     appId: 'ca-app-pub-6440860677235047~2817802157', // ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY (tools/app-android.mjs lo pone en Android)
     rewardedId: 'ca-app-pub-6440860677235047/6885039675', // unidad de tipo "Recompensa" (ganar gemas, revivir la mascota o la racha)
     interstitialId: 'ca-app-pub-6440860677235047/9226638699', // unidad de tipo "Intersticial" (al empezar el descanso)
+    // (v6.0.0) Unidad de tipo "Al abrir la app". Vacío = no sale ningún anuncio al abrir. Créala en AdMob
+    // y pega aquí su ID (docs/ANUNCIOS.md, 5.1). Solo la ven mayores de 18 sin Premium.
+    appOpenId: 'ca-app-pub-6440860677235047~1441764396',
+    openFrom: 3, // desde la tercera vez que se abre la app (las primeras, sin anuncio)
+    openEveryHours: 4, // como mucho uno cada 4 horas…
+    openPerDay: 3, // …y 3 al día
+    openWaitMs: 3000, // lo más que espera la pantalla de carga; si no llegó, la app abre sin anuncio
     gemsPerAd: 10, // gemas por anuncio
     gemAdsPerDay: 5, // anuncios para ganar gemas, por día
     petReviveAds: 3, // anuncios para revivir a la mascota

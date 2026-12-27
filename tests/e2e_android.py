@@ -16,6 +16,8 @@ Comprueba que:
      cambio del reloj le llega con sus datos; lo que se toca en la notificación o en el widget con
      la app cerrada se aplica al volver con su hora; el aviso del final ya no lo programa
      LocalNotifications; el permiso de alarmas exactas se pide una vez, al empezar el primer pomodoro (v4.7.3).
+  G. (v6.0.0, S05) La sesión de la cuenta queda cifrada en el teléfono (Keystore simulado) y ningún token
+     queda en localStorage; al abrir otra vez sigue la sesión, también viniendo de una versión anterior.
 
 Uso (con la app servida: python -m http.server 8000):
     python tests/e2e_android.py http://localhost:8000/
@@ -87,7 +89,7 @@ FAKE_TIMER = r"""
   const cap = window.Capacitor; const st = window.__cap;
   st.pending = []; st.exact = false;
   cap.PluginHeaders.push({ name: 'FrostTimer', methods: [
-    ...['update', 'getPendingActions', 'canScheduleExactAlarms', 'openExactAlarmSettings'].map((name) => ({ name, rtype: 'promise' })),
+    ...['update', 'getPendingActions', 'canScheduleExactAlarms', 'openExactAlarmSettings', 'secureGet', 'secureSet'].map((name) => ({ name, rtype: 'promise' })),
     ...['addListener', 'removeListener'].map((name) => ({ name, rtype: 'callback' })),
   ] });
   const base = cap.nativePromise;
@@ -95,6 +97,8 @@ FAKE_TIMER = r"""
     if (plugin !== 'FrostTimer') return base(plugin, method, options);
     st.calls.push([plugin, method, JSON.parse(JSON.stringify(options || {}))]);
     if (method === 'getPendingActions') return Promise.resolve({ actions: st.pending.splice(0) });
+    if (method === 'secureGet') return Promise.resolve({ value: sessionStorage.getItem('__caja_' + options.name) || '' });
+    if (method === 'secureSet') { sessionStorage.setItem('__caja_' + options.name, options.value); return Promise.resolve({}); }
     if (method === 'canScheduleExactAlarms') return Promise.resolve({ value: st.exact });
     return Promise.resolve({});
   };
@@ -189,6 +193,10 @@ with sync_playwright() as p:
     register(pg, 'tester_rep', '2000-05', 'rep@example.com')
     close_dialogs(pg)
     pg.goto(URL + '#/ranking'); pg.wait_for_timeout(1500); cerrar_como_funciona(pg)
+    for _ in range(20):  # con el equipo cargado, «Cómo funciona» sale más tarde: se cierra hasta que se vea la lista
+        if pg.is_visible("button[aria-label='Opciones para Luna_K']"):
+            break
+        pg.wait_for_timeout(300); cerrar_como_funciona(pg)
     more = pg.evaluate("[...document.querySelectorAll('.row__more')].map(b => b.getAttribute('aria-label'))")
     check(len(more) == 4 and 'Opciones para Luna_K' in more, f'cada nombre de otra persona tiene ⋯ ({len(more)} botones)')
     check(not pg.query_selector('.is-you .row__more'), 'tu propia fila no tiene ⋯')
@@ -454,6 +462,30 @@ with sync_playwright() as p:
     check(not asked_again, 'al completar el primer pomodoro no se vuelve a preguntar (ya se preguntó al empezar)')
     bad = [e for e in errs if 'Failed to load resource' not in e]
     check(not bad, 'sin errores con el complemento' + (': ' + ' | '.join(bad[:3]) if bad else ''))
+    ctx.close()
+
+    # ---------- G. (v6.0.0) La sesión, en el Keystore (S05) ----------
+    fake = FakeSupabase()
+    ctx, pg, errs = device(browser, fake, native=True, timer=True)
+    pg.goto(URL); pg.wait_for_timeout(1500)
+    register(pg, 'droid_llave', '2000-05', 'llave@example.com')
+    close_dialogs(pg)
+    caja = lambda: json.loads(pg.evaluate("sessionStorage.getItem('__caja_session')") or '{}')
+    todo = lambda: pg.evaluate("JSON.stringify(Object.entries(localStorage))")
+    uno = caja().get('refresh')
+    check(uno and uno not in todo(), 'la sesión queda en el cajón cifrado del teléfono y localStorage no contiene el token')
+    pg.goto(URL); pg.wait_for_timeout(2500); close_dialogs(pg)
+    dos = caja().get('refresh')
+    sesion = pg.evaluate("(async () => (await import('./js/board.js')).hasAccountSession())()")
+    check(sesion and dos and dos not in todo() and uno not in todo(), 'al abrir otra vez sigues dentro, y el token renovado tampoco está en localStorage')
+    # Vienes de una versión anterior: el token estaba en localStorage
+    pg.evaluate("() => { const b = JSON.parse(localStorage.getItem('st2_board')); const c = JSON.parse(sessionStorage.getItem('__caja_session')); b.refresh = c.refresh; delete b.vault; localStorage.setItem('st2_board', JSON.stringify(b)); sessionStorage.removeItem('__caja_session'); }")
+    pg.goto(URL); pg.wait_for_timeout(2500); close_dialogs(pg)
+    tres = caja().get('refresh')
+    check(tres and tres not in todo() and dos not in todo() and pg.evaluate("(async () => (await import('./js/board.js')).hasAccountSession())()"),
+          'al actualizar desde una versión anterior, el token pasa al cajón y sale de localStorage')
+    bad = [e for e in errs if 'Failed to load resource' not in e]
+    check(not bad, 'sin errores con el cajón' + (': ' + ' | '.join(bad[:3]) if bad else ''))
     ctx.close()
 
     # ---------- E. En la web nada de esto cambia ----------

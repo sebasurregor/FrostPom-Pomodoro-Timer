@@ -62,6 +62,21 @@ export function gemsPurchased(sub) {
   return total;
 }
 
+/**
+ * (v6.0.0, auditoría X12) ¿El aviso dice que se devolvió el dinero de un paquete de gemas? RevenueCat lo manda
+ * como CANCELLATION con cancel_reason CUSTOMER_SUPPORT. Devuelve { tx, product, gems } o null. Aquí sí se usa
+ * el aviso (llega con la clave secreta, y la lista de compras no siempre dice cuál se devolvió): solo puede
+ * QUITAR las gemas de un paquete que existe, y una sola vez por compra.
+ */
+export function gemRefund(event) {
+  const e = event || {};
+  if (e.type !== 'CANCELLATION' || e.cancel_reason !== 'CUSTOMER_SUPPORT') return null;
+  const product = String(e.product_id || '').split(':')[0];
+  const gems = Object.hasOwn(GEM_PACKS, product) ? GEM_PACKS[product] : 0;
+  const tx = String(e.transaction_id || e.original_transaction_id || '').trim();
+  return gems && tx && tx.length <= 200 ? { tx, product, gems } : null;
+}
+
 /** Sin suscripción. */
 export const NONE = Object.freeze({
   premium: false, status: 'none', store: null, product: null, period_type: null,
@@ -239,7 +254,8 @@ export async function handleWebhook(req, deps) {
       await rpc('billing_apply', { p_user: String(event.app_user_id || ''), p_state: {}, p_event: meta }, deps);
       return json({ ok: true, users: 0 });
     }
-    for (const id of users) await syncUser(id, meta, deps);
+    const refund = users.length === 1 ? gemRefund(event) : null;
+    for (const id of users) await syncUser(id, refund ? { ...meta, refund } : meta, deps);
     return json({ ok: true, users: users.length });
   } catch (e) {
     console.error('[rc-webhook]', meta.type, e.code || e.message);

@@ -219,7 +219,9 @@
 
 .sc-snowcap { opacity: calc(1 - var(--p) * 0.85); }
 
-.sc-factory { opacity: clamp(0, calc((var(--p) - 0.25) * 2.5), 1); }
+/* Aparece en el mismo punto de siempre (p = 0,25), pero se vuelve sólida enseguida: medio transparente se veían
+   las cimas a través de las ventanas y parecía parte de la montaña */
+.sc-factory:not(.sc-oil) { opacity: clamp(0, calc((var(--p) - 0.25) * 8), 1); }
 
 .sc-smog { opacity: calc(var(--p) * 0.9); }
 
@@ -233,6 +235,8 @@ html[data-theme="dark"] .scenery::after { content: ""; position: absolute; inset
 
 .sc-trash { opacity: clamp(0, calc((var(--p) - 0.45) * 3), 1); }
 /* (v5.2.0) Con más contaminación aparece más basura (los dibujos de Icons8 que eligió el autor) */
+/* De noche, un poco más de luz: es lo único encendido de la ladera */
+:is(:root[data-theme="dark"] .scenery, .scenery[data-phase="night"]) .sc-factory image { filter: brightness(1.45); }
 .sc-trash--more { opacity: clamp(0, calc((var(--p) - 0.7) * 3.3), 1); }
 
 .sc-oil { opacity: clamp(0, calc((var(--p) - 0.6) * 3), 1); }
@@ -240,7 +244,7 @@ html[data-theme="dark"] .scenery::after { content: ""; position: absolute; inset
 
 /* Petróleo que gotea de la fábrica */
 .sc-oil-drip { animation: oil-drip 2.4s ease-in infinite; }
-@keyframes oil-drip { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(130px); opacity: 0; } }
+@keyframes oil-drip { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(46px); opacity: 0; } }
 
 .sc-puff { transform-box: fill-box; transform-origin: center; animation: puff 6s ease-in infinite; }
 @keyframes puff {

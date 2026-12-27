@@ -9,7 +9,12 @@
  *  - Revivir la mascota: 3 anuncios (el avance se guarda). La racha: 1 anuncio por cada día que faltó.
  *  - Pantalla completa: al empezar el descanso, cuando desde el último anuncio pasen 4 pomodoros
  *    o 90 minutos de estudio (lo que llegue primero). Los contadores empiezan de cero cada día.
- *    Nunca durante el estudio, al abrir la app, ni con Premium.
+ *    Nunca durante el estudio ni con Premium.
+ *  - (v6.0.0, 23 dic 2026) Al abrir la app: un anuncio corto de tipo "Al abrir la app" (App Open),
+ *    encima de la pantalla de carga y con botón para seguir. Solo desde los 18 años y con la fecha en
+ *    este teléfono: la política de Familias de Google lo prohíbe para niños y edad desconocida, y el
+ *    complemento no deja pedirlo "no personalizado", que es lo que se promete a los menores de 18.
+ *    Nunca en las primeras veces que se abre, ni con un bloque en marcha, ni con Premium.
  */
 import { config } from './config.js';
 import { ageYears } from './board.js';
@@ -26,6 +31,10 @@ export const rules = () => ({
   chestChance: ads().chestChance ?? 0.35,
   chestPerDay: ads().chestPerDay || 2,
   chestMinutes: ads().chestMinutes || 10,
+  // (v6.0.0) El anuncio al abrir la app
+  openFrom: ads().openFrom || 3,
+  openEveryMs: (ads().openEveryHours || 4) * 3_600_000,
+  openPerDay: ads().openPerDay || 3,
 });
 
 /**
@@ -104,3 +113,31 @@ export function chestRarity(roll) {
   const last = CHEST_RARITIES[CHEST_RARITIES.length - 1];
   return { ...last, gems: last.ads * rules().gemsPerAd };
 }
+
+// ---------------------------------------------------------------------
+// (v6.0.0) El anuncio corto al abrir la app. o = { opens, at, day, n }: cuántas veces se abrió, cuándo
+// salió el último y cuántos salieron hoy.
+// ---------------------------------------------------------------------
+/** Lo guardado, limpio (los anuncios de hoy empiezan de cero cada día). */
+export function openLog(o, dayKey) {
+  const ok = o && typeof o === 'object';
+  return {
+    opens: ok ? Math.max(0, o.opens | 0) : 0,
+    at: ok ? Math.max(0, Number(o.at) || 0) : 0,
+    day: dayKey,
+    n: ok && o.day === dayKey ? Math.max(0, o.n | 0) : 0,
+  };
+}
+/** Se abrió la app. */
+export const noteOpen = (o, dayKey) => { const l = openLog(o, dayKey); return { ...l, opens: l.opens + 1 }; };
+/** ¿A esta persona se le puede mostrar? Solo con 18 años o más, y sabiéndolo de verdad. */
+export const openAudience = (aud) => !!aud && aud.age >= 18;
+/** ¿Toca ahora? (después de noteOpen). Si el reloj del teléfono se atrasó, no se queda bloqueado. */
+export function openAdDue(o, dayKey, nowMs) {
+  const l = openLog(o, dayKey);
+  const r = rules();
+  const since = nowMs - l.at;
+  return l.opens >= r.openFrom && l.n < r.openPerDay && (since >= r.openEveryMs || since < 0);
+}
+/** Salió el anuncio. */
+export const openAdShown = (o, dayKey, nowMs) => { const l = openLog(o, dayKey); return { ...l, at: nowMs, n: l.n + 1 }; };

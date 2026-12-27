@@ -12,7 +12,7 @@
  */
 // (v6.0.0) Durante el rediseño Aurora cada fase cambia el número de -dev, así el navegador no se queda
 // con los estilos viejos guardados. Al terminar (Fase 10) vuelve a ser la versión de la app.
-const VERSION = '6.0.0-dev.14';
+const VERSION = '6.0.0';
 const CACHE = `frostpom-${VERSION}`;
 const PRECACHE = [
   './',
@@ -226,16 +226,50 @@ const PRECACHE = [
 
 // 'no-cache': pregunta al servidor si cada archivo cambió, en vez de confiar en la copia de 10 minutos del
 // navegador (con ella, una versión nueva podía guardarse con algún archivo de la anterior).
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE)
-    .then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'no-cache' }))))
-    .then(() => self.skipWaiting()));
-});
+// Si falta un archivo, no se instala nada y sigue la versión anterior. Cloudflare Pages quita el ".html" con
+// una redirección, y el navegador no acepta abrir una página con una copia "redirigida": se guarda limpia.
+async function fresh(req) {
+  const res = await fetch(req);
+  if (!res.ok) throw new TypeError(`${res.status} ${req.url}`);
+  return res.redirected ? new Response(await res.blob(), { headers: { 'Content-Type': res.headers.get('Content-Type') || '' } }) : res;
+}
+// La huella de cada archivo publicado. La llena tools/publicar.mjs; sin publicar (pruebas en tu computador) queda
+// vacía y todo se baja, como siempre. Con ella, una versión nueva baja solo lo que cambió: GitHub Pages cambia la
+// etiqueta de todos los archivos en cada publicación, y cada persona volvía a bajar más de 4 MB iguales.
+const HASHES = {};
+const ours = (k) => k.startsWith('frostpom') || k.startsWith('studytimer');
+
+/** La copia que ya está en este equipo, solo si es byte por byte la publicada (una dañada no sirve). */
+async function reuse(url, places) {
+  if (!HASHES[url]) return null;
+  for (const cache of places) {
+    const copy = await cache.match(url);
+    if (!copy) continue;
+    const sum = await crypto.subtle.digest('SHA-256', await copy.clone().arrayBuffer());
+    const hex = [...new Uint8Array(sum)].map((x) => x.toString(16).padStart(2, '0')).join('');
+    if (hex.startsWith(HASHES[url])) return copy;
+  }
+  return null;
+}
+
+async function install() {
+  const cache = await caches.open(CACHE);
+  const old = await Promise.all((await caches.keys()).filter((k) => ours(k) && k !== CACHE).map((k) => caches.open(k)));
+  const from = [cache, ...old]; // la de esta versión también: si se cortó la descarga, sigue donde iba
+  const keep = async (url) => cache.put(url, (await reuse(url, from)) || (await fresh(new Request(url, { cache: 'no-cache' }))));
+  await Promise.all(PRECACHE.map(keep));
+  // Lo que se guardó al usarlo (tu idioma, tu sonido) también pasa: si no, sin conexión faltaría tras actualizar.
+  const root = new URL('./', self.location).href;
+  const used = (await Promise.all(old.map((c) => c.keys()))).flat().map((r) => `./${r.url.slice(root.length)}`);
+  await Promise.all([...new Set(used)].filter((u) => HASHES[u] && !PRECACHE.includes(u)).map((u) => keep(u).catch(() => { /* se bajará al usarlo */ })));
+  return self.skipWaiting();
+}
+self.addEventListener('install', (event) => { event.waitUntil(install()); });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => (k.startsWith('frostpom') || k.startsWith('studytimer')) && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => ours(k) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

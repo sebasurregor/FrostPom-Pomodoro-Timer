@@ -59,7 +59,11 @@ export async function createOnline(email, password) {
     return { ok: true, session: await CLOUD.signUp(email, password) };
   } catch (e) {
     triedNow = true;
-    if (e.kind === 'confirm') markCodeSent(email); // (v5.3.0) llegó un código al correo
+    if (e.kind === 'confirm' || e.kind === 'exists') markCodeSent(email); // (v5.3.0) llegó un código al correo
+    // (v6.0.0, auditoría X01) Si el correo ya tenía cuenta se ve exactamente lo mismo que con uno nuevo: así
+    // nadie puede averiguar aquí si otra persona usa FrostPom. A quien sí es el dueño, la ventana del código
+    // le dice que inicie sesión.
+    if (e.kind === 'exists') return { ok: false, kind: 'confirm' };
     // (v5.3.0) Volvió del código para corregir algo y tocó "Crear cuenta" otra vez antes de 60 s:
     // Supabase no envía otro correo todavía, pero el código de hace un momento sigue sirviendo.
     if (e.kind === 'rate' && codeSentRecently(email)) return { ok: false, kind: 'confirm' };
@@ -84,8 +88,12 @@ export function codeSentRecently(email) {
  * a crear una cuenta con ese correo (sin confirmarla), Supabase conserva la contraseña de ese
  * primer intento, y la que vale es la de quien demostró que el correo es suyo.
  * Devuelve la sesión, o null si la persona tocó volver (por ejemplo, para corregir el correo).
+ *
+ * (v6.0.0) isNew = se acaba de pedir la cuenta: explica qué pasa si ese correo ya tenía una. onSignIn = además,
+ * el botón «Inicia sesión» (la ventana se cierra y se llama). owned = el correo ya tiene cuenta y se le envió
+ * un código para entrar (connectFlow): la ventana es idéntica, solo cambia cómo se comprueba.
  */
-export async function verifyEmailFlow(email, password, { intro = '' } = {}) {
+export async function verifyEmailFlow(email, password, { intro = '', isNew = false, onSignIn = null, owned = false } = {}) {
   const code = h('input', { type: 'text', class: 'acc-input acc-input--code', id: 'veCode', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10', spellcheck: 'false' });
   const err = h('p', { class: 'form-error', role: 'alert' });
   const resend = h('button', { type: 'button', class: 'link-btn', id: 'veResend' }, 'Reenviar el código');
@@ -113,7 +121,7 @@ export async function verifyEmailFlow(email, password, { intro = '' } = {}) {
     resend.disabled = true;
     err.textContent = tr('Enviando…');
     try {
-      await CLOUD.resendSignupCode(email);
+      await (owned ? CLOUD.sendRecoveryCode(email) : CLOUD.resendSignupCode(email));
       markCodeSent(email);
       err.textContent = tr('Te enviamos un código nuevo. Usa el del último correo.');
     } catch (x) {
@@ -143,14 +151,17 @@ export async function verifyEmailFlow(email, password, { intro = '' } = {}) {
     footer: [
       h('div', { class: 'gate-row' }, resend, h('button', { type: 'button', class: 'link-btn', id: 'veBack', onclick: () => dlg.close('back') }, 'Cambiar correo')),
       h('p', { class: 'gate-info' }, h('span', { class: 'gate-info__icon', 'aria-hidden': 'true', text: 'i' }), tr('¿No llega? Revisa las carpetas de spam o promociones. El código vence a los pocos minutos.')),
-    ],
+      isNew ? h('p', { class: 'gate-links gate-links--have', id: 'veHave' }, h('span', { text: '¿Ya tenías cuenta con este correo? Entonces no llega ningún código.' }),
+        onSignIn ? h('button', { type: 'button', class: 'link-btn', id: 'veSignIn', onclick: () => dlg.close('signin') }, 'Inicia sesión') : null) : null,
+    ].filter(Boolean),
     actions: [{
       label: 'Confirmar', value: 'ok', variant: 'btn--gold btn--xl', primary: true,
       validate: async () => {
         if (!/^\d{6,10}$/.test(code.value.replace(/\s+/g, ''))) { err.textContent = tr('Escribe el código de 6 dígitos que te llegó.'); code.focus(); return false; }
         err.textContent = tr('Comprobando…');
         try {
-          session = await CLOUD.verifySignupCode(email, code.value);
+          session = owned ? await CLOUD.verifyRecoveryCode(email, code.value, { keep: true }) : await CLOUD.verifySignupCode(email, code.value);
+          if (!session || !session.access) throw Object.assign(new Error('server'), { kind: 'server' });
         } catch (x) {
           err.textContent = errText(x, x.kind === 'rate' ? 'login' : '');
           code.select();
@@ -159,13 +170,14 @@ export async function verifyEmailFlow(email, password, { intro = '' } = {}) {
         // El correo ya quedó confirmado. Si poner la contraseña falla (por ejemplo, se cortó el
         // internet justo ahora), se sigue igual: casi siempre ya era esa, y si no, "¿Olvidaste la
         // contraseña?" la arregla con otro código.
-        try { await CLOUD.updatePassword(session.access, password); } catch (x) { console.warn('[FrostPom] contraseña en línea:', x && x.kind); }
+        if (!owned) try { await CLOUD.updatePassword(session.access, password); } catch (x) { console.warn('[FrostPom] contraseña en línea:', x && x.kind); }
         return true;
       },
     }],
     onOpen: () => { startTick(); code.focus(); },
   });
   clearInterval(timer);
+  if (res === 'signin' && onSignIn) onSignIn();
   return res === 'ok' ? session : null;
 }
 
@@ -695,11 +707,14 @@ export async function connectFlow({ pending = false, prefill = '' } = {}) {
           }
           if (x.kind !== 'exists') { err.textContent = errText(x); return false; }
         }
-        // El correo ya tiene cuenta: si la contraseña es la misma, entra; si no, se confirma con un código
+        // El correo ya tiene cuenta: si la contraseña es la misma, entra; si no, se confirma con un código.
+        // (v6.0.0, X01) Con otra contraseña se ve igual que un correo nuevo: llega un código y la misma ventana.
         try {
           session = await CLOUD.signIn(email, pass.value);
         } catch (x) {
           if (x.kind !== 'badlogin') { err.textContent = errText(x, 'login'); return false; }
+          try { await CLOUD.sendRecoveryCode(email); } catch (y) { if (y.kind !== 'rate') { err.textContent = errText(y); return false; } }
+          markCodeSent(email);
           needsCode = true;
         }
         return true;
@@ -709,13 +724,11 @@ export async function connectFlow({ pending = false, prefill = '' } = {}) {
   });
   if (res !== 'ok') return;
   const password = pass.value;
-  if (needsSignupCode) {
-    session = await verifyEmailFlow(email, password, { intro: t('Enviamos un código de 6 dígitos a {mail}. Escríbelo aquí para conectar tu cuenta.', { mail: CLOUD.maskEmail(email) }) });
+  if (needsSignupCode || needsCode) {
+    session = await verifyEmailFlow(email, password, { owned: needsCode, intro: t('Enviamos un código de 6 dígitos a {mail}. Escríbelo aquí para conectar tu cuenta.', { mail: CLOUD.maskEmail(email) }) });
     if (!session) return connectFlow({ pending, prefill: email }); // volvió: puede corregir el correo
   }
   if (needsCode) {
-    session = await confirmEmailFlow(email);
-    if (!session) return;
     // (v4.5.1) Antes, si esto fallaba, la cuenta quedaba "conectada" con OTRA contraseña en línea y
     // en el celular decía "El correo o la contraseña no coinciden". Ahora no se sigue sin lograrlo.
     const pw = await setOnlinePassword(session, password);
@@ -808,8 +821,8 @@ async function setOnlinePassword(session, password) {
   return { password: chosen, rec: await SEC.hashPassword(chosen) };
 }
 
-/** El correo ya tiene cuenta con otra contraseña: se confirma que es tuyo con un código. */
-async function confirmEmailFlow(email, { text = '' } = {}) {
+/** Se confirma con un código que el correo de TU cuenta sigue siendo tuyo (olvidaste la contraseña). */
+async function confirmEmailFlow(email, { text }) {
   try { await CLOUD.sendRecoveryCode(email); } catch (x) { toast(errText(x), 'warn'); return null; }
   const code = h('input', { type: 'text', class: 'acc-input acc-input--code', id: 'conCode', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '10', spellcheck: 'false', placeholder: '123456' });
   const err = h('p', { class: 'form-error', role: 'alert' });
@@ -817,7 +830,7 @@ async function confirmEmailFlow(email, { text = '' } = {}) {
   const res = await openDialog({
     title: 'Confirma que el correo es tuyo',
     body: [
-      h('p', { class: 'dlg__text', text: text || t('Ese correo ya tiene una cuenta. Enviamos un código a {mail}: escríbelo para conectarla con esta.', { mail: CLOUD.maskEmail(email) }) }),
+      h('p', { class: 'dlg__text', text }),
       h('label', { class: 'pin-label', for: 'conCode', text: 'Código' }), code, err,
     ],
     actions: [

@@ -8,8 +8,8 @@ Recorre:
      queda en línea. Sin código, la cuenta NO se guarda en el equipo.
   B. Alguien había empezado una cuenta con TU correo (sin confirmarla): al confirmar tú, la
      contraseña que queda es la tuya.
-  C. Un correo que ya tiene cuenta: "ya tiene una cuenta" (Supabase no da error, responde un
-     usuario de mentira) y no se pide ningún código.
+  C. (X01) Un correo que ya tiene cuenta se ve igual que uno nuevo (Supabase no da error, responde un
+     usuario de mentira): la misma ventana del código, que explica cómo entrar si ya tenías cuenta.
   D. Iniciar sesión con una cuenta que nunca se confirmó: se envía un código y, con él, se entra.
   E. Una cuenta que quedó pendiente (sin internet al registrarse) se conecta con el código.
   F. Con "Confirm email" APAGADO todo sigue como antes (entra sin código).
@@ -169,13 +169,23 @@ with sync_playwright() as p:
     ctx, pg, errs = device(browser, fake)
     pg.goto(URL); pg.wait_for_timeout(900); tick(pg)
     register(pg, 'pingu_copia', '1998-07', 'luna@example.com')
-    check('ya tiene una cuenta' in pg.inner_text('#dlg .form-error') and ('Casi listo' in title(pg) or 'Crea tu cuenta' in title(pg)),
-          'un correo que ya tiene cuenta: lo dice y no pide código (Supabase responde un usuario de mentira)')
-    check(mails_to(fake, 'luna@example.com') == 0, 'a ese correo no se envía nada')
+    vista = lambda: pg.evaluate("""() => { const d = document.getElementById('dlg').cloneNode(true); for (const x of d.querySelectorAll('#veResend, b')) x.remove(); return [document.getElementById('dlgTitle').textContent, d.textContent.replace(/\\s+/g, ' ')]; }""")
+    ya = vista()
+    check(title(pg) == 'Revisa tu correo' and 'ya tiene una cuenta' not in ya[1], 'un correo que ya tiene cuenta: no lo dice (X01); se ve la ventana del código, como con uno nuevo')
+    check(mails_to(fake, 'luna@example.com') == 0 and not (state(pg) or {}).get('account'), 'a ese correo no se envía nada y aquí no se guarda ninguna cuenta')
+    check('¿Ya tenías cuenta con este correo?' in ya[1], 'la ventana explica qué hacer si ya tenías cuenta')
     fake.obfuscate_existing = False
+    pg.click('#veBack'); pg.wait_for_timeout(500); tick(pg)
     register(pg, '', '', 'luna@example.com', fill=False)
-    check('ya tiene una cuenta' in pg.inner_text('#dlg .form-error'), 'igual si Supabase responde "User already registered"')
+    check(vista() == ya, 'igual si Supabase responde "User already registered"')
     fake.obfuscate_existing = True
+    pg.click('#veBack'); pg.wait_for_timeout(500); tick(pg)
+    register(pg, '', '', 'nuevo-x01@example.com', fill=False)
+    check(vista() == ya and mails_to(fake, 'nuevo-x01@example.com') == 1, 'y con un correo nuevo la ventana es exactamente la misma (palabra por palabra)')
+    pg.click('#veBack'); pg.wait_for_timeout(500); tick(pg)
+    register(pg, '', '', 'luna@example.com', fill=False)
+    pg.click('#veSignIn'); pg.wait_for_timeout(600); tick(pg)
+    check(pg.is_visible('#signMail') and pg.input_value('#signMail') == 'luna@example.com', '«Inicia sesión» lleva a entrar, con el correo ya escrito')
     check(not errs, 'sin errores con un correo que ya existe' + (': ' + ' | '.join(errs) if errs else ''))
     ctx.close()
 

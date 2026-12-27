@@ -173,3 +173,73 @@ test('paisaje: nada se anima dentro del dibujo (repintarlo entero gastaba un 15-
     for (const p of props) assert.ok(['transform', 'opacity'].includes(p), `${name}: ${p}`);
   }
 });
+
+// ---------------------------------------------------------------------------------------------
+// S05: en Android, la sesión va cifrada con el Keystore y no en localStorage
+// ---------------------------------------------------------------------------------------------
+/** Un cajón de mentira como el de native.js. fail = las operaciones que el teléfono no puede hacer. */
+const fakeBox = (value = '', fail = {}) => {
+  const box = { value, fail, get: async () => { if (box.fail.get) throw new Error('secure'); return box.value; }, set: async (v) => { if (box.fail.set) throw new Error('secure'); box.value = v; } };
+  return box;
+};
+
+test('S05: la sesión de una versión anterior pasa al cajón cifrado y sale de localStorage', async () => {
+  const saved = device((u) => (isToken(u) ? [200, SESSION] : [200, [{ credited_sec: 1500 }]]), { anon: false, from: 'viejo' });
+  const box = fakeBox();
+  assert.equal(await BOARD.openVault(box), true);
+  assert.deepEqual(JSON.parse(box.value), { refresh: 'r1', from: 'viejo' });
+  assert.equal(saved().refresh, '');
+  assert.equal(saved().from, '');
+  assert.equal(saved().name, 'pingu', 'lo demás sigue igual');
+  assert.equal(BOARD.hasAccountSession(), true, 'y la app sigue con la sesión abierta');
+  // Al renovarla, el token nuevo también va solo al cajón
+  await BOARD.flush();
+  await BOARD.vaultReady();
+  assert.equal(JSON.parse(box.value).refresh, 'r2');
+  assert.doesNotMatch(JSON.stringify(saved()), /"r1"|"r2"|viejo/, 'localStorage no contiene ningún token');
+  // Salir borra también el cajón
+  BOARD.forget();
+  await BOARD.vaultReady();
+  assert.equal(box.value, '');
+});
+
+test('S05: al abrir otra vez, la sesión sale del cajón', async () => {
+  const saved = device(() => 'offline', { anon: false, refresh: '', vault: true });
+  assert.equal(await BOARD.openVault(fakeBox('{"refresh":"r9","from":""}')), true);
+  assert.equal(BOARD.load().refresh, 'r9');
+  assert.equal(saved().relink === true, false);
+});
+
+test('S05: si el teléfono falla, nadie pierde la sesión', async () => {
+  // Complemento viejo o Keystore dañado: todo sigue en localStorage, como antes
+  let saved = device(() => 'offline', { anon: false });
+  assert.equal(await BOARD.openVault(null), false);
+  assert.equal(await BOARD.openVault(fakeBox('', { get: true })), false);
+  assert.equal(await BOARD.openVault(fakeBox('', { set: true })), false);
+  assert.equal(saved().refresh, 'r1');
+  assert.equal(BOARD.hasAccountSession(), true);
+  // Deja de funcionar a mitad de camino: el token nuevo vuelve a localStorage
+  saved = device((u) => (isToken(u) ? [200, SESSION] : [200, [{ credited_sec: 1 }]]), { anon: false });
+  const box = fakeBox();
+  await BOARD.openVault(box);
+  box.fail.set = true;
+  await BOARD.flush();
+  await BOARD.vaultReady();
+  assert.equal(saved().refresh, 'r2');
+  assert.equal(BOARD.load().refresh, 'r2');
+  // El cajón se usaba y esta vez no se puede leer: no se crea otra cuenta ni se pide entrar para siempre
+  let calls = 0;
+  saved = device(() => { calls += 1; return 'offline'; }, { refresh: '', vault: true });
+  await BOARD.openVault(fakeBox('', { get: true }));
+  assert.equal(await BOARD.authToken({ create: true }), '');
+  assert.equal(calls, 0);
+  assert.equal(saved().vault, true);
+});
+
+test('S05: sin la clave (la app volvió de una copia en otro teléfono) se pide entrar otra vez', async () => {
+  const saved = device(() => 'offline', { anon: false, refresh: '', vault: true });
+  await BOARD.openVault(fakeBox(''));
+  assert.equal(saved().relink, true);
+  assert.equal(saved().pending.length, 2, 'los minutos esperan');
+  BOARD.useStorage(null);
+});

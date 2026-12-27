@@ -1389,6 +1389,45 @@ do $$ begin
     'FALLO: billing_apply bajó las gemas compradas';
   raise notice 'OK  Gemas: las compradas que guarda billing_apply solo suben';
 end $$;
+-- (v6.0.0, auditoría X12) El reembolso de un paquete: se descuenta una sola vez y nunca queda en negativo
+do $$
+declare
+  u uuid := 'e4910000-0000-4000-8000-000000000001';
+  v int;
+begin
+  update private.saves set data = '{"progress":{"gems":500,"xp":7}}' where user_id = u;
+  select version into v from private.saves where user_id = u;
+  -- Compra: 1500 + 60. Nada se descuenta
+  perform public.billing_apply(u::text, '{"status":"none","gems_purchased":1560}', '{"id":"x12-a","type":"NON_RENEWING_PURCHASE"}');
+  assert (select purchased_gems from private.entitlements where user_id = u) = 1560 and pg_temp.gems() = 500, 'FALLO: la compra';
+  -- Reembolso del de 60 (RevenueCat ya no lo cuenta), dos veces el mismo aviso con distinto id
+  perform public.billing_apply(u::text, '{"status":"none","gems_purchased":1500}', '{"id":"x12-b","type":"CANCELLATION","refund":{"tx":"GPA.1","product":"gemas_60","gems":60}}');
+  perform public.billing_apply(u::text, '{"status":"none","gems_purchased":1500}', '{"id":"x12-c","type":"CANCELLATION","refund":{"tx":"GPA.1","product":"gemas_60","gems":60}}');
+  assert pg_temp.gems() = 440, 'FALLO: el reembolso debía descontar 60 gemas una sola vez';
+  assert (select data #>> '{progress,xp}' from private.saves where user_id = u) = '7', 'FALLO: tocó algo más que las gemas';
+  assert (select version from private.saves where user_id = u) = v + 1, 'FALLO: los demás aparatos no se enterarían';
+  raise notice 'OK  Reembolso: descuenta las gemas del paquete una sola vez, aunque el aviso se repita';
+  -- La siguiente compra se nota aunque RevenueCat haya bajado su cuenta
+  perform public.billing_apply(u::text, '{"status":"none","gems_purchased":1560}', null);
+  assert (select purchased_gems from private.entitlements where user_id = u) = 1620, 'FALLO: la compra después del reembolso no cuenta';
+  -- Una respuesta incompleta (0) y después la buena: nada se cuenta dos veces
+  perform public.billing_apply(u::text, '{"status":"none","gems_purchased":0}', null);
+  perform public.billing_apply(u::text, '{"status":"none","gems_purchased":1560}', null);
+  assert (select purchased_gems from private.entitlements where user_id = u) = 1620, 'FALLO: contó dos veces las mismas compras';
+  raise notice 'OK  Reembolso: las compras de después cuentan, y ninguna cuenta dos veces';
+  -- Ya se las gastó: queda en cero, no en negativo
+  perform public.billing_apply(u::text, '{"status":"none","gems_purchased":60}', '{"id":"x12-d","type":"CANCELLATION","refund":{"tx":"GPA.2","product":"gemas_1500","gems":1500}}');
+  assert pg_temp.gems() = 0, 'FALLO: el saldo quedó negativo o no bajó';
+  assert (select taken from private.gem_refunds where tx = 'GPA.2') = 440, 'FALLO: no anotó cuántas se descontaron';
+  raise notice 'OK  Reembolso: si ya las gastó, el saldo queda en cero';
+  -- Datos raros no descuentan nada
+  update private.saves set data = '{"progress":{"gems":5800}}' where user_id = u;
+  perform public.billing_apply(u::text, '{"status":"none"}', '{"id":"x12-e","refund":{"tx":"GPA.3","gems":"-5"}}');
+  perform public.billing_apply(u::text, '{"status":"none"}', '{"id":"x12-f","refund":"GPA.4"}');
+  assert pg_temp.gems() = 5800 and (select count(*) from private.gem_refunds) = 2, 'FALLO: un aviso raro cambió las gemas';
+  update private.saves set version = v where user_id = u;
+  delete from private.billing_events where event_id like 'x12-%';
+end $$;
 -- Auditoría (dic 2026): límite al guardar, zona horaria, RLS en TODAS las tablas y descarga completa
 do $$ begin
   assert not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -1426,7 +1465,8 @@ do $$ begin
   assert public.save_progress('{"progress":{"xp":62}}', 9) = 10, 'FALLO: pasado el minuto debía volver a guardar';
   raise notice 'OK  Progreso: máximo 60 guardados por minuto; el rechazado no cambia nada y al minuto vuelve a guardar';
   assert (select count(*) from jsonb_array_elements(public.export_my_data() -> 'billing_events')) = 1, 'FALLO: la descarga no trae los avisos de cobro';
-  raise notice 'OK  Tus datos: la descarga incluye los avisos de cobro de tu cuenta';
+  assert (select count(*) from jsonb_array_elements(public.export_my_data() -> 'gem_refunds')) = 2, 'FALLO: la descarga no trae los reembolsos';
+  raise notice 'OK  Tus datos: la descarga incluye los avisos de cobro y los reembolsos de tu cuenta';
   perform public.set_profile('Zona_Auditoria', null, null, 'America/Bogota', true);
   perform public.set_profile('Zona_Auditoria', null, null, 'No/Existe', true);
 end $$;

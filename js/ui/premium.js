@@ -47,7 +47,7 @@ const BENEFITS = [
 
 // 'oso' = el compañero de verdad; lo demás, los dibujos de la app
 const perkArt = (ico) => (ico === 'oso' ? companion('oso-polar', { size: 28 }) : pic(ico, 24));
-const benefits = () => h('ul', { class: 'premium__list' }, BENEFITS.map(([ico, title, sub]) => h('li', {},
+const benefits = () => h('ul', { class: 'premium__list' }, BENEFITS.map(([ico, title, sub]) => h('li', { 'data-perk': ico },
   h('span', { class: 'premium__icon', 'aria-hidden': 'true' }, perkArt(ico)),
   h('span', {}, h('b', { text: title }), sub ? h('small', { text: sub }) : null))));
 

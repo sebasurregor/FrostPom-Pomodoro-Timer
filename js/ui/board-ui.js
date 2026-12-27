@@ -18,6 +18,7 @@ import { companion } from './companions.js';
 import { toast, openDialog, dlg } from './feedback.js';
 import { state, store, mutate } from './context.js';
 import { t, tr } from '../i18n.js';
+import { connectFlow } from './cloud-ui.js'; // se importan entre sí: aquí solo se usa dentro de funciones
 
 /** Avisa a la vista Ranking (y a Ajustes) que algo del ranking cambió. */
 const changed = () => document.dispatchEvent(new CustomEvent('frostpom:board'));
@@ -265,7 +266,6 @@ export async function relinkFlow() {
     ],
   });
   if (res === 'connect') {
-    const { connectFlow } = await import('./cloud-ui.js');
     await connectFlow();
     changed();
     return BOARD.needsRelink() ? { ok: false, kind: 'relink' } : { ok: true };

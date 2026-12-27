@@ -67,8 +67,10 @@ def open_app(browser, days, gems=140, locale='es-CO', route='#/enfocar', width=4
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.goto(URL + route)
+    pg.wait_for_selector('html.is-ready')  # sembrar mientras la app arranca es una carrera: podía guardar encima
     pg.evaluate(SEED, [days, gems, {}])
     pg.reload()
+    pg.wait_for_selector('html.is-ready')
     pg.wait_for_timeout(1200)
     return ctx, pg, errs
 

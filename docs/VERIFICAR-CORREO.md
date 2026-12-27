@@ -23,7 +23,7 @@ Junto con el CAPTCHA de Cloudflare (`docs/CAPTCHA.md`), esto frena dos cosas:
 4. **Reenviar el código:** se puede cada 60 segundos. Es el límite de Supabase, y el botón cuenta los segundos.
 5. **"¿Escribiste mal el correo? Corrígelo"** (o la flecha) vuelve al formulario con todo lo escrito.
 6. Si alguien cierra la app sin escribir el código, **no se guarda nada en el equipo**. Puede volver a intentarlo, y le llega otro código. Si en cambio toca "Inicia sesión" con ese correo, la app le envía un código y entra con él.
-7. Si el correo ya tiene una cuenta, la app dice **"Ese correo ya tiene una cuenta. Toca «Inicia sesión»"** y no envía nada.
+7. (v6.0.0) Si el correo ya tiene una cuenta, se ve **lo mismo que con uno nuevo**: la ventana del código. No se envía nada a ese correo, y la ventana dice "¿Ya tenías cuenta con este correo? Entonces no llega ningún código", con el botón **Inicia sesión**. Así nadie puede averiguar si otra persona usa FrostPom.
 8. **Conectar** una cuenta de antes (Ajustes → Tu cuenta) también pide el código cuando la cuenta en línea es nueva.
 
 **¿Y si alguien ya había empezado una cuenta con TU correo?** Supabase la guarda sin confirmar y con la contraseña de esa persona. Cuando tú creas tu cuenta, el código llega a **tu** buzón. Al escribirlo, la app pone **tu** contraseña, así que el otro intento queda inservible.

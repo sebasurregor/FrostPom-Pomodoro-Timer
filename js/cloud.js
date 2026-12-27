@@ -404,7 +404,6 @@ export function errorText(err, { when = '' } = {}) {
     case 'disabled': return tr('La recuperación por correo no está activa en este momento.');
     case 'notallowed': return tr('Todavía no podemos enviar correos a esa dirección. Inténtalo más adelante.');
     case 'badlogin': return tr('El correo o la contraseña no coinciden.');
-    case 'exists': return tr('Ese correo ya tiene una cuenta. Toca «Inicia sesión».');
     case 'weak': return tr('Esa contraseña es muy fácil de adivinar. Prueba con otra más larga.');
     case 'confirm': return tr('Revisa tu correo para confirmar la cuenta y vuelve a intentarlo.');
     case 'unconfirmed': return tr('Tu correo todavía no está confirmado. Busca el código que te enviamos o pide uno nuevo.');

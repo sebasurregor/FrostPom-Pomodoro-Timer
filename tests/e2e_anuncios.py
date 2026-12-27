@@ -14,6 +14,8 @@ Decisiones del autor (16 nov 2026, docs/ANUNCIOS.md). Comprueba que:
   F. Donde la ley lo pide (Europa): el mensaje de consentimiento antes de iniciar, y "Opciones de privacidad
      de los anuncios" en Ajustes.
   G. Cuenta en línea sin la fecha en este equipo: anuncios no personalizados y de contenido para menores.
+  I. (v6.0.0) El anuncio corto al abrir la app: solo 18+ sin Premium, desde la 3.ª apertura, uno cada 4 horas,
+     encima de la carga, nunca con un bloque en marcha; si no carga en 3 s, la app abre sin él.
 
 Uso (con la app servida: python -m http.server 8000):
     python tests/e2e_anuncios.py http://localhost:8000/
@@ -81,9 +83,9 @@ FAKE_ADMOB = r"""
 (() => {
   const cap = window.Capacitor; const st = window.__cap;
   const saved = JSON.parse(sessionStorage.getItem('__ads') || '{}');
-  st.ads = { consent: saved.consent || 'NOT_REQUIRED', privacy: saved.privacy || 'NOT_REQUIRED', reward: 'ok', noFill: false };
+  st.ads = { consent: saved.consent || 'NOT_REQUIRED', privacy: saved.privacy || 'NOT_REQUIRED', reward: 'ok', noFill: false, open: saved.open || 'ok', openShown: 0 };
   cap.PluginHeaders.push({ name: 'AdMob', methods: [
-    ...['initialize', 'requestConsentInfo', 'showConsentForm', 'showPrivacyOptionsForm', 'prepareRewardVideoAd', 'showRewardVideoAd', 'prepareInterstitial', 'showInterstitial'].map((name) => ({ name, rtype: 'promise' })),
+    ...['initialize', 'requestConsentInfo', 'showConsentForm', 'showPrivacyOptionsForm', 'prepareRewardVideoAd', 'showRewardVideoAd', 'prepareInterstitial', 'showInterstitial', 'loadAppOpen', 'showAppOpen'].map((name) => ({ name, rtype: 'promise' })),
     ...['addListener', 'removeListener'].map((name) => ({ name, rtype: 'callback' })),
   ] });
   const base = cap.nativePromise;
@@ -96,6 +98,8 @@ FAKE_ADMOB = r"""
     if (method === 'showConsentForm') { a.consent = 'OBTAINED'; return Promise.resolve(info()); }
     if (method === 'prepareRewardVideoAd' || method === 'prepareInterstitial') return a.noFill ? Promise.reject(new Error('No fill')) : Promise.resolve({ adUnitId: options.adId });
     if (method === 'showRewardVideoAd') return a.reward === 'ok' ? Promise.resolve({ type: 'coins', amount: 1 }) : Promise.reject({ code: 'REWARDED_AD_CANCELLED', message: 'The ad was cancelled' });
+    if (method === 'loadAppOpen') return a.open === 'ok' ? Promise.resolve({ adUnitId: options.adId }) : a.open === 'slow' ? new Promise((r) => { a.openLater = r; }) : Promise.reject(new Error('No fill'));
+    if (method === 'showAppOpen') return new Promise((r) => { a.closeOpen = r; });
     return Promise.resolve({});
   };
 })();
@@ -275,7 +279,7 @@ with sync_playwright() as p:
     init = calls(pg, method='initialize')[0][2]
     check(init.get('tagForChildDirectedTreatment') is False and init.get('maxAdContentRating') == 'Teen' and init.get('tagForUnderAgeOfConsent') is False,
           f'AdMob se inicia para 13+ con contenido limitado ({init})')
-    check(not calls(pg, method='prepareInterstitial') and not calls(pg, method='showInterstitial'), 'al abrir la app no hay anuncio de pantalla completa')
+    check(not calls(pg, method='prepareInterstitial') and not calls(pg, method='showInterstitial'), 'al abrir la app no hay intersticial (ese es solo del descanso)')
     # Ganar gemas
     open_tray(pg)
     check(not pg.evaluate("document.getElementById('trayAdGems').hidden") and 'Ver un anuncio: +10 gemas' in pg.inner_text('#adGemsBtn')
@@ -402,6 +406,54 @@ with sync_playwright() as p:
     pg.evaluate("window.__cap.ads.noFill = true"); g0 = gems(pg)
     pg.click('#adGemsBtn'); pg.wait_for_timeout(400); pg.clock.run_for(400)
     check(gems(pg) == g0 and 'No hay un anuncio disponible' in toasts(pg), 'si no hay anuncio disponible, lo dice (y no hay gemas)')
+    check(not errs, 'sin errores en la consola' + (': ' + ' | '.join(errs[:3]) if errs else ''))
+    ctx.close()
+
+    # ---------- I. El anuncio corto al abrir la app (v6.0.0) ----------
+    listo = lambda: pg.evaluate("document.documentElement.classList.contains('is-ready')")
+    def abrir():
+        pg.goto(URL); pg.wait_for_timeout(900)
+    fake = FakeSupabase()
+    ctx, pg, errs = device(browser, fake)
+    abrir(); pg.clock.run_for(4000)
+    register(pg, 'open_ads', '2000-05', 'open@example.com')
+    close_dialogs(pg)
+    abrir(); ok2 = listo(); pg.clock.run_for(4000)
+    check(ok2 and not calls(pg, method='loadAppOpen'), 'las primeras veces que abres la app no hay anuncio')
+    pg.evaluate("localStorage.setItem('st2_ads_open', JSON.stringify({ opens: 5, at: 0, day: '', n: 0 }))")
+    abrir()
+    cargado = calls(pg, method='loadAppOpen')
+    check(cargado and cargado[0][2]['adId'] == 'ca-app-pub-3940256099942544/9257395921' and len(calls(pg, method='showAppOpen')) == 1,
+          'desde la 3.ª, 18+: sale el anuncio «Al abrir la app» (de prueba, porque testing = true)')
+    check(not listo() and pg.query_selector('#bootLoad') and not dlg_open(pg), 'sale encima de la pantalla de carga; detrás no se abre ninguna ventana')
+    pg.evaluate("window.__cap.ads.closeOpen({})"); pg.wait_for_timeout(300)
+    check(listo(), 'al cerrarlo, la app abre enseguida')
+    pg.clock.run_for(5000); close_dialogs(pg)
+    abrir()
+    check(listo() and not calls(pg, method='loadAppOpen'), 'si la vuelves a abrir antes de 4 horas, no hay otro')
+    pg.clock.run_for(4000)
+    otra = "localStorage.setItem('st2_ads_open', JSON.stringify({ opens: 9, at: 0, day: '', n: 0 }))"
+    # Sin anuncio disponible, y uno que tarda demasiado
+    pg.evaluate(otra + "; sessionStorage.setItem('__ads', JSON.stringify({ open: 'nofill' }))"); abrir()
+    check(listo() and not calls(pg, method='showAppOpen'), 'si no hay anuncio disponible, la app abre normal')
+    pg.clock.run_for(4000)
+    pg.evaluate(otra + "; sessionStorage.setItem('__ads', JSON.stringify({ open: 'slow' }))"); abrir()
+    antes = listo(); pg.clock.run_for(3100); pg.wait_for_timeout(200)
+    despues = listo()
+    pg.evaluate("window.__cap.ads.openLater({})"); pg.wait_for_timeout(300); pg.clock.run_for(3000)
+    check(not antes and despues and not calls(pg, method='showAppOpen'), 'si tarda más de 3 s, la app abre sin él y después ya no aparece')
+    pg.evaluate("sessionStorage.removeItem('__ads')")
+    # Con un pomodoro en marcha, nunca
+    close_dialogs(pg); to_study(pg); pg.click('#mainBtn'); pg.wait_for_timeout(300)
+    pg.evaluate(otra); abrir()
+    check(listo() and running(pg) and not calls(pg, method='loadAppOpen'), 'con un pomodoro en marcha no hay anuncio al abrir')
+    pg.clock.run_for(4000); close_dialogs(pg); pg.click('#mainBtn'); pg.wait_for_timeout(300)
+    # Con 16 años, con Premium o sin saber la edad, nunca
+    for js, quien in (("s.account.birth = '2010-03';", '16 años'), ("delete s.account.birth;", 'edad desconocida'),
+                      ("s.account.birth = '2000-05'; s.premium.active = true; s.premium.since = new Date().toISOString();", 'Premium')):
+        seed(pg, js + ' return {};'); pg.wait_for_timeout(200); pg.evaluate(otra); abrir()
+        check(listo() and not calls(pg, method='loadAppOpen'), f'{quien}: sin anuncio al abrir')
+        pg.clock.run_for(4000); close_dialogs(pg)
     check(not errs, 'sin errores en la consola' + (': ' + ' | '.join(errs[:3]) if errs else ''))
     ctx.close()
 

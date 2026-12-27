@@ -286,7 +286,6 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
       else if (c.kind === 'offline') cloud = { cloudPending: true }; // se termina cuando haya internet
       // (v5.3.0) "Confirm email" encendido: llegó un código al correo. La cuenta se guarda cuando lo escriba
       else if (c.kind === 'confirm') cloud = { verifyEmail: mail };
-      else if (c.kind === 'exists') { fail(email, CLOUD.errorText(c)); return null; }
       else { err.textContent = CLOUD.errorText(c); return null; }
     }
     try {
@@ -314,10 +313,11 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
  * un código al correo: aquí se pide. true = listo (rec ya es una cuenta en línea con su sesión en f);
  * false = tocó volver (por ejemplo, para corregir el correo): el formulario se abre otra vez, con
  * todo lo que ya había escrito. Sin código, la cuenta no se guarda en este equipo.
+ * onSignIn: tocó «Inicia sesión» porque ya tenía cuenta con ese correo.
  */
-async function confirmEmailStep(f, rec) {
+async function confirmEmailStep(f, rec, onSignIn = null) {
   if (!rec || !rec.verifyEmail) return true;
-  const session = await verifyEmailFlow(rec.verifyEmail, f.password());
+  const session = await verifyEmailFlow(rec.verifyEmail, f.password(), { isNew: true, onSignIn });
   if (!session) { f.setError(''); return false; }
   f.setSession(session);
   delete rec.verifyEmail;
@@ -880,15 +880,19 @@ export async function onboarding() {
     },
   };
   let res;
+  let knownMail = ''; // (v6.0.0) ya tenía cuenta con este correo: se entra con él ya escrito
   for (;;) { // (v5.3.0) si vuelve del código del correo, la misma bienvenida (con lo escrito) se abre otra vez
     res = await openDialog(form);
-    if (res !== 'ok' || !accRec || (await confirmEmailStep(acc, accRec))) break;
+    if (res !== 'ok' || !accRec) break;
+    const typed = accRec.email || '';
+    if (await confirmEmailStep(acc, accRec, () => { res = 'signin'; knownMail = typed; })) break;
     accRec = null;
+    if (res === 'signin') break;
   }
   if (res === 'entry') return onboarding();
   if (res === 'signin') {
     skipPaywallToday();
-    if (await signInFlow()) return; // entró con su cuenta y trajo su progreso
+    if (await signInFlow(knownMail)) return; // entró con su cuenta y trajo su progreso
     return onboarding(); // tocó la flecha para volver
   }
   if (res === 'oauth' && oauthPick) return joinWithOAuth(oauthPick, country, keep.box.checked);

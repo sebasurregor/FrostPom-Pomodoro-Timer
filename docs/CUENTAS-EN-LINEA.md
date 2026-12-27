@@ -148,7 +148,7 @@ Copia el resultado (botón de descargar CSV en el SQL Editor) y envíaselo.
 | Lo que ves | Por qué pasa | Qué hacer |
 |---|---|---|
 | "Las cuentas en línea todavía no están disponibles" | Falta el SQL de la v4.0 | Paso 1 |
-| "Ese correo ya tiene una cuenta" al registrarse | El correo ya está en Supabase (de otro equipo o del correo de recuperación) | Que toque **¿Ya tienes cuenta? Inicia sesión**. Si no recuerda la contraseña: **¿Olvidaste la contraseña?** |
+| Al registrarse, el código nunca llega | El correo ya está en Supabase (de otro equipo o del correo de recuperación) | Que toque **¿Ya tienes cuenta? Inicia sesión**. Si no recuerda la contraseña: **¿Olvidaste la contraseña?** |
 | Ajustes dice "Tu cuenta en línea quedó pendiente" | Se registró sin internet | Con internet, que toque **Conectar** en Ajustes y ponga su contraseña |
 | Ajustes dice "Tu sesión en línea se cerró" | Cambió la contraseña en otro equipo, o pasó mucho tiempo sin abrir la app | Que toque **Volver a entrar** |
 | (v4.5.1) En el celular dice "El correo o la contraseña no coinciden" con la contraseña correcta | La cuenta vive solo en el computador. Por ejemplo, el correo era de recuperación de una versión vieja y en línea tiene una contraseña al azar | En el computador: **Ajustes → Tu cuenta → Conectar** (pide un código del correo). Después, en el celular, entrar con la misma contraseña. Ver [DIAGNOSTICO-CUENTAS.md](DIAGNOSTICO-CUENTAS.md) |

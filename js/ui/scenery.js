@@ -42,6 +42,12 @@ const FEET_IN = 8;    // cuántos px se hunden las patas en la nieve
 // (diciembre de 2026) La fogata, sus animales y el iglú, más del doble de grandes: en los tableros se veían perdidos
 const PHONE_SCENE = { snow: 202, fire: [0.35, 90, 0.8], igloo: [0.8, 108, 0.66] };
 const DESK_SCENE = { fire: [0.655, 22, 1.2], igloo: [0.885, 40, 0.98] };
+// Las montañas se aplastan hacia esta línea (los tableros las quieren bajas): el horizonte no cambia
+const MTN_BASE = 720;
+// La fábrica se asienta en una terraza de la cresta media, por encima del hielo. `art` es el dibujo en sus propias
+// unidades; `foot`, el centro de su base; `at`, dónde se apoya (en las unidades de las montañas, antes de aplastarlas)
+// y `k`, su tamaño a lo lejos. fitScene la pone ahí con todo su grupo, humo incluido: nada se mueve por separado.
+const FACTORY = { art: [758, 575.8, 150, 134.6], foot: [833, 710.4], chimney: [871.4, 575.8], at: [800, 610], k: 0.72 };
 // Degradados del cielo (y de la ventisca y el esmog) en unidades del dibujo: van de y1 a 900.
 // fitViewBox sube y1 hasta el borde de arriba de lo que se ve, así el degradado llena todo el cielo.
 const vertical = (id, stops) => lg(id, stops, 0, SCENE_H, { gradientUnits: 'userSpaceOnUse', 'data-sky': '' });
@@ -100,19 +106,25 @@ function fitScene(svgs, stages) {
   // La fogata y el iglú: [x (0–1 del ancho), px desde abajo, tamaño en px por unidad del dibujo]
   const spots = phone ? PHONE_SCENE : DESK_SCENE;
   const up = phone ? base - 74 : 0; // lo que sube la barra de gestos del celular
-  const put = (sel, [fx, bottom, k], [ox, oy]) => {
-    const x = SCENE_W / 2 + (fx - 0.5) * innerWidth / scale;
-    const y = SCENE_H + lift - (bottom + up) / scale;
-    const z = k * (phone ? 1 : Math.min(1.15, Math.max(0.7, innerHeight / 900))) / scale; // en pantallas bajitas, un poco menos
-    const [tx, ty] = [(x - ox * z).toFixed(1), (y - oy * z).toFixed(1)];
+  // Lo mismo para el dibujo (SVG) y para lo que se mueve encima (el escenario): los dos usan las mismas unidades
+  const place = (sel, tx, ty, z) => {
     for (const g of rootEl.querySelectorAll(sel)) {
       if (g instanceof SVGElement) g.setAttribute('transform', `translate(${tx} ${ty}) scale(${z.toFixed(4)})`);
       else g.style.transform = `translate(${tx}px, ${ty}px) scale(${z.toFixed(4)})`;
     }
   };
+  const put = (sel, [fx, bottom, k], [ox, oy]) => {
+    const x = SCENE_W / 2 + (fx - 0.5) * w / scale;
+    const y = SCENE_H + lift - (bottom + up) / scale;
+    const z = k * (phone ? 1 : Math.min(1.15, Math.max(0.7, innerHeight / 900))) / scale; // en pantallas bajitas, un poco menos
+    place(sel, (x - ox * z).toFixed(1), (y - oy * z).toFixed(1), z);
+  };
   // Las montañas de los tableros son más bajas (la línea del horizonte no cambia)
   const low = phone ? 0.65 : 0.45;
-  for (const g of rootEl.querySelectorAll('.sc-mtns')) g.setAttribute('transform', `translate(0 ${(720 * (1 - low)).toFixed(1)}) scale(1 ${low})`);
+  for (const g of rootEl.querySelectorAll('.sc-mtns')) g.setAttribute('transform', `translate(0 ${(MTN_BASE * (1 - low)).toFixed(1)}) scale(1 ${low})`);
+  // La fábrica baja o sube con su terraza, pero no se aplasta con ella
+  const { foot, at, k } = FACTORY;
+  place('.sc-factory', (at[0] - foot[0] * k).toFixed(1), (MTN_BASE - (MTN_BASE - at[1]) * low - foot[1] * k).toFixed(1), k);
   put('.sc-camp', spots.fire, [FIRE.x, FIRE.y]);
   put('.sc-igloo, .sc-igloo-light', spots.igloo, [480, 806]);
 }
@@ -187,8 +199,10 @@ function buildSvg() {
     // Fábrica (aparece con la contaminación)
     // El dibujo de la fábrica azul del autor (assets/sprites/fabrica.webp); su humo, en buildMoving
     s('g', { class: 'sc-factory' },
-      s('image', { href: 'assets/sprites/fabrica.webp', x: 758, y: 575.8, width: 150, height: 134.6, preserveAspectRatio: 'xMidYMid meet' })),
+      s('image', { href: 'assets/sprites/fabrica.webp', x: FACTORY.art[0], y: FACTORY.art[1], width: FACTORY.art[2], height: FACTORY.art[3], preserveAspectRatio: 'xMidYMid meet' })),
     s('g', { class: 'sc-mtns' },
+      // La terraza: el relieve de la cresta media pasa por delante del pie de la fábrica (mismo color, así se funden)
+      s('polygon', { class: 'sc-mtn sc-mtn--mid sc-terrace', points: '690,664 716,646 734,606 756,597 800,600 838,592 858,594 880,612 930,634 980,664', fill: '#93C0ED' }),
       s('polygon', { class: 'sc-mtn sc-mtn--near', points: ridge(near, 720), fill: '#749EDA' })),
     // (v6.0.0) De noche, un mar helado entre las montañas y la nieve, con su línea de luz de luna
     s('g', { class: 'sc-sea' },
@@ -225,11 +239,12 @@ function buildHaze() {
 /** Lo que se mueve entre el dibujo y el esmog: humo, la gota de petróleo, luz del iglú, fogata y viento. */
 function buildMoving() {
   // 2 bocanadas de humo que salen de la chimenea de la fábrica
-  const smoke = [0, 1].map((i) => { const d = 26 + i * 8; return box('i', `sc-puff sc-puff--${i}`, [870 + i * 8 - d / 2, 572 - d / 2, d, d]); });
+  const [cx, cy] = FACTORY.chimney;
+  const smoke = [0, 1].map((i) => { const d = 26 + i * 8; return box('i', `sc-puff sc-puff--${i}`, [cx - d / 2, cy - d / 2, d, d]); });
   return group('scenery__stage',
     group('sc-factory', ...smoke),
-    group('sc-oil',
-      shape('sc-oil-drip', [885, 700, 10, 14], '0 0 10 14', s('path', { d: 'M5 0 q4 10 0 14 q-4 -4 0 -14 Z', fill: '#1A1820' }))),
+    group('sc-oil sc-factory',
+      shape('sc-oil-drip', [893, 694, 10, 14], '0 0 10 14', s('path', { d: 'M5 0 q4 10 0 14 q-4 -4 0 -14 Z', fill: '#1A1820' }))),
     // De noche la entrada del iglú se ilumina por dentro, encima de la puerta del dibujo
     group('sc-igloo-light', shape('sc-igloo-glow', [449, 743, 62, 57], '449 743 62 57', s('path', { d: 'M449 800 L449 774 A31 31 0 0 1 511 774 L511 800 Z', fill: '#FFC96B' }))),
     camp(),
@@ -412,6 +427,9 @@ export function mount(container) {
   rootEl.replaceChildren(buildSky(), buildCelestial(), buildNightSky(), art, moving, haze, bergs);
   const fit = () => fitScene([art, haze], [moving, bergs.firstChild]);
   window.addEventListener('resize', fit);
+  // En Windows la barra de desplazamiento cambia el ancho del paisaje sin avisar a la ventana: sin esto, la luz del
+  // iglú y la fogata se quedaban corridas frente al dibujo (tests/e2e_iglu.py)
+  if (globalThis.ResizeObserver) new ResizeObserver(fit).observe(rootEl);
   const walkers = document.createElement('div');
   walkers.className = 'scenery__walkers';
   WALKERS.forEach(([kind, dir, dur, delay], i) => {

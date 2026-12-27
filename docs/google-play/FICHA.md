@@ -129,7 +129,7 @@ The app works offline; the leaderboard and syncing need internet.
 (v4.5.3) **Sí**, la app contiene anuncios (Google AdMob), **desde que publiques la versión con `config.ads.enabled = true`**. Mientras estén apagados puedes dejar "No". En la ficha aparece "Contiene anuncios".
 
 - Solo en Android y solo para mayores de 13 (la pantalla de edad del registro decide). Menores de 13 y edad desconocida: nunca.
-- Formatos: con recompensa (la persona elige verlos: gemas, revivir la mascota o la racha) y pantalla completa al empezar el descanso (cada 4 pomodoros o 90 min de estudio; nunca con Premium).
+- Formatos: con recompensa (la persona elige verlos: gemas, revivir la mascota o la racha) y pantalla completa al empezar el descanso (cada 4 pomodoros o 90 min de estudio; nunca con Premium). (v6.0.0) También **al abrir la app** (formato oficial App Open): solo mayores de 18, desde la tercera apertura, uno cada 4 horas y 3 al día como mucho; nunca con Premium ni con un pomodoro en marcha. A menores de 18 y a edad desconocida no se les muestra al abrir: lo prohíbe la política de Familias.
 - **Identificador de publicidad (Advertising ID):** en "Contenido de la app → ID de publicidad", responde **Sí, la app usa el ID de publicidad**, para **Publicidad o marketing**. El SDK de AdMob agrega solo el permiso `AD_ID`.
 
 ### Clasificación de contenido (cuestionario IARC)

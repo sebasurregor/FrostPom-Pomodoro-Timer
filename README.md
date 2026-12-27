@@ -1,4 +1,4 @@
-# FrostPom: Pomodoro Timer (v5.3.1)
+# FrostPom: Pomodoro Timer (v6.0.0)
 
 > Antes se llamaba **StudyTimer**. Publicada en **https://sebasurregor.github.io/FrostPom-Pomodoro-Timer/**
 
@@ -169,7 +169,9 @@ npm run test:visual                                  # v4.3.3: fotos de cada pan
                                                      # (guía: docs/PRUEBAS-VISUALES.md)
 ```
 
-Para las pruebas del servidor (ranking, cuentas en línea, reloj en vivo y Premium) necesitas PostgreSQL: `server/supabase/test/run_local.sh`.
+Para las pruebas del servidor (ranking, cuentas en línea, reloj en vivo y Premium) necesitas PostgreSQL: `server/supabase/test/run_local.sh`. También aplica el esquema dos veces y ensaya una copia y su restauración.
+
+Los ajustes de interfaz de diciembre (fábrica, «Tu cuenta», Premium, llama y reflejo) se prueban con `python tests/e2e_interfaz.py http://localhost:8000/`.
 
 ## App de Android (Google Play)
 
@@ -195,6 +197,8 @@ Sigue `docs/MICROSOFT-STORE.md`: GitHub Pages, cuenta individual en Partner Cent
 - [`docs/CUENTAS-EN-LINEA.md`](docs/CUENTAS-EN-LINEA.md): **cuentas en línea (v4.0)**: qué correr en Supabase antes de publicar, cómo probarlas y cómo atender pedidos de copia o borrado de datos.
 - [`docs/MULTI-DISPOSITIVO.md`](docs/MULTI-DISPOSITIVO.md): **tu cuenta en todos tus aparatos (v4.5)**: el reloj en vivo, un pomodoro guardado una sola vez y la mezcla del progreso sin pérdidas. La sección 10 explica los avisos al instante (v4.5.1) y qué activar en Supabase.
 - [`docs/GOOGLE-PLAY-BILLING.md`](docs/GOOGLE-PLAY-BILLING.md): **(v4.7.0) cobrar Premium en Android** con Google Play y RevenueCat: tus decisiones, cómo funciona y el paso a paso (Play Console, Google Cloud, RevenueCat y Supabase).
+- [`docs/OPERACION.md`](docs/OPERACION.md): **operar FrostPom**: objetivos, alertas, cambio de claves, limpieza mensual y qué hacer ante un incidente.
+- [`docs/PUBLICAR.md`](docs/PUBLICAR.md): **(v6.0.0) publicar la web empaquetada**, en GitHub Pages y en Cloudflare Pages (con los encabezados de seguridad).
 - [`docs/ANUNCIOS.md`](docs/ANUNCIOS.md): **(v4.5.3) anuncios de AdMob**: tus decisiones, quién los ve (nunca menores de 13), reglas de Google Play para apps con niños y el paso a paso para encenderlos.
 - [`docs/DIAGNOSTICO-CUENTAS.md`](docs/DIAGNOSTICO-CUENTAS.md): **(v4.5.1)** por qué fallaban el inicio de sesión y el ranking en la prueba cerrada, consultas de solo lectura para revisar una cuenta y cómo unir a mano un caso roto.
 - [`docs/ANDROID-NOTIFICACION-WIDGET.md`](docs/ANDROID-NOTIFICACION-WIDGET.md): **la notificación en curso y el widget de Android (fase 5)**.

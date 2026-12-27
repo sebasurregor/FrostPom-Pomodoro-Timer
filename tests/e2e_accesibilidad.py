@@ -83,6 +83,9 @@ with sync_playwright() as p:
     configs = [(('cel-412', 412, 915, True), ('claro', 'light'), 'es'),
                (('cel-412', 412, 915, True), ('oscuro', 'dark'), 'es'),
                (('escritorio', 1366, 768, False), ('claro', 'light'), 'en')]
+    # TRAMO=0, 1 o 2 revisa una sola de las tres, para correrlas a la vez (la revisión completa pasa de 15 minutos)
+    if os.environ.get('TRAMO'):
+        configs = [configs[int(os.environ['TRAMO'])]]
     for tamano, tema, idioma in configs:
         f = Auditor(browser, URL, tamano, tema, idioma, Args())
         for grupo, _ in V.GRUPOS:

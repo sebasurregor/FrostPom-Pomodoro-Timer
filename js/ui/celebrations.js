@@ -141,10 +141,16 @@ function showEvent(e) {
 }
 
 /** Tarjeta de celebración con rayos, imagen grande y textos. */
-function ceremony({ colors, art, artDy = 0, mascot = true, kicker, name, nameClass = '', lines }) {
+function ceremony({ colors, art, artDy = 0, mascot = true, prize = false, kicker, name, nameClass = '', lines }) {
+  const rays = h('div', { class: 'rankup__rays', 'aria-hidden': 'true' });
+  const emblemBox = (cls) => h('div', { class: `rankup__emblem ${cls}`, vars: { '--art-dy': `${artDy}%` } }, art);
   return h('div', { class: 'rankup', vars: { '--rank-a': colors.a, '--rank-b': colors.b, '--rank-glow': colors.glow } },
-    h('div', { class: 'rankup__rays', 'aria-hidden': 'true' }),
-    h('div', { class: 'rankup__emblem rankup__stage', vars: { '--art-dy': `${artDy}%` } }, art),
+    // Un regalo (el cofre o una mascota, dlg--prize): los rayos y el dibujo comparten la misma casilla de la misma capa,
+    // así el centro del giro cae siempre detrás del premio. La capa también recorta los rayos: sin ella, el cuadro que
+    // gira alargaba la ventana y salía la barra de desplazamiento.
+    ...(prize
+      ? [h('div', { class: 'prize' }, rays, emblemBox('prize__art')), h('div', { class: 'prize__space', 'aria-hidden': 'true' })]
+      : [rays, emblemBox('rankup__stage')]),
     mascot ? h('div', { class: 'rankup__mascot' }, penguin('amor', { size: 92 })) : null,
     h('p', { class: 'rankup__kicker', text: kicker }),
     h('h2', { class: `rankup__name ${nameClass}`.trim(), id: 'dlgTitle', text: name }),
@@ -178,8 +184,9 @@ async function showCompanionUnlock(e) {
   const c = e.companion;
   fanfare({ count: 120 });
   const res = await openDialog({
-    className: 'dlg--rankup dlg--fest',
+    className: 'dlg--rankup dlg--fest dlg--prize',
     body: [ceremony({
+      prize: true,
       colors: { a: '#FFE6AE', b: '#FF5E7E', glow: '#FFE6AE' },
       art: companion(c.id, { size: 200 }),
       artDy: artOffset(c.id),
@@ -205,8 +212,9 @@ async function showCompanionUnlock(e) {
 async function showPremiumGift(e) {
   fanfare({ count: 140, colors: ['#FFE6AE', '#FFE6AE', '#ffffff', '#93c0ed'] });
   const res = await openDialog({
-    className: 'dlg--rankup dlg--fest has-fireworks',
+    className: 'dlg--rankup dlg--fest dlg--prize has-fireworks',
     body: [ceremony({
+      prize: true,
       colors: { a: '#FFE6AE', b: '#E2C482', glow: '#FFE6AE' },
       art: h('span', { class: 'gift-art', 'aria-hidden': 'true' }, pic('cofre', 168)),
       mascot: false,

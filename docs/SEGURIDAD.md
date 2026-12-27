@@ -39,6 +39,7 @@ Este documento explica qué protege la app hoy, cuáles son sus límites honesto
 
 - **Reportes:** `report_name()` exige sesión, acepta solo 4 motivos, guarda uno por persona y nombre, permite 20 al día y **no revela** si el nombre existe ni si ya se ocultó. Con 3 personas distintas el nombre se oculta hasta que el dueño lo revise (`private.report_summary()`, `private.hide_name()`). La tabla no se puede leer desde afuera (probado).
 - **Ocultar a una persona** se guarda solo en el dispositivo (`st2_board_hidden`), sin avisarle a nadie.
+- (v6.0.0) **La sesión en Android va cifrada.** El token de Supabase se guarda cifrado con AES-GCM y una clave que vive en el **Keystore** del teléfono (`SecureStore.kt`, `openVault` en `js/board.js`): ya no está en `localStorage`. Si el teléfono no puede, sigue como antes, para que nadie pierda su sesión. En la web el navegador no tiene un lugar así: el token sigue en `localStorage`, protegido por la CSP y Trusted Types.
 - **App de Android:** el mismo código y la misma CSP. El puente de Capacitor entra antes que la página (`addDocumentStartJavaScript`), sin necesitar `unsafe-inline`; `@capacitor/core` va copiado en `js/vendor/` (sin `eval` ni `innerHTML`) y solo se carga dentro de la app. Solo se puede navegar dentro de la app a `challenges.cloudflare.com` (`allowNavigation`); todo lo demás se abre en el navegador del teléfono. La llave de firma (`.jks`) nunca va al repositorio (`.gitignore`).
 
 ## 1g. Avisos al instante, cuentas y nombres (v4.5.1)
@@ -161,3 +162,7 @@ Si vas a decir que parte de los ingresos ayuda a los polos:
 ## Accesibilidad: movimiento
 
 Antes, si Windows, macOS, Android o iOS tenían activado "reducir movimiento" (en Windows: *Efectos de animación* apagado), la app detenía todas las animaciones sin avisar, y parecía que el fondo estaba roto. Desde la v3.1 el control es **"Menos animaciones"** en Ajustes. Si el sistema pide menos movimiento, la app lo avisa una vez y dice dónde está ese ajuste. Así se cumple WCAG 2.2.2 ("Pausar, detener, ocultar"): el movimiento automático se puede detener.
+
+## (v6.0.0) Correos que ya tienen cuenta
+
+Al crear una cuenta o al tocar "Conectar", la app responde igual si el correo ya estaba registrado o si es nuevo: siempre abre la ventana del código. Antes decía "Ese correo ya tiene una cuenta", y cualquiera podía usar eso para saber si otra persona usa FrostPom.

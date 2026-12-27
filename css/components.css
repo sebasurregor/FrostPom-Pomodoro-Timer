@@ -1726,7 +1726,7 @@ html[data-theme="dark"] .companion-card.is-dead .companion-card__how { color: #F
 
 .companion.is-locked { filter: brightness(0); opacity: 0.2; }
 .companion--img { display: block; object-fit: contain; user-select: none; -webkit-user-drag: none; }
-.rankup__stage .companion { transform: translateY(var(--art-dy, 0%)); }
+:is(.rankup__stage, .prize__art) .companion { transform: translateY(var(--art-dy, 0%)); }
 
 .gift-pets { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--sp-5); margin: 4px 0 6px; }
 
@@ -3038,11 +3038,6 @@ html.perf-lite #view-ajustes .panel { -webkit-backdrop-filter: none; backdrop-fi
 .dlg--premium .premium__list { gap: 10px; margin: 0 0 12px; }
 .dlg--premium .premium__list li { grid-template-columns: 34px 1fr; gap: 10px; }
 .dlg--premium .premium__icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #FFE6AE; }
-.dlg--premium .premium__list li:nth-child(2) .premium__icon { background: #DDF3E2; }
-.dlg--premium .premium__list li:nth-child(3) .premium__icon { background: #E3F0FF; }
-.dlg--premium .premium__list li:nth-child(4) .premium__icon { background: #EFE8FF; }
-.dlg--premium .premium__list li:nth-child(5) .premium__icon { background: #FFE6CF; }
-.dlg--premium .premium__list li:nth-child(6) .premium__icon { background: var(--card-soft); }
 .dlg--premium .premium__icon .pic { width: 22px; height: 22px; }
 .dlg--premium .premium__list b { font-size: 0.875rem; font-weight: 700; }
 .dlg--premium .dlg__actions { flex-wrap: nowrap; gap: 8px; }
@@ -3248,6 +3243,8 @@ html[data-theme="dark"] .dlg--gate .dlg__box.gate-box { --gate-ink: #EAF1FB; --g
 .gate-row > .link-btn { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; border-radius: var(--r-pill); background: var(--gate-glass); box-shadow: inset 0 0 0 1px var(--gate-line); font-size: 0.8125rem; text-align: center; }
 .gate-row > .link-btn:disabled { opacity: 0.8; color: var(--gate-muted); }
 .gate-info { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border-radius: 22px; background: var(--gate-glass); color: var(--gate-muted); box-shadow: inset 0 0 0 1px var(--gate-line); font-size: 0.8125rem; font-weight: 600; }
+/* (v6.0.0) «¿Ya tenías cuenta con este correo?», debajo del código */
+.gate-links--have { justify-content: center; align-items: center; gap: 0 10px; color: var(--gate-muted); font-size: 0.875rem; font-weight: 600; text-align: center; }
 .gate-info__icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: #B5D9FF; color: var(--ink); font: 900 1rem var(--font-display); }
 
 /* La foto de perfil */
@@ -3357,6 +3354,16 @@ html[data-theme="dark"] .gate--photo .onb-photo__opt.onb-photo__opt[aria-pressed
 /* La llama pequeña (barra de arriba): un balanceo suave; apagada, quieta y gris */
 .fp-box--icon:not(.is-on) { opacity: .9; }
 .chip-stat--streak .fp-box { margin: -2px 0; }
+/* A 24 px, el vaivén de la celebración es de 1 px y no se nota: en la barra la punta se ladea más y se estira, y el
+   centro va a otro ritmo. La base (transform-origin de .fp-l) no se mueve, y el número tampoco. */
+@keyframes fp-lick { 0%, 100% { transform: skewX(-9deg) scale(0.97, 1.05); } 28% { transform: skewX(5deg) scale(1.02, 0.95); } 52% { transform: skewX(11deg) scale(0.96, 1.09); } 76% { transform: skewX(-3deg) scale(1.03, 0.96); } }
+@keyframes fp-lick2 { 0%, 100% { transform: skewX(10deg) scale(0.95, 1.08); } 33% { transform: skewX(-8deg) scale(1.03, 0.93); } 66% { transform: skewX(-13deg) scale(0.95, 1.12); } }
+@keyframes fp-core { 0%, 100% { transform: scale(1, 0.94); } 50% { transform: scale(1.04, 1.16); } }
+.fp-stage--icon.m-idle .fp-ro { animation: fp-lick 1700ms ease-in-out infinite; }
+.fp-stage--icon.m-idle .fp-rm { animation: fp-lick2 1300ms ease-in-out infinite; }
+.fp-stage--icon.m-idle .fp-rc { animation: fp-core 900ms ease-in-out infinite; }
+html.reduce-motion .fp-stage--icon * { animation: none !important; }
+.chip-stat--streak.is-paused .fp-stage--icon * { animation-play-state: paused !important; }
 html.perf-lite .fp-stage--icon * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .fp-stage * { animation: none !important; }

@@ -339,5 +339,20 @@ export async function openExactAlarmSettings() {
   if (p) await quiet(() => p.FrostTimer.openExactAlarmSettings());
 }
 
+/**
+ * (v6.0.0) Un cajón cifrado con el Keystore de Android (complemento FrostTimer, SecureStore.kt), o null si
+ * no hay (la web, o una app compilada con el complemento viejo). get() lanza el error si el teléfono no
+ * pudo leer; '' = no hay nada guardado. Lo usa js/board.js para la sesión de la cuenta.
+ */
+export async function secureBox(name) {
+  const p = await withTimer();
+  if (!p) return null;
+  const within = (work) => Promise.race([work, new Promise((_, no) => { setTimeout(() => no(new Error('tarda')), 1500); })]);
+  return {
+    get: async () => { const r = await within(p.FrostTimer.secureGet({ name })); return typeof r?.value === 'string' ? r.value : ''; },
+    set: async (value) => { await within(p.FrostTimer.secureSet({ name, value })); },
+  };
+}
+
 /** Solo para las pruebas: olvida los complementos cargados. */
 export function _reset() { loading = null; }

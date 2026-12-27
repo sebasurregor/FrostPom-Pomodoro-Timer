@@ -6,6 +6,8 @@
  *  - Racha apagada: 1 anuncio por cada día que faltó (js/ui/streak.js usa streakAd()).
  *  - Al empezar el descanso: pantalla completa cada 4 pomodoros o 90 min de estudio (lo que
  *    llegue primero), nunca con Premium (js/ui/focus.js usa afterStudy()).
+ *  - (v6.0.0) Al abrir la app: un anuncio corto encima de la pantalla de carga (18+, sin Premium,
+ *    nunca con un bloque en marcha; js/main.js lo espera con openingAd()).
  *  - Ajustes → Acerca de: "Opciones de privacidad de los anuncios", solo donde Google lo pide.
  *
  * Si los anuncios están apagados (config.ads.enabled) o la cuenta no puede verlos, nada de esto
@@ -29,6 +31,17 @@ export async function bootAds(ms = 4000) {
   // Si terminó de iniciarse después de la espera, se vuelve a pintar entonces
   if (!ok) ADS.start(state.account).then((later) => { if (later) renderAds(); });
   return ok;
+}
+
+/**
+ * (v6.0.0) El anuncio corto al abrir la app. Devuelve null si en esta apertura no toca (la app abre
+ * sin esperar nada) o una promesa que termina cuando se cerró, falló o se acabó la espera.
+ * busy: hay un bloque en marcha o que acaba de terminar (no se interrumpe). calm: se pregunta otra vez
+ * justo antes de mostrarlo (quizá empezaste el bloque desde la notificación).
+ */
+export function openingAd(busy, calm) {
+  if (!state.profile.onboarded) return null;
+  return ADS.openingAdDue(state.account, { premium: isPremium(), busy }) ? ADS.showOpeningAd(state.account, { calm }) : null;
 }
 
 /** Lo que dice "No se pudo ver el anuncio" según el motivo. */

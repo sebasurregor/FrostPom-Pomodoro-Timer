@@ -58,6 +58,15 @@ def tick(pg, ms=600):
     pg.clock.run_for(ms)
 
 
+def ver(pg, sel, tries=20):
+    """Con el reloj congelado, la vista puede tardar un poco más en salir si el equipo está cargado."""
+    for _ in range(tries):
+        if pg.is_visible(sel):
+            return True
+        tick(pg, 100); pg.wait_for_timeout(100)
+    return False
+
+
 def saved_xp(pg, fake, uid, xp, tries=6):
     """(v5.2.0) El progreso se sube unos segundos después y la app nunca guarda más de una vez cada
     5 s (sync.js: MIN_GAP_MS). En un equipo lento (o con el service worker guardando sus archivos)
@@ -152,7 +161,8 @@ with sync_playwright() as p:
     register(pg1, 'pingu_nube', '2000-05', '')
     check('Escribe tu correo' in pg1.inner_text('#dlg .form-error'), 'mayor de 13: sin correo no deja crear la cuenta (el correo es para entrar desde otro equipo)')
     register(pg1, 'pingu_nube', '2000-05', 'Luna@Example.com')
-    check('ya tiene una cuenta' in pg1.inner_text('#dlg .form-error'), 'un correo que ya tiene cuenta se avisa ("Toca Inicia sesión")')
+    check(title(pg1) == 'Revisa tu correo' and '¿Ya tenías cuenta con este correo?' in pg1.inner_text('#veHave'), 'un correo que ya tiene cuenta se ve como uno nuevo, con «Inicia sesión» a mano (X01)')
+    pg1.click('#veBack'); pg1.wait_for_timeout(500); tick(pg1)
     register(pg1, 'pingu_nube', '2000-05', 'pingu@example.com')
     uid = fake.uid_of('pingu@example.com')
     check(uid and fake.users[uid]['password'] == 'Pingu2026', 'se crea la cuenta en línea con el correo y la contraseña de FrostPom')
@@ -335,8 +345,8 @@ with sync_playwright() as p:
     pg5.select_option('#conBirthM', '03'); pg5.select_option('#conBirthY', '1998')
     pg5.fill('#conMail', 'legacy@example.com'); pg5.fill('#conPass', 'Zorro2026')
     pg5.click("#dlg button:has-text('Conectar')"); pg5.wait_for_timeout(1500); tick(pg5)
-    check('Confirma que el correo es tuyo' in title(pg5), 'si el correo ya tenía cuenta con otra contraseña, pide el código del correo')
-    pg5.fill('#conCode', '123456'); pg5.click("#dlg button:has-text('Confirmar')"); pg5.wait_for_timeout(1500); tick(pg5)
+    check('Revisa tu correo' in title(pg5), 'si el correo ya tenía cuenta con otra contraseña, pide el código del correo')
+    pg5.fill('#veCode', '123456'); pg5.wait_for_timeout(1500); tick(pg5)
     check('ya tiene progreso' in title(pg5), 'si la cuenta ya tenía progreso, pregunta con cuál seguir')
     pg5.click("#dlg button:has-text('El de mi cuenta')"); pg5.wait_for_timeout(1500); tick(pg5, 1500)
     st5 = state(pg5)
@@ -427,8 +437,8 @@ with sync_playwright() as p:
     pg8.goto(URL + '#/ajustes'); tick(pg8, 600)
     pg8.click('#accCloudBtn'); pg8.wait_for_timeout(300); tick(pg8)
     pg8.fill('#conPass', 'Polar2026'); pg8.click("#dlg button:has-text('Conectar')"); pg8.wait_for_timeout(1500); tick(pg8, 1000)
-    check('Confirma que el correo es tuyo' in title(pg8), 'Conectar: el correo ya existía con otra contraseña → pide el código')
-    pg8.fill('#conCode', '123456'); pg8.click("#dlg button:has-text('Confirmar')"); pg8.wait_for_timeout(2000); tick(pg8, 9500)
+    check('Revisa tu correo' in title(pg8), 'Conectar: el correo ya existía con otra contraseña → pide el código')
+    pg8.fill('#veCode', '123456'); pg8.wait_for_timeout(2000); tick(pg8, 9500)
     st8 = state(pg8)
     check(st8['account'].get('online') is True and fake.users[u8]['password'] == 'Polar2026' and fake.saves.get(u8),
           'queda en línea: la contraseña en línea es la de FrostPom y su progreso se guarda')
@@ -465,7 +475,7 @@ with sync_playwright() as p:
     check(len(fake.fn_calls('anon_signup')) == anon_before and fake.profiles[u10]['username'] == 'compu_dos' and board(pg10).get('relink') is True,
           'NO crea una cuenta anónima nueva ni cambia su nombre: queda pendiente volver a conectar')
     pg10.goto(URL + '#/ranking'); tick(pg10, 1500)
-    check(pg10.is_visible('#boardRelink'), 'la vista Ranking dice la causa real y tiene «Volver a conectar»')
+    check(ver(pg10, '#boardRelink'), 'la vista Ranking dice la causa real y tiene «Volver a conectar»')
     # Con un código del correo (cuenta local de 13+ sin cuentas en línea en esta versión): vuelve a sumar
     pg10.click('#boardRelink'); pg10.wait_for_timeout(400); tick(pg10)
     pg10.click("#dlg button:has-text('Recibir un código')"); pg10.wait_for_timeout(400); tick(pg10)

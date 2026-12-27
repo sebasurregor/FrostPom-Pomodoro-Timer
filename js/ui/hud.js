@@ -77,4 +77,6 @@ export function updatePhase() {
 
 export function bindHUD() {
   scenery.mount($('#scenery'));
+  // Con la app oculta la llama espera quieta (y sigue donde iba al volver)
+  document.addEventListener('visibilitychange', () => $('#hudStreak').classList.toggle('is-paused', document.hidden));
 }

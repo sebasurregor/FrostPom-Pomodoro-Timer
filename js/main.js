@@ -16,7 +16,7 @@ import { toast, dlg } from './ui/feedback.js';
 import { state, store, session, prefs, configure, reloadFromStore, mutate, today } from './ui/context.js';
 import { play } from './ui/celebrations.js';
 import { checkStreak } from './ui/streak.js';
-import { bindAds, bootAds } from './ui/ads-ui.js';
+import { bindAds, bootAds, openingAd } from './ui/ads-ui.js';
 import { bindChest } from './ui/chest.js';
 import { bindGems, bootGems } from './ui/gems-ui.js'; // (v4.8.0) "¿Necesitas más gemas?" y los paquetes de gemas
 import { renderHUD, renderPole, updatePhase, bindHUD } from './ui/hud.js';
@@ -41,6 +41,8 @@ import { mountGateNight } from './ui/night.js';
 import { initSheets, renderSheetTiles } from './ui/sheets.js';
 import { initPip } from './ui/pip.js';
 import { bootBoard } from './ui/board-ui.js';
+import { openVault } from './board.js';
+import { secureBox } from './native.js';
 import { bootCloud } from './ui/cloud-ui.js';
 import { bootLive } from './ui/live.js';
 import { initNative, isNative } from './ui/native-ui.js';
@@ -305,6 +307,7 @@ function boot() {
   route(false);
   setInterval(tick, 250);
   setInterval(checkReminder, 20 * 1000);
+  const openedBusy = session.running || session.isDue();
   if (session.isDue()) onDue();
   checkNewDay();
   // Cuentas en línea (v4.0) primero: si hay progreso más nuevo en la nube, se trae antes del ranking.
@@ -313,8 +316,11 @@ function boot() {
   // (v4.9.0) El reloj en vivo y la revisión de Premium arrancan en paralelo: antes el ranking, Premium
   // y los anuncios esperaban a que el reloj terminara de hablar con el servidor (varias idas y vueltas
   // seguidas; con internet del celular eran segundos).
+  // (v6.0.0) En Android, a veces sale antes un anuncio corto encima de la pantalla de carga (js/ads.js).
+  // La entrada y sus ventanas esperan a que se cierre. Casi siempre es null y no se espera nada.
+  const ad = openingAd(openedBusy, () => !session.running);
   let premiumReady = null;
-  Promise.resolve(greet()).then(bootCloud).then(() => {
+  Promise.resolve(ad ? ad.catch(() => {}).then(greet) : greet()).then(bootCloud).then(() => {
     bootLive().catch(() => {});
     premiumReady = bootPlayPremium().catch(() => {});
     return renameIfBlocked().catch(() => {});
@@ -333,9 +339,18 @@ function boot() {
   // La copia para usar sin conexión (5 MB) se guarda cuando la app ya está quieta: así no le quita internet
   // ni procesador a los primeros toques
   afterLoad(registerServiceWorker);
-  document.documentElement.classList.add('is-ready');
   // La pantalla de carga ya cumplió: se va del todo (si no, su barra seguía animándose escondida)
-  setTimeout(() => $('#bootLoad')?.remove(), 400);
+  const open = () => {
+    document.documentElement.classList.add('is-ready');
+    setTimeout(() => $('#bootLoad')?.remove(), 400);
+  };
+  if (ad) {
+    $('#bootLoad').style.pointerEvents = 'auto'; // lo de abajo todavía no se ve: que no se toque a ciegas
+    ad.catch(() => {}).then(open);
+  } else open();
 }
 
+// (v6.0.0) En Android, la sesión de la cuenta está cifrada con el Keystore: se abre antes de arrancar
+// (en la web no se espera nada). Si algo falla, la app arranca igual.
+if (isNative()) await secureBox('session').then(openVault).catch(() => false);
 boot();

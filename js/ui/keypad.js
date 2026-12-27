@@ -112,7 +112,10 @@ export async function keypadDialog() {
       },
     }],
     onOpen: (dlg) => {
+      // Todas las ventanas usan el mismo <dialog>: al cerrar hay que dejar de escuchar. Si no, en las siguientes no se
+      // podían escribir números ni borrar (tests/e2e_personalizar.py)
       dlg.addEventListener('keydown', onKey);
+      dlg.addEventListener('close', () => dlg.removeEventListener('keydown', onKey), { once: true });
       paint(true);
       // «PERSONALIZAR» letra por letra (una cada 50 ms); el cursor se va 700 ms después
       const word = tr('Personalizar').toUpperCase();
