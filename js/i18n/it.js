@@ -271,6 +271,7 @@ export default Object.freeze({
   "Tu polo está {pct} % limpio: {level}. Ver detalles.": "Il tuo polo è pulito al {pct}%: {level}. Vedi i dettagli.",
   "Pescado": "Pesce",
   "Camarón": "Gambero",
+  "Calamar": "Calamaro",
   "Arándanos": "Mirtilli",
   "Galleta estrella": "Biscotto stella",
   "Pescado congelado": "Pesce surgelato",

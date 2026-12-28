@@ -271,6 +271,7 @@ export default Object.freeze({
   "Tu polo está {pct} % limpio: {level}. Ver detalles.": "Vùng cực của bạn sạch {pct}%: {level}. Xem chi tiết.",
   "Pescado": "Cá",
   "Camarón": "Tôm",
+  "Calamar": "Mực",
   "Arándanos": "Việt quất",
   "Galleta estrella": "Bánh quy ngôi sao",
   "Pescado congelado": "Cá đông lạnh",

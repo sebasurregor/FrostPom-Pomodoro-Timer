@@ -271,6 +271,7 @@ export default Object.freeze({
   "Tu polo está {pct} % limpio: {level}. Ver detalles.": "극지가 {pct}% 깨끗해요: {level}. 자세히 보기.",
   "Pescado": "물고기",
   "Camarón": "새우",
+  "Calamar": "오징어",
   "Arándanos": "블루베리",
   "Galleta estrella": "별 쿠키",
   "Pescado congelado": "냉동 생선",

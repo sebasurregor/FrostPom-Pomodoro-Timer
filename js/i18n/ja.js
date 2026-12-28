@@ -271,6 +271,7 @@ export default Object.freeze({
   "Tu polo está {pct} % limpio: {level}. Ver detalles.": "極地のきれいさは{pct}%：{level}。詳しく見る。",
   "Pescado": "サカナ",
   "Camarón": "エビ",
+  "Calamar": "イカ",
   "Arándanos": "ブルーベリー",
   "Galleta estrella": "星のクッキー",
   "Pescado congelado": "冷凍サカナ",

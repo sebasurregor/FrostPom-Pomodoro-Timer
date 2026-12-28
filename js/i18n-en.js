@@ -282,6 +282,7 @@ export default Object.freeze({
   // ---------------------------------------------------------------- Comida y mascota
   'Pescado': 'Fish',
   'Camarón': 'Shrimp',
+  'Calamar': 'Squid',
   'Arándanos': 'Blueberries',
   'Galleta estrella': 'Star cookie',
   'Pescado congelado': 'Frozen fish',

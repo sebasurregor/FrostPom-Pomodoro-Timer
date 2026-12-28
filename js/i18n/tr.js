@@ -271,6 +271,7 @@ export default Object.freeze({
   "Tu polo está {pct} % limpio: {level}. Ver detalles.": "Kutbun %{pct} temiz: {level}. Ayrıntıları gör.",
   "Pescado": "Balık",
   "Camarón": "Karides",
+  "Calamar": "Kalamar",
   "Arándanos": "Yaban mersini",
   "Galleta estrella": "Yıldız kurabiye",
   "Pescado congelado": "Donmuş balık",
