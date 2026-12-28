@@ -1,10 +1,12 @@
 """
-FrostPom — imágenes para la ficha de Google Play (v4.1; la mascota con nombre desde la v4.2).
+FrostPom — imágenes para las fichas de Google Play y Microsoft Store (v6.0.0).
 
 Genera en docs/google-play/:
   - icono-512.png                       (lo escribe tools/iconos.py: 512 × 512, el ícono cuadrado; Google le pone la forma)
   - imagen-destacada-es.png / -en.png   (1024 × 500, "Feature graphic")
   - capturas-es/ y capturas-en/         (1080 × 1920, teléfono vertical)
+Y en docs/microsoft-store/:
+  - capturas-es/ y capturas-en/         (2732 × 1536, computador)
 
 Usa una cuenta de demostración (nada de datos reales) y un ranking simulado.
 
@@ -23,6 +25,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from _fake_supabase import FakeSupabase  # noqa: E402
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/'
+LANGS = [x for x in (('es', 'es-CO'), ('en', 'en-US')) if len(sys.argv) < 3 or x[0] == sys.argv[2]]  # opcional: solo un idioma
 SUPA = 'https://tcxdmziakgppabwyrydd.supabase.co'
 OUT = os.path.join(ROOT, 'docs', 'google-play')
 TZ = datetime.timezone(datetime.timedelta(hours=-5))
@@ -34,10 +37,13 @@ SEED = """async ({ theme }) => {
   const mins = [75, 50, 100, 25, 125, 75, 0, 50, 100, 75, 150, 25, 50, 0, 100, 75, 125, 50, 75, 100, 25];
   mins.forEach((m, i) => { if (m) daily[day(i + 1)] = { studySec: m * 60, creditedSec: m * 60, sessions: Math.round(m / 25), partials: 0, breaks: Math.round(m / 25), xp: m, noPauseSessions: Math.round(m / 25) }; });
   daily[day(0)] = { studySec: 50 * 60, creditedSec: 50 * 60, sessions: 2, partials: 0, breaks: 1, xp: 50, noPauseSessions: 2 };
+  const totals = (d) => { const l = Object.values(d), sum = (k) => l.reduce((a, x) => a + x[k], 0); // que los totales cuadren con los días
+    return { studySec: sum('studySec'), creditedSec: sum('creditedSec'), sessions: sum('sessions'), breaks: sum('breaks') }; };
   const s = { v: 4, createdAt: new Date(Date.now() - 864e5 * 40).toISOString(),
     profile: { nick: 'pingu_estudia', avatar: '🐧', companion: null, country: 'CO', onboarded: true },
     pets: { pinguino: { fullness: 85, at: new Date(Date.now() - 36e5).toISOString(), name: 'Copito' } }, // v4.2: con nombre
-    premium: { active: true }, progress: { xp: 1450, gems: 140 }, daily,
+    premium: { active: true }, progress: { xp: 1450, gems: 140, bestStreak: 7, bestCombo: 4, longestSessionSec: 3000, totals: totals(daily),
+      achievements: Object.fromEntries(['primer-paso', 'a-tu-medida', 'madrugador', 'descanso-pro', 'chispa', 'en-marcha', 'en-llamas', 'combo', 'semana-constante', 'veinticinco', 'diez-horas', 'imparable', 'toque-dorado'].map((id) => [id, new Date(Date.now() - 864e5 * 9).toISOString()])) }, daily,
     settings: { theme } };
   const sec = await import('./js/security.js');
   s.account = { username: 'pingu_estudia', birth: '2004-05', ...(await sec.hashPassword('Pingu2026')) };
@@ -52,10 +58,22 @@ SHOTS = [
     # (archivo, ruta, hora, tema, acción)
     ('01-enfocar', '#/enfocar', 10, 'light', None),
     ('02-tienda', '#/enfocar', 10, 'light', 'tray'),
-    ('03-progreso', '#/progreso', 10, 'light', 'estudio'),  # (v4.3) el calendario se abre como ventana
+    ('03-progreso', '#/progreso', 10, 'light', None),
     ('04-ranking', '#/ranking', 10, 'light', None),
     ('05-perfil', '#/perfil', 10, 'light', None),
     ('06-noche', '#/enfocar', 20, 'dark', None),
+]
+
+DESK = [
+    ('escritorio-enfocar', '#/enfocar', 10, 'light', None),
+    ('escritorio-progreso', '#/progreso', 10, 'light', None),
+    ('escritorio-ranking', '#/ranking', 10, 'light', None),
+    ('escritorio-noche', '#/enfocar', 20, 'dark', None),
+    ('escritorio-perfil', '#/perfil', 20, 'dark', None),
+]
+SETS = [  # (carpeta, capturas, ventana, puntos por píxel)
+    ('google-play', SHOTS, {'width': 360, 'height': 640}, 3),
+    ('microsoft-store', DESK, {'width': 1366, 'height': 768}, 2),
 ]
 
 FEATURE = """<!doctype html><html><head><meta charset="utf-8"><style>
@@ -96,7 +114,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(**({'executable_path': os.environ['CHROME_PATH']} if os.environ.get('CHROME_PATH') else {}))
         # Imagen destacada
-        for lang in ('es', 'en'):
+        for lang, _ in LANGS:
             ctx = browser.new_context(viewport={'width': 1024, 'height': 500})
             html = FEATURE.replace('TAGLINE', TAGLINE[lang])
             ctx.route(URL + '_destacada.html', (lambda body: lambda route: route.fulfill(status=200, content_type='text/html', body=body))(html))
@@ -104,18 +122,18 @@ def main():
             pg.goto(URL + '_destacada.html'); pg.wait_for_timeout(600)
             pg.screenshot(path=os.path.join(OUT, f'imagen-destacada-{lang}.png'))
             ctx.close()
-        # Capturas de teléfono
-        for lang, locale in (('es', 'es-CO'), ('en', 'en-US')):
-            folder = os.path.join(OUT, f'capturas-{lang}')
+        # Capturas
+        for (store, shots, size, scale), (lang, locale) in ((s, x) for s in SETS for x in LANGS):
+            folder = os.path.join(ROOT, 'docs', store, f'capturas-{lang}')
             os.makedirs(folder, exist_ok=True)
-            for name, route, hour, theme, action in SHOTS:
+            for name, route, hour, theme, action in shots:
                 fake = FakeSupabase()
-                ctx = browser.new_context(viewport={'width': 360, 'height': 640}, device_scale_factor=3, locale=locale,
+                ctx = browser.new_context(viewport=size, device_scale_factor=scale, locale=locale,
                                           timezone_id='America/Bogota', service_workers='block', color_scheme=theme,
                                           reduced_motion='reduce')
                 ctx.route(f'{SUPA}/**', fake.handle)
                 pg = ctx.new_page()
-                pg.clock.install(time=datetime.datetime(2026, 11, 12, hour, 5, tzinfo=TZ))
+                pg.clock.install(time=datetime.datetime(2026, 12, 17, hour, 5, tzinfo=TZ))
                 pg.goto(URL); pg.wait_for_timeout(300)
                 pg.evaluate(SEED, {'theme': theme})
                 pg.goto(URL + route); pg.reload(); pg.wait_for_timeout(1200); pg.clock.run_for(1500)
@@ -125,14 +143,12 @@ def main():
                     pg.click('#dlg .dlg__actions button:last-child'); pg.wait_for_timeout(300); pg.clock.run_for(800)
                 if action == 'tray':
                     pg.click('#shopBtn'); pg.wait_for_timeout(300); pg.clock.run_for(600)
-                if action == 'estudio':
-                    pg.click('#progTiles .sheet-tile >> nth=0'); pg.wait_for_timeout(300); pg.clock.run_for(600)
                 pg.evaluate("document.querySelectorAll('#toasts .toast').forEach(t => t.remove())")
                 pg.evaluate("window.scrollTo(0, 0)"); pg.clock.run_for(400)
                 pg.screenshot(path=os.path.join(folder, f'{name}.png'))
                 ctx.close()
         browser.close()
-    print('Listo:', os.path.relpath(OUT, ROOT))
+    print('Listo: docs/google-play y docs/microsoft-store')
 
 
 if __name__ == '__main__':

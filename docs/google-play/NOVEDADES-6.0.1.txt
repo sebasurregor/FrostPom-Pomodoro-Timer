@@ -1,0 +1,75 @@
+<es-419>
+• Ranking más claro en el teléfono: tu foto ya no tapa el nombre y el tiempo se ve completo.
+• Botones del reloj con la misma letra en todos los idiomas.
+• Traducciones corregidas.
+</es-419>
+<en-US>
+• A clearer leaderboard on phones: your photo no longer covers the name and your time shows in full.
+• Timer buttons use one consistent font in every language.
+• Translation fixes.
+</en-US>
+<de-DE>
+• Übersichtlichere Rangliste auf dem Handy: Dein Foto verdeckt den Namen nicht mehr und die Zeit ist ganz zu sehen.
+• Einheitliche Schrift auf den Timer-Tasten in allen Sprachen.
+• Korrigierte Übersetzungen.
+</de-DE>
+<fr-FR>
+• Classement plus clair sur téléphone : ta photo ne cache plus le nom et le temps s’affiche en entier.
+• Boutons du minuteur avec la même police dans toutes les langues.
+• Traductions corrigées.
+</fr-FR>
+<ja-JP>
+• スマホのランキングが見やすくなりました。写真が名前に重ならず、時間も最後まで表示されます。
+• タイマーのボタンの文字を全言語で統一しました。
+• 翻訳を修正しました。
+</ja-JP>
+<ko-KR>
+• 휴대폰 랭킹이 더 보기 쉬워졌어요. 사진이 이름을 가리지 않고 시간이 모두 보여요.
+• 모든 언어에서 타이머 버튼의 글꼴을 통일했어요.
+• 번역을 수정했어요.
+</ko-KR>
+<pt-BR>
+• Ranking mais claro no celular: sua foto não cobre mais o nome e o tempo aparece completo.
+• Botões do relógio com a mesma letra em todos os idiomas.
+• Traduções corrigidas.
+</pt-BR>
+<ru-RU>
+• Рейтинг на телефоне стал понятнее: фото больше не закрывает имя, а время видно полностью.
+• Кнопки таймера набраны одним шрифтом на всех языках.
+• Исправлены переводы.
+</ru-RU>
+<it-IT>
+• Classifica più chiara sul telefono: la tua foto non copre più il nome e il tempo si vede per intero.
+• Pulsanti del timer con lo stesso carattere in tutte le lingue.
+• Traduzioni corrette.
+</it-IT>
+<id>
+• Papan peringkat lebih jelas di ponsel: fotomu tidak lagi menutupi nama dan waktu tampil lengkap.
+• Tombol timer memakai huruf yang seragam di semua bahasa.
+• Perbaikan terjemahan.
+</id>
+<ar>
+• ترتيب أوضح على الهاتف: صورتك لم تعد تغطي الاسم والوقت يظهر كاملًا.
+• خط موحّد لأزرار المؤقت في كل اللغات.
+• تصحيحات في الترجمة.
+</ar>
+<tr-TR>
+• Telefonda daha anlaşılır sıralama: fotoğrafın artık adı kapatmıyor ve süre tam görünüyor.
+• Sayaç düğmelerinde tüm dillerde tutarlı yazı tipi.
+• Çeviri düzeltmeleri.
+</tr-TR>
+<vi>
+• Bảng xếp hạng rõ hơn trên điện thoại: ảnh của bạn không còn che tên và thời gian hiện đầy đủ.
+• Các nút đồng hồ dùng phông chữ thống nhất trong mọi ngôn ngữ.
+• Sửa lỗi bản dịch.
+</vi>
+<zh-CN>
+• 手机上的排行榜更清晰：头像不再遮住名字，时间完整显示。
+• 所有语言的计时器按钮字体统一。
+• 修正了部分翻译。
+</zh-CN>
+<zh-TW>
+• 手機上的排行榜更清楚：頭像不再遮住名字，時間完整顯示。
+• 所有語言的計時器按鈕字體統一。
+• 修正了部分翻譯。
+</zh-TW>

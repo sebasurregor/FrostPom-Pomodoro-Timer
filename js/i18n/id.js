@@ -271,6 +271,7 @@ export default Object.freeze({
   "Tu polo está {pct} % limpio: {level}. Ver detalles.": "Kutubmu {pct}% bersih: {level}. Lihat detail.",
   "Pescado": "Ikan",
   "Camarón": "Udang",
+  "Calamar": "Cumi-cumi",
   "Arándanos": "Bluberi",
   "Galleta estrella": "Kue bintang",
   "Pescado congelado": "Ikan beku",

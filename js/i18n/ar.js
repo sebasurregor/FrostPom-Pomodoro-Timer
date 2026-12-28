@@ -271,6 +271,7 @@ export default Object.freeze({
   "Tu polo está {pct} % limpio: {level}. Ver detalles.": "قطبك نظيف بنسبة {pct}%: {level}. اعرض التفاصيل.",
   "Pescado": "سمكة",
   "Camarón": "روبيان",
+  "Calamar": "حبّار",
   "Arándanos": "توت أزرق",
   "Galleta estrella": "بسكويت النجمة",
   "Pescado congelado": "سمك مجمّد",

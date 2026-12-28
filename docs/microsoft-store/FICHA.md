@@ -28,7 +28,7 @@ Elige cuánto quieres estudiar (25 + 5, 50 + 10 o tu propio ritmo) y concéntrat
 
 Privacidad primero: no pedimos tu nombre real y tu foto nunca sale de tu dispositivo. Si tienes menos de 13 años, todo se guarda solo en tu dispositivo. No hay anuncios ni rastreadores.
 
-Disponible en español e inglés.
+Disponible en 15 idiomas.
 
 ## Características (Product features, una por línea)
 
@@ -45,7 +45,7 @@ Disponible en español e inglés.
 - Límite saludable diario
 - Funciona sin conexión
 - Sin anuncios y sin rastreadores
-- En español e inglés
+- En 15 idiomas
 - Modo claro y oscuro
 
 ## Descripción corta
@@ -82,9 +82,11 @@ Clasificación esperada: para todas las edades (por ejemplo, ESRB "Everyone" o P
 
 Pega **una** de las dos versiones (la de inglés es más fácil para el equipo de certificación).
 
+> (v6.0.0) Crea tú la cuenta de prueba, confirma su correo y escribe el correo y la contraseña **solo** en Partner Center. No los guardes en este archivo: el repositorio es público. Así el equipo de Microsoft no necesita recibir un código.
+
 **Español:**
 
-> FrostPom es una PWA de estudio con el método pomodoro, en español e inglés (según el idioma de Windows; se cambia en Ajustes). Para probarla, crea una cuenta en la pantalla de bienvenida: usuario `revisor_ms`, contraseña `Revisar2026`, una fecha de nacimiento de un adulto y cualquier correo (no hace falta confirmarlo). Con 13 años o más la cuenta es en línea: se puede entrar desde otro equipo con ese correo y esa contraseña ("¿Ya tienes cuenta? Inicia sesión") y el progreso se sincroniza, nunca la foto de perfil. Si la fecha es de un menor de 13, la cuenta queda solo en el dispositivo y no se envía nada a ningún servidor. Después aparece un paso opcional para la foto, que se puede saltar con "Ahora no".
+> FrostPom es una PWA de estudio con el método pomodoro, en 15 idiomas (según el idioma de Windows; se cambia en Ajustes). Para probarla, pulsa "¿Ya tienes cuenta? Inicia sesión" y usa esta cuenta de prueba: correo `(el de tu cuenta de prueba)`, contraseña `(la de tu cuenta de prueba)`. También se puede crear una cuenta nueva: la app envía un código al correo para confirmarlo. Con 13 años o más la cuenta es en línea: se puede entrar desde otro equipo con ese correo y esa contraseña ("¿Ya tienes cuenta? Inicia sesión") y el progreso se sincroniza, nunca la foto de perfil. Si la fecha es de un menor de 13, la cuenta queda solo en el dispositivo y no se envía nada a ningún servidor. Después aparece un paso opcional para la foto, que se puede saltar con "Ahora no".
 >
 > Ranking global: los mayores de 13 aparecen con su nombre de usuario, su país y sus minutos. Para probarlo, empieza un pomodoro, espera 2 minutos, pulsa "Terminar y guardar" y abre Ranking. Se puede salir en Ajustes → Bienestar y ranking (y borrar los minutos). La cuenta se elimina en Ajustes → Tu cuenta → Eliminar mi cuenta, que también borra la cuenta en línea.
 >
@@ -94,7 +96,7 @@ Pega **una** de las dos versiones (la de inglés es más fácil para el equipo d
 
 **English:**
 
-> FrostPom is a study PWA based on the pomodoro technique, in English and Spanish (it follows the Windows language; it can be changed in Settings). To test it, create an account on the welcome screen: username `revisor_ms`, password `Revisar2026`, an adult's birth date and any email (no confirmation needed). For ages 13 and up the account is online: you can sign in from another device with that email and password ("Already have an account? Sign in") and progress is synced, never the profile photo. If the birth date is under 13, the account stays only on the device and nothing is sent to any server. An optional profile photo step follows; it can be skipped with "Not now".
+> FrostPom is a study PWA based on the pomodoro technique, in 15 languages (it follows the Windows language; it can be changed in Settings). To test it, press "Already have an account? Sign in" and use this test account: email `(your test account's email)`, password `(your test account's password)`. You can also create a new account: the app emails a confirmation code. For ages 13 and up the account is online: you can sign in from another device with that email and password ("Already have an account? Sign in") and progress is synced, never the profile photo. If the birth date is under 13, the account stays only on the device and nothing is sent to any server. An optional profile photo step follows; it can be skipped with "Not now".
 >
 > Global leaderboard: users aged 13 and up appear with their username, country and minutes. To test it, start a pomodoro, wait 2 minutes, press "Finish and save" and open Leaderboard. Users can leave in Settings → Wellbeing and leaderboard (and delete their minutes). The account can be deleted in Settings → Your account → Delete my account, which also deletes the online account.
 >
@@ -106,8 +108,14 @@ Pega **una** de las dos versiones (la de inglés es más fácil para el equipo d
 
 En el repositorio, carpeta `docs/microsoft-store/`:
 
-- **Capturas en español** (`capturas-es/`) y **en inglés** (`capturas-en/`), PNG: escritorio 1366 × 768 (Enfocar, noche, Progreso) y celular (Enfocar y la tienda). Microsoft pide al menos una; puedes subir hasta 10.
+- (v6.0.0) **Capturas en español** (`capturas-es/`) y **en inglés** (`capturas-en/`), PNG de 2732 × 1536: `escritorio-enfocar`, `escritorio-noche`, `escritorio-progreso`, `escritorio-perfil` y `escritorio-ranking`. Las `celular-*` y `escritorio-oscuro` son del diseño anterior: no las subas.
 - **Logo** de 300 × 300: `docs/microsoft-store/logo-300.png`.
+
+## Novedades de esta versión (v6.0.0; What's new in this version)
+
+**Español:** Diseño nuevo en toda la app: más claro, con aurora, nieve y tu polo de día y de noche. Gasta mucho menos procesador mientras corre el pomodoro. Calendario con tu racha en fuego y arreglos en el ranking, las cuentas y Personalizar.
+
+**English:** A new look across the app: clearer, with an aurora, snow and your pole by day and night. Uses much less processor while a pomodoro is running. A calendar with your streak on fire, plus fixes to the leaderboard, accounts and Customize.
 
 ## Datos de contacto
 
@@ -140,7 +148,7 @@ Pick how long you want to study (25 + 5, 50 + 10 or your own pace) and focus whi
 • Focus sounds (rain, rain and birds, ocean waves, campfire, white noise and more) and guided breaks.
 • A healthy daily limit that rewards consistency, not all-nighters.
 • Dark mode for late-night studying.
-• Works offline. Available in English and Spanish.
+• Works offline. Available in 15 languages.
 
 Privacy first: we don't ask for your real name and your photo never leaves your device. If you are under 13, everything is stored only on your device. No ads, no trackers.
 
@@ -159,7 +167,7 @@ Privacy first: we don't ask for your real name and your photo never leaves your 
 - Healthy daily limit
 - Works offline
 - No ads, no trackers
-- In English and Spanish
+- In 15 languages
 - Light and dark mode
 
 ## Short description

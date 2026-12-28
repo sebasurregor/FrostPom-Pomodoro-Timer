@@ -271,6 +271,7 @@ export default Object.freeze({
   "Tu polo está {pct} % limpio: {level}. Ver detalles.": "你的极地干净度 {pct}%：{level}。查看详情。",
   "Pescado": "小鱼",
   "Camarón": "虾",
+  "Calamar": "鱿鱼",
   "Arándanos": "蓝莓",
   "Galleta estrella": "星星饼干",
   "Pescado congelado": "冻鱼",

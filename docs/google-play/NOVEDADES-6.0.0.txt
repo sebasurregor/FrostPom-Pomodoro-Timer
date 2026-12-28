@@ -1,0 +1,105 @@
+<es-419>
+• Diseño nuevo en toda la app: más claro, con aurora, nieve y tu polo de día y de noche.
+• Notificación y widgets renovados.
+• Gasta mucho menos procesador mientras corre el pomodoro.
+• Tu sesión se guarda cifrada en el teléfono.
+• Calendario con tu racha en fuego y arreglos en ranking, cuentas y Personalizar.
+</es-419>
+<en-US>
+• A new look across the app: clearer, with an aurora, snow and your pole by day and night.
+• Refreshed notification and widgets.
+• Uses much less processor while a pomodoro is running.
+• Your session is stored encrypted on your phone.
+• A calendar with your streak on fire, plus fixes to the leaderboard, accounts and Customize.
+</en-US>
+<de-DE>
+• Neues Design in der ganzen App: klarer, mit Polarlicht, Schnee und deinem Pol bei Tag und Nacht.
+• Neue Benachrichtigung und neue Widgets.
+• Braucht viel weniger Prozessorleistung, während ein Pomodoro läuft.
+• Deine Anmeldung wird verschlüsselt auf dem Handy gespeichert.
+• Kalender mit deiner Serie in Flammen und Korrekturen bei Rangliste und Konten.
+</de-DE>
+<fr-FR>
+• Nouveau design dans toute l’app : plus clair, avec aurore, neige et ton pôle de jour comme de nuit.
+• Notification et widgets rafraîchis.
+• Utilise beaucoup moins le processeur pendant un pomodoro.
+• Ta session est enregistrée chiffrée sur ton téléphone.
+• Calendrier avec ta série en feu et corrections du classement et des comptes.
+</fr-FR>
+<ja-JP>
+• アプリ全体のデザインを一新。オーロラと雪、昼と夜の極地が見やすくなりました。
+• 通知とウィジェットも新しくなりました。
+• ポモドーロ中のプロセッサの使用を大幅に減らしました。
+• ログイン情報は端末内に暗号化して保存されます。
+• 連続記録が炎で見えるカレンダーと、ランキングやアカウントの修正。
+</ja-JP>
+<ko-KR>
+• 앱 전체 디자인이 새로워졌어요. 오로라와 눈, 낮과 밤의 극지를 더 또렷하게 볼 수 있어요.
+• 알림과 위젯도 새로워졌어요.
+• 포모도로가 실행되는 동안 프로세서를 훨씬 적게 사용해요.
+• 로그인 정보를 휴대폰에 암호화해 저장해요.
+• 연속 기록이 불꽃으로 보이는 캘린더와 랭킹, 계정 오류 수정.
+</ko-KR>
+<pt-BR>
+• Visual novo em todo o app: mais claro, com aurora, neve e seu polo de dia e de noite.
+• Notificação e widgets renovados.
+• Usa muito menos processador enquanto o pomodoro está rodando.
+• Sua sessão fica salva com criptografia no celular.
+• Calendário com sua sequência em chamas e correções no ranking e nas contas.
+</pt-BR>
+<ru-RU>
+• Новый дизайн всего приложения: понятнее, с северным сиянием, снегом и полюсом днём и ночью.
+• Обновлены уведомление и виджеты.
+• Во время помодоро процессор загружен намного меньше.
+• Данные входа хранятся на телефоне в зашифрованном виде.
+• Календарь с огненной серией и исправления в рейтинге и аккаунтах.
+</ru-RU>
+<it-IT>
+• Nuovo aspetto in tutta l’app: più chiaro, con aurora, neve e il tuo polo di giorno e di notte.
+• Notifica e widget rinnovati.
+• Usa molto meno il processore mentre il pomodoro è in corso.
+• La tua sessione è salvata in forma cifrata sul telefono.
+• Calendario con la tua serie in fiamme e correzioni a classifica e account.
+</it-IT>
+<id>
+• Tampilan baru di seluruh aplikasi: lebih jelas, dengan aurora, salju, dan kutubmu siang dan malam.
+• Notifikasi dan widget diperbarui.
+• Pemakaian prosesor jauh lebih sedikit saat pomodoro berjalan.
+• Sesi masukmu disimpan terenkripsi di ponsel.
+• Kalender dengan rentetan belajarmu yang menyala, serta perbaikan papan peringkat dan akun.
+</id>
+<ar>
+• تصميم جديد في كل التطبيق: أوضح، مع الشفق القطبي والثلج وقطبك ليلًا ونهارًا.
+• إشعار وأدوات شاشة بشكل جديد.
+• استهلاك أقل بكثير للمعالج أثناء البومودورو.
+• تُحفظ جلسة دخولك مشفّرة على هاتفك.
+• تقويم يعرض أيام استمرارك بالنار، وإصلاحات في قائمة المتصدّرين والحسابات.
+</ar>
+<tr-TR>
+• Uygulamanın tamamında yeni tasarım: daha net, kutup ışıkları, kar ve gece gündüz kutbunla.
+• Bildirim ve widget'lar yenilendi.
+• Pomodoro çalışırken işlemciyi çok daha az kullanır.
+• Oturumun telefonunda şifreli olarak saklanır.
+• Serini alevlerle gösteren takvim, sıralama ve hesaplarda düzeltmeler.
+</tr-TR>
+<vi>
+• Giao diện mới cho cả ứng dụng: rõ ràng hơn, có cực quang, tuyết và vùng cực ngày lẫn đêm.
+• Thông báo và tiện ích được làm mới.
+• Dùng bộ xử lý ít hơn nhiều khi pomodoro đang chạy.
+• Phiên đăng nhập được mã hóa khi lưu trên điện thoại.
+• Lịch hiển thị chuỗi ngày học bằng ngọn lửa, cùng các bản sửa lỗi bảng xếp hạng và tài khoản.
+</vi>
+<zh-CN>
+• 整个应用全新设计：更清晰，有极光、雪景和昼夜变化的极地。
+• 通知和小组件焕然一新。
+• 番茄钟运行时，处理器占用大幅降低。
+• 登录信息加密保存在你的手机上。
+• 日历用火焰显示连续学习天数，并修复了排行榜和账号的问题。
+</zh-CN>
+<zh-TW>
+• 整個應用程式全新設計：更清晰，有極光、雪景和晝夜變化的極地。
+• 通知和小工具煥然一新。
+• 番茄鐘執行時，處理器用量大幅降低。
+• 登入資訊加密儲存在你的手機上。
+• 日曆用火焰顯示連續學習天數，並修正了排行榜和帳號的問題。
+</zh-TW>

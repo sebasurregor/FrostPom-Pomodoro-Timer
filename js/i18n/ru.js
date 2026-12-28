@@ -271,6 +271,7 @@ export default Object.freeze({
   "Tu polo está {pct} % limpio: {level}. Ver detalles.": "Твой полюс чист на {pct}%: {level}. Подробнее.",
   "Pescado": "Рыбка",
   "Camarón": "Креветка",
+  "Calamar": "Кальмар",
   "Arándanos": "Черника",
   "Galleta estrella": "Печенье-звёздочка",
   "Pescado congelado": "Мороженая рыба",
