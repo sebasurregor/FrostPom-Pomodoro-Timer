@@ -308,14 +308,16 @@ export function evaluateAchievements(ctx, unlocked) {
 export const POLE_GOAL_MIN = 45; // minutos al día que mantienen el polo limpio
 
 export function poleHealth(daily, todayKey, createdKey, goalMin = POLE_GOAL_MIN) {
-  const ratio = (key) => {
+  const ratio = (key, max = 1) => {
     if (createdKey && key < createdKey) return 1;
     const d = daily && daily[key];
-    return d ? U.clamp(d.studySec / 60 / goalMin, 0, 1) : 0;
+    return d ? U.clamp(d.studySec / 60 / goalMin, 0, max) : 0;
   };
   const day = (n) => U.shiftKey(todayKey, -n);
   const base = 0.5 * ratio(day(1)) + 0.3 * ratio(day(2)) + 0.2 * ratio(day(3));
-  return U.clamp(base * 0.7 + ratio(todayKey) * 0.5, 0, 1);
+  // (v6.0.2) Hoy cuenta hasta el doble de la meta: 45 min limpian la mitad y 90 min lo dejan al 100 %, aunque
+  // los días anteriores estén vacíos. Antes se detenía en la meta y el polo se quedaba en 50 % por más que estudiaras.
+  return U.clamp(base * 0.7 + ratio(todayKey, 2) * 0.5, 0, 1);
 }
 
 export function poleLevel(health) {

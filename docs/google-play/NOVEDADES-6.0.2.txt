@@ -1,0 +1,45 @@
+<es-419>
+• Tu polo ya no se queda en 50 % cuando vuelves después de varios días: mientras más estudias hoy, más se limpia, hasta el 100 %.
+</es-419>
+<en-US>
+• Your pole no longer gets stuck at 50% when you come back after a few days off: the more you study today, the cleaner it gets, up to 100%.
+</en-US>
+<de-DE>
+• Dein Pol bleibt nach ein paar Tagen Pause nicht mehr bei 50 % stehen: Je mehr du heute lernst, desto sauberer wird er, bis zu 100 %.
+</de-DE>
+<fr-FR>
+• Ton pôle ne reste plus bloqué à 50 % après quelques jours sans étudier : plus tu étudies aujourd’hui, plus il devient propre, jusqu’à 100 %.
+</fr-FR>
+<ja-JP>
+• 数日ぶりに勉強しても、極地のきれいさが50%で止まらなくなりました。今日勉強するほどきれいになり、100%まで届きます。
+</ja-JP>
+<ko-KR>
+• 며칠 쉬었다가 돌아와도 극지가 50%에서 멈추지 않아요. 오늘 공부할수록 더 깨끗해져서 100%까지 올라가요.
+</ko-KR>
+<pt-BR>
+• Seu polo não fica mais parado em 50% quando você volta depois de alguns dias: quanto mais você estuda hoje, mais limpo ele fica, até 100%.
+</pt-BR>
+<ru-RU>
+• После нескольких дней перерыва полюс больше не застревает на 50 %: чем больше занимаешься сегодня, тем он чище, вплоть до 100 %.
+</ru-RU>
+<it-IT>
+• Il tuo polo non resta più fermo al 50% dopo qualche giorno di pausa: più studi oggi, più diventa pulito, fino al 100%.
+</it-IT>
+<id>
+• Kutubmu tidak lagi berhenti di 50% setelah beberapa hari libur: makin banyak kamu belajar hari ini, makin bersih, sampai 100%.
+</id>
+<ar>
+• لم يعد قطبك يتوقف عند 50% بعد أيام من الانقطاع: كلما ذاكرت اليوم أكثر، صار أنظف حتى 100%.
+</ar>
+<tr-TR>
+• Birkaç gün ara verdikten sonra kutbun artık %50’de takılmıyor: bugün ne kadar çok çalışırsan o kadar temizlenir, %100’e kadar.
+</tr-TR>
+<vi>
+• Vùng cực của bạn không còn dừng ở 50% sau vài ngày nghỉ: hôm nay càng học nhiều thì càng sạch, tới 100%.
+</vi>
+<zh-CN>
+• 停几天后再回来学习，极地不再卡在 50%：今天学得越多就越干净，最高可达 100%。
+</zh-CN>
+<zh-TW>
+• 停幾天後再回來學習，極地不再卡在 50%：今天學得越多就越乾淨，最高可達 100%。
+</zh-TW>

@@ -384,6 +384,17 @@ test('salud del polo: estudiar limpia, dejar de estudiar contamina', () => {
   assert.equal(G.poleLevel(0.9).id, 'limpio');
 });
 
+test('salud del polo (v6.0.2): después de días sin estudiar, no se queda en 50 %', () => {
+  const today = '2026-12-28';
+  const at = (min) => G.poleHealth({ [today]: { studySec: min * 60 } }, today, '2026-10-01');
+  assert.equal(at(45), 0.5, 'la meta del día limpia la mitad');
+  assert.ok(at(70) > at(45), 'después de la meta sigue subiendo');
+  assert.equal(at(90), 1);
+  assert.equal(at(120), 1, '2 horas: polo limpio, y nunca pasa de 100 %');
+  // Ayer cuenta igual que antes: estudiar de más un día no adelanta el siguiente
+  assert.ok(Math.abs(G.poleHealth({ '2026-12-27': { studySec: 7200 } }, today, '2026-10-01') - 0.35) < 1e-9);
+});
+
 test('cuentas: el nombre de usuario se valida y se filtran ofensas', () => {
   for (const ok of ['Sebas_23', 'pingu.estudia', 'MariaCálculo', 'Calculo2026', 'Ana']) assert.equal(G.checkUsername(ok).ok, true, ok);
   for (const bad of ['ab', 'nombre con espacios', '<script>', '12345', 'putito99', 'Pu7a_123', 'm.i.e.r.d.a', 'n1gg4', 'Hitler88', 'admin', 'x'.repeat(21)]) {
