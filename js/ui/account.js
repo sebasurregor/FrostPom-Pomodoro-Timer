@@ -179,7 +179,8 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
   const email = h('input', { type: 'email', class: 'acc-input', id: 'accEmail', 'aria-describedby': SYNC.enabled() ? 'accEmailHint' : null, maxlength: '254', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email', placeholder: 'tucorreo@ejemplo.com' });
   const showEmail = withEmail && CLOUD.isConfigured();
   // Mes y año: para el ranking global (v3.9) y para saber si puede tener cuenta en línea (v4.0)
-  const birth = withBirth && CLOUD.isConfigured() && (BOARD.enabled() || SYNC.enabled()) ? birthField('accBirth', '', { hint: false }) : null; // sin nota: la pantalla queda más corta
+  // Sin ranking ni cuentas en línea solo hace falta si se escribe un correo (a menores de 13 no se les pide)
+  const birth = withBirth && CLOUD.isConfigured() ? birthField('accBirth', '', { hint: false }) : null; // sin nota: la pantalla queda más corta
   // (v5.0.0) 13 a 17 años con cuenta en línea: el permiso de su madre, padre o acudiente (guardian.js)
   const guardian = birth && SYNC.enabled() ? guardianField('accGuardian') : null;
   if (guardian) birth.onChange(() => guardian.update(birth.value()));
@@ -199,6 +200,22 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
   if (showEmail && SYNC.enabled() && birth) {
     CLOUD.warmOnInput([email], 1, () => { const born = birth.value(); return !!born && BOARD.oldEnough(born) && email.value.includes('@'); });
   }
+  // Menores de 13: no se pide correo (ni se guarda ni se envía). Se esconde apenas la fecha lo dice.
+  const tooYoung = (born) => !!born && !BOARD.oldEnough(born);
+  const emailNodes = !showEmail ? null : SYNC.enabled() ? [
+    h('label', { class: 'pin-label', for: 'accEmail', text: 'Correo' }),
+    h('p', { class: 'acc-hint', id: 'accEmailHint', text: 'Escribe tu correo: con él y tu contraseña entras desde cualquier equipo.' }), email,
+  ] : [
+    h('label', { class: 'pin-label', for: 'accEmail', text: 'Correo (opcional)' }), email,
+    h('p', { class: 'acc-hint', text: 'Solo para enviarte un código si olvidas la contraseña.' }),
+  ];
+  if (birth && emailNodes) {
+    birth.onChange(() => {
+      const young = tooYoung(birth.value());
+      if (young) { if (email.classList.contains('is-bad')) clearFail(); email.value = ''; }
+      for (const n of emailNodes) n.hidden = young;
+    });
+  }
   const nodes = [
     h('label', { class: 'pin-label', for: 'accUser', text: 'Nombre de usuario' }),
     h('p', { class: 'acc-hint acc-hint--privacy', id: 'accPrivacy', text: 'Usa un nombre que no revele quién eres.' }),
@@ -210,13 +227,7 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
     ] : null,
     birth ? birth.nodes : null,
     guardian ? guardian.node : null,
-    showEmail && SYNC.enabled() ? [
-      h('label', { class: 'pin-label', for: 'accEmail', text: 'Correo' }),
-      h('p', { class: 'acc-hint', id: 'accEmailHint', text: 'Escribe tu correo: con él y tu contraseña entras desde cualquier equipo.' }), email,
-    ] : showEmail ? [
-      h('label', { class: 'pin-label', for: 'accEmail', text: 'Correo (opcional)' }), email,
-      h('p', { class: 'acc-hint', text: 'Solo para enviarte un código si olvidas la contraseña.' }),
-    ] : null,
+    emailNodes,
     err,
   ];
   // (v6.0.0) AV-crear-cuenta en 2 pasos: el paso 1 (nombre y contraseña) y el paso 2 (fecha, correo)
@@ -264,12 +275,12 @@ function accountFields({ withPassword = true, withEmail = false, withBirth = fal
     const problem = newPasswordError(pass1.value, pass2.value, r.value);
     if (problem) { fail(pass1, problem); return null; }
     let mail = '';
-    if (showEmail && email.value.trim()) {
+    if (showEmail && email.value.trim() && !tooYoung(birth ? birth.value() : '')) {
       mail = CLOUD.cleanEmail(email.value);
       if (!mail) { fail(email, tr('Revisa el correo: parece que está mal escrito.')); return null; }
     }
     const born = birth ? birth.value() : '';
-    if (birth && !born) { err.textContent = tr('Elige el mes y el año en que naciste.'); birth.focus(); return null; }
+    if (birth && !born && (BOARD.enabled() || SYNC.enabled() || mail)) { err.textContent = tr('Elige el mes y el año en que naciste.'); birth.focus(); return null; }
     // Cuenta en línea (v4.0): para mayores de 13, el correo es obligatorio (con él entran desde otro equipo)
     const online = showEmail && SYNC.enabled() && !!born && BOARD.oldEnough(born);
     if (online && !mail) { fail(email, tr('Escribe tu correo: con él y tu contraseña entras desde cualquier equipo.')); return null; }
@@ -1097,6 +1108,7 @@ const keepEmail = (acc) => ({
 
 /** Registra el correo en Supabase sin interrumpir (al crear la cuenta). */
 async function linkEmailQuietly(email) {
+  if (!BOARD.canLinkEmail(state.account)) return; // menores de 13 o edad desconocida: no sale del dispositivo
   try {
     await CLOUD.linkEmail(email);
     mutate((s) => { if (s.account && s.account.email === email) s.account.emailLinked = true; });
@@ -1108,7 +1120,7 @@ async function linkEmailQuietly(email) {
 
 /** Ajustes → Tu cuenta: agregar o cambiar el correo de recuperación (pide la contraseña). */
 export async function emailFlow() {
-  if (!state.account || !CLOUD.isConfigured()) return;
+  if (!CLOUD.isConfigured() || !BOARD.canLinkEmail(state.account)) return;
   const cur = state.account.email || '';
   const mail = h('input', { type: 'email', class: 'acc-input', id: 'mailNew', maxlength: '254', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email', value: cur, placeholder: 'tucorreo@ejemplo.com' });
   const pass = h('input', { type: 'password', class: 'acc-input', id: 'mailPass', autocomplete: 'current-password', maxlength: '64' });
@@ -1163,6 +1175,19 @@ async function forgotPasswordFlow() {
       className: 'dlg--onb dlg--gate',
       title: 'Esta cuenta no tiene correo',
       body: [h('p', { class: 'dlg__text', text: 'Sin un correo de recuperación no hay forma de comprobar que la cuenta es tuya. Puedes volver a intentarlo o usar otra cuenta.' })],
+      actions: [{ label: 'Volver', value: 'back', variant: 'btn--gold', primary: true }],
+    });
+    return false;
+  }
+  // Menores de 13: no se envía nada a ningún servidor, así que no hay código que mandar
+  if (!BOARD.canRecoverByEmail(acc)) {
+    await openDialog({
+      className: 'dlg--onb dlg--gate',
+      title: 'Esta cuenta está solo en este dispositivo',
+      body: [
+        BOARD.isBirth(acc.birth) ? h('p', { class: 'dlg__text', text: 'Las cuentas de menores de 13 años se guardan solo en este dispositivo.' }) : null,
+        h('p', { class: 'dlg__text', text: 'Si olvidas la contraseña ya no podrás recuperarla; solo empezar de nuevo.' }),
+      ],
       actions: [{ label: 'Volver', value: 'back', variant: 'btn--gold', primary: true }],
     });
     return false;

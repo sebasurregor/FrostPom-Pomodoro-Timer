@@ -108,7 +108,7 @@ def register(pg, user, birth, email, password='Pingu2026'):
     onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', password); pg.fill('#accPass2', password); onb_next(pg)
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
-    pg.fill('#accEmail', email)
+    if pg.is_visible('#accEmail'): pg.fill('#accEmail', email)  # a menores de 13 no se les pide correo
     onb_submit(pg, 'Crear cuenta', 'Create account')
     pg.wait_for_timeout(1200); pg.clock.run_for(600)
 

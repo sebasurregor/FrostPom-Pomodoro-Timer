@@ -277,6 +277,7 @@ export async function relinkFlow() {
 
 /** Recuperar tu lugar con el correo (código de Supabase, el mismo de "¿Olvidaste la contraseña?"). */
 async function claimFlow() {
+  if (!BOARD.canLinkEmail(state.account)) return false; // menores de 13: nunca se pide un código
   const mail = h('input', { type: 'email', class: 'acc-input', id: 'claimMail', maxlength: '254', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email', value: (state.account && state.account.email) || '' });
   const err1 = h('p', { class: 'form-error', role: 'alert' });
   let email = '';

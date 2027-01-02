@@ -15,6 +15,7 @@ import { $, $$, h } from './dom.js';
 import { toast } from './feedback.js';
 import { onBoardToggle } from './board-ui.js';
 import { renderCloudSettings, onCloudButton } from './cloud-ui.js';
+import * as BOARD from '../board.js';
 import { renderSound } from './sound.js';
 import { renderReminders } from './reminders.js';
 import { updatePhase } from './hud.js';
@@ -40,7 +41,10 @@ export function renderSettings() {
   // (v4.9.0) Con Google, Microsoft o Discord no hay contraseña de FrostPom que cambiar
   $('#accPassBtn').hidden = !!(state.account && state.account.oauth);
   const mail = state.account && state.account.email;
-  $('#accMailRow').hidden = !state.account || !CLOUD.isConfigured();
+  // Menores de 13 (o edad desconocida): no se ofrece agregar un correo. Si quedó uno de antes, se puede quitar.
+  const canMail = BOARD.canLinkEmail(state.account);
+  $('#accMailRow').hidden = !CLOUD.isConfigured() || !(canMail || mail);
+  $('#accMailBtn').hidden = !canMail;
   $('#accMailText').textContent = mail ? CLOUD.maskEmail(mail) : tr('Sin correo: si olvidas la contraseña no podrás recuperarla.');
   $('#accMailBtn').textContent = tr(mail ? 'Cambiar correo' : 'Agregar correo');
   $('#accMailRemove').hidden = !mail;

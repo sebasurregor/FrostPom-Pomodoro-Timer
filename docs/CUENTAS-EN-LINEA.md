@@ -11,7 +11,7 @@ Cada paso dice **qué hacer**, **dónde** y **cómo saber que quedó bien** (✅
 | Para qué sirve | Entrar desde otro equipo con **correo + contraseña** y no perder el progreso si cambias de PC o reinstalas. |
 | Correo | **Obligatorio** para las cuentas en línea (13+). Es el mismo correo que recibe el código si olvidas la contraseña. |
 | Qué se guarda | **Todo menos la foto de perfil** (y menos la fecha de nacimiento, que nunca sale del dispositivo). |
-| Menores de 13 | **Solo cuenta local.** El correo es opcional y solo sirve para recuperar la contraseña (mejor el de un adulto). |
+| Menores de 13 | **Solo cuenta local.** No se les pide correo y ninguno sale del dispositivo: si olvidan la contraseña, hay que empezar de nuevo. |
 | Contraseña | La misma de FrostPom. La app guarda su huella en el dispositivo (para entrar sin internet) y Supabase la guarda cifrada en su sistema de cuentas. |
 
 ---
@@ -171,7 +171,7 @@ Copia el resultado (botón de descargar CSV en el SQL Editor) y envíaselo.
 - **Cerrar sesión (v4.0.1).** Con cuenta en línea: sube lo pendiente (si no hay internet y quedó algo sin subir, avisa antes), cierra la sesión, borra el progreso de ese equipo y muestra **"Inicia sesión"** con el correo ya escrito. La cuenta y el progreso siguen en línea: **no hace falta eliminar la cuenta para salir**. La foto (que nunca se sube) se queda guardada aparte en ese equipo y vuelve cuando la misma cuenta entra otra vez; el idioma también se conserva.
 - **"Usar otra cuenta"** (pantalla "¡Hola de nuevo!", reemplaza a "Empezar de nuevo"): con cuenta en línea hace lo mismo que cerrar sesión. Con una cuenta solo de este dispositivo explica que para usar otra hay que borrarla, y a los de 13+ les indica cómo conectarla primero para no perder nada.
 - **Eliminar mi cuenta.** Borra el dispositivo y, con internet, la cuenta en línea completa (correo incluido), su progreso y su ranking (`delete_my_cloud_account`).
-- **Menores de 13.** Nunca se conectan: ni cuenta en línea ni ranking. El correo es opcional y solo sirve para recuperar la contraseña.
+- **Menores de 13.** Nunca se conectan: ni cuenta en línea ni ranking. No se les pide correo (`BOARD.canLinkEmail` lo impide en el registro, Ajustes y la recuperación).
 
 ## Pruebas
 

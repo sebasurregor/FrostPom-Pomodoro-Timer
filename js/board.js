@@ -39,6 +39,15 @@ export function ageYears(birth, now = new Date()) {
   return Math.floor((months - 1) / 12);
 }
 export const oldEnough = (birth, now = new Date()) => ageYears(birth, now) >= MIN_AGE;
+/**
+ * ¿El correo de esta cuenta puede salir del dispositivo? Solo si se sabe que tiene 13 años o más (una
+ * cuenta en línea solo se crea para ellos). Menores de 13 y edad desconocida: nunca se registra un correo,
+ * porque iría a Supabase y cargaría Cloudflare (política de privacidad, puntos 1, 2 y 4).
+ */
+export const canLinkEmail = (account, now = new Date()) => !!account && (account.online === true || oldEnough(account.birth, now));
+/** ¿Se le puede enviar un código? También a cuentas de antes sin fecha, si su correo ya estaba registrado. */
+export const canRecoverByEmail = (account, now = new Date()) => !!account && !!account.email
+  && (canLinkEmail(account, now) || (!isBirth(account.birth) && account.emailLinked === true));
 
 /**
  * ¿Esta cuenta puede estar en el ranking global? Una cuenta en línea (v4.0) cuenta como mayor

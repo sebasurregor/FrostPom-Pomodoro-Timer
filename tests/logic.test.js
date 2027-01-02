@@ -1077,6 +1077,15 @@ test('cuentas en línea: lo que se sube no lleva la cuenta local ni la foto', as
 test('cuentas en línea: una cuenta en línea cuenta como 13+ en el ranking', () => {
   assert.equal(BOARD.eligible({ username: 'Ana_23', online: true }), true);
   assert.equal(BOARD.eligible({ username: 'Peque', birth: '2020-01' }), false);
+  // El correo solo sale del dispositivo si se sabe que tiene 13 años o más
+  const day = new Date(2027, 0, 1);
+  assert.equal(BOARD.canLinkEmail({ birth: '2016-02' }, day), false, 'menor de 13');
+  assert.equal(BOARD.canLinkEmail({ birth: '' }, day), false, 'edad desconocida');
+  assert.equal(BOARD.canLinkEmail({ birth: '2010-05' }, day), true);
+  assert.equal(BOARD.canLinkEmail({ online: true }, day), true, 'en línea: solo se crea desde los 13');
+  assert.equal(BOARD.canRecoverByEmail({ birth: '2016-02', email: 'a@b.co', emailLinked: true }, day), false, 'menor de 13, aunque ya lo tuviera');
+  assert.equal(BOARD.canRecoverByEmail({ email: 'a@b.co', emailLinked: true }, day), true, 'cuenta de antes, correo ya registrado');
+  assert.equal(BOARD.canRecoverByEmail({ email: 'a@b.co' }, day), false);
   assert.equal(BOARD.eligible({ username: 'Sin_fecha' }), false);
 });
 
