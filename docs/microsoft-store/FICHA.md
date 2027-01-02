@@ -74,7 +74,7 @@ Responde según la app **tal como está hoy (v4.0: ranking global encendido y cu
 | ¿Comparte la ubicación del usuario? | No |
 | ¿Hay compras digitales? | No por ahora: Premium está en modo prueba gratuito y las gemas no se venden. **Ojo:** cuando actives el cobro de Premium, la respuesta pasa a ser "Sí" (Premium incluye 1000 gemas de regalo, que cuentan como moneda virtual) |
 | ¿Acceso sin restricciones a internet? | No |
-| ¿Recoge datos personales? | Sí, pocos: el **correo** (obligatorio para la cuenta en línea de los mayores de 13; opcional para los menores, solo para recuperar la contraseña), el **progreso de estudio** (se guarda en Supabase para entrar desde otro equipo) y, para el ranking, nombre de usuario, país opcional y minutos. La fecha de nacimiento se pregunta pero **no sale del dispositivo**, y la foto **nunca se sube**. Los menores de 13 no se conectan. Declara esto donde el cuestionario o la ficha pregunten por datos personales |
+| ¿Recoge datos personales? | Sí, pocos: el **correo** (obligatorio para la cuenta en línea de los mayores de 13; a los menores de 13 no se les pide), el **progreso de estudio** (se guarda en Supabase para entrar desde otro equipo) y, para el ranking, nombre de usuario, país opcional y minutos. La fecha de nacimiento se pregunta pero **no sale del dispositivo**, y la foto **nunca se sube**. Los menores de 13 no se conectan. Declara esto donde el cuestionario o la ficha pregunten por datos personales |
 
 Clasificación esperada: para todas las edades (por ejemplo, ESRB "Everyone" o PEGI 3), quizá con el aviso "Users Interact" (los usuarios interactúan) por el ranking. Si más adelante activas amigos o el cobro de Premium, **vuelve a hacer el cuestionario**: el cobro cuenta como "compras digitales".
 

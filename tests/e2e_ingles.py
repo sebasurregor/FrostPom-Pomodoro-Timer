@@ -39,6 +39,7 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_timeout(900)
     grab(pg, 'onboarding'); pg.screenshot(path=OUT+'/onboarding.png')
     onb_form(pg); pg.fill('#accUser','pingu_test'); pg.fill('#accPass1','Pingu2026'); pg.fill('#accPass2','Pingu2026'); onb_next(pg); pg.fill('#accEmail','pingu@example.com')
+    pg.select_option('#accBirthM','05'); pg.select_option('#accBirthY','2000')  # el correo solo se registra desde los 13 años
     onb_submit(pg, 'Create account'); pg.wait_for_timeout(1500)
     grab(pg, 'photo'); pg.screenshot(path=OUT+'/photo.png')
     pg.click("#dlg button:has-text('Not now')"); pg.wait_for_timeout(800)

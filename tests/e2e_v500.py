@@ -101,7 +101,7 @@ def fill_form(pg, user, email, birth):
         pg.fill('#accPass1', 'k2345678.aT'); pg.fill('#accPass2', 'k2345678.aT')
         onb_next(pg)
     set_birth(pg, birth)
-    pg.fill('#accEmail', email)
+    if pg.is_visible('#accEmail'): pg.fill('#accEmail', email)  # a menores de 13 no se les pide correo
 
 
 with sync_playwright() as p:

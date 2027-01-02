@@ -174,7 +174,7 @@ def register(pg, user, birth, email=''):
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
     if email:
-        pg.fill('#accEmail', email)
+        if pg.is_visible('#accEmail'): pg.fill('#accEmail', email)  # a menores de 13 no se les pide correo
     onb_submit(pg, 'Crear cuenta', 'Create account')
     pg.wait_for_timeout(1200); pg.clock.run_for(800)
 

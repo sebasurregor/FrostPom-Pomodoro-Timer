@@ -1149,7 +1149,7 @@ export function renderCloudSettings() {
   if (!row) return;
   const show = SYNC.enabled() && !!state.account;
   row.hidden = !show;
-  $('#accMailRow').hidden = !state.account || !CLOUD.isConfigured() || isOnline(); // en línea, el correo es para entrar
+  if (isOnline()) $('#accMailRow').hidden = true; // (lo demás lo decide settings.js) en línea, el correo es para entrar
   if (!show) return;
   const text = $('#accCloudText');
   const btn = $('#accCloudBtn');

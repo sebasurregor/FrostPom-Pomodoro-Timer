@@ -1,6 +1,6 @@
 """
 Configuración "clásica" para las pruebas que revisan el resto de la app: ranking global y
-cuentas en línea apagados (así el registro no pide fecha de nacimiento ni correo obligatorio).
+cuentas en línea apagados (así la fecha de nacimiento solo es obligatoria si se escribe un correo, que es opcional).
 El ranking y las cuentas en línea tienen sus propias pruebas: e2e_ranking.py y e2e_cuentas.py.
 """
 import _ajustes_tabs  # noqa: F401  (Fase 9) las dos páginas de Ajustes en el escritorio

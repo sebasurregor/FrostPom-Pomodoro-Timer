@@ -96,7 +96,7 @@ def register(pg, user, birth, email='', create='Crear cuenta'):
     onb_form(pg); pg.fill('#accUser', user); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
     y, m = birth.split('-')
     pg.select_option('#accBirthM', m); pg.select_option('#accBirthY', y)
-    pg.fill('#accEmail', email)
+    if pg.is_visible('#accEmail'): pg.fill('#accEmail', email)  # a menores de 13 no se les pide correo
     onb_submit(pg, create)
     pg.wait_for_timeout(1500)
 
@@ -192,6 +192,28 @@ with sync_playwright() as p:
     check(not loads and not fake.captcha_tokens and len(fake.calls) == calls, 'menor de 13: no se carga Cloudflare ni se habla con Supabase')
     ctx.close()
 
+    # ---------- C2. Menor de 13 que escribió un correo ANTES de elegir la fecha: no sale del equipo ----------
+    fake = FakeSupabase()
+    fake.require_captcha = True
+    ctx, pg, errs, loads = device(browser, fake)
+    pg.goto(URL); pg.wait_for_timeout(900)
+    calls = len(fake.calls)
+    onb_form(pg); pg.fill('#accUser', 'peque_mail'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
+    pg.fill('#accEmail', 'peque@example.com')
+    pg.select_option('#accBirthM', '02'); pg.select_option('#accBirthY', '2016')
+    onb_submit(pg); pg.wait_for_timeout(1500)
+    skip_photo(pg); close_dialogs(pg)
+    acc = pg.evaluate("JSON.parse(localStorage.getItem('st2_state')).account")
+    check(acc['username'] == 'peque_mail' and not acc.get('email'), 'menor de 13 con correo escrito: la cuenta se crea sin correo')
+    check(not loads and not fake.captcha_tokens and len(fake.calls) == calls and not fake.uid_of('peque@example.com'), 'menor de 13 con correo escrito: nada va a Supabase ni a Cloudflare')
+    check(pg.evaluate("document.getElementById('accMailRow').hidden"), 'menor de 13: Ajustes no ofrece agregar un correo')
+    # Un correo que quedó de una versión anterior: se puede quitar, no cambiar
+    pg.evaluate("(async () => { const c = await import('./js/ui/context.js'); c.mutate((s) => { s.account.email = 'viejo@example.com'; s.account.emailLinked = true; }); (await import('./js/ui/settings.js')).renderSettings(); })()")
+    pg.wait_for_timeout(400)
+    check(pg.evaluate("!document.getElementById('accMailRow').hidden && document.getElementById('accMailBtn').hidden && !document.getElementById('accMailRemove').hidden"), 'menor de 13 con correo de antes: solo puede quitarlo')
+    check(not errs, 'menor de 13: sin errores' + (': ' + ' | '.join(errs) if errs else ''))
+    ctx.close()
+
     # ---------- D. Cloudflare duda: la casilla aparece dentro de la ventana ----------
     fake = FakeSupabase()
     fake.require_captcha = True
@@ -235,8 +257,9 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_timeout(900)
     # Menor de 13 que escribe un correo: no se prepara nada (nada de Cloudflare)
     onb_form(pg); pg.fill('#accUser', 'peque_correo'); pg.fill('#accPass1', 'Pingu2026'); pg.fill('#accPass2', 'Pingu2026'); onb_next(pg)
-    pg.select_option('#accBirthM', '03'); pg.select_option('#accBirthY', '2017')
-    pg.fill('#accEmail', 'peque@example.com'); pg.wait_for_timeout(600)
+    pg.fill('#accEmail', 'peque@example.com')
+    pg.select_option('#accBirthM', '03'); pg.select_option('#accBirthY', '2017'); pg.wait_for_timeout(600)
+    check(not pg.is_visible('#accEmail') and pg.input_value('#accEmail') == '', 'menor de 13: el correo se esconde y se borra lo escrito')
     check(not loads, 'menor de 13: escribir un correo NO carga Cloudflare (solo se prepara para cuentas en línea)')
     # Con 13 o más: al escribir el correo ya se pide el token (Cloudflare lento: 1,5 s)
     pg.evaluate("localStorage.setItem('__tsDelay', '1500')")
